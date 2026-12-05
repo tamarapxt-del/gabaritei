@@ -304,6 +304,346 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
     <datalist id="lista-bancas-conhecidas"></datalist>
 
+    <!-- Tela de login (Firebase Auth / Google) exibida antes do app carregar.
+         Fica oculta por padrão; o script de bootstrap do Firebase a exibe só
+         se não houver sessão ativa. -->
+    <div id="firebase-login-overlay" class="hidden fixed inset-0 z-[9999] bg-gray-900 flex items-center justify-center p-4">
+        <div class="max-w-sm w-full bg-gray-800 border border-gray-700 rounded-xl p-8 text-center shadow-2xl">
+            <h1 class="text-2xl font-bold text-white mb-1">Gabaritei</h1>
+            <p class="text-gray-400 text-sm mb-6">Seus dados agora ficam salvos automaticamente na nuvem. Entre com sua conta Google para continuar.</p>
+            <button id="firebase-login-btn" type="button" class="w-full flex items-center justify-center gap-3 bg-white hover:bg-gray-100 text-gray-800 font-medium py-3 px-4 rounded-lg transition">
+                <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg>
+                <span>Entrar com Google</span>
+            </button>
+            <p id="firebase-login-status" class="text-gray-500 text-xs mt-4"></p>
+        </div>
+    </div>
+
+    <script type="module">
+        // ======================================================================
+        // Firebase: autenticação (Google) + banco de dados (Firestore)
+        // ======================================================================
+        // Este bloco troca o armazenamento local (IndexedDB) pela nuvem (Firestore),
+        // mantendo a mesma "forma" de banco de dados que o resto do sistema já usa
+        // (db.transaction(...).objectStore(...).get/getAll/put/add/delete/openCursor),
+        // para não precisar reescrever as centenas de telas que já usam esse padrão.
+        import {
+            initializeApp
+        } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js';
+        import {
+            getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut
+        } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
+        import {
+            getFirestore, collection, doc, getDocs, setDoc, deleteDoc
+        } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js';
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCuO1PyUjppgT-F-IxBIYBXk9a3KzXNNo8",
+            authDomain: "gabaritei-app-b89bc.firebaseapp.com",
+            projectId: "gabaritei-app-b89bc",
+            storageBucket: "gabaritei-app-b89bc.firebasestorage.app",
+            messagingSenderId: "1009364737606",
+            appId: "1:1009364737606:web:5f69804814da5e41dcb447"
+        };
+
+        const firebaseApp = initializeApp(firebaseConfig);
+        const auth = getAuth(firebaseApp);
+        const firestoreDb = getFirestore(firebaseApp);
+        window.__firebaseAuth = auth;
+
+        const STORE_NAMES = [
+            'concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes',
+            'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights',
+            'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas',
+            'planejamento_colunas_config'
+        ];
+
+        // Constrói um objeto "db" compatível com a API do IndexedDB usada no resto do
+        // sistema, mas que lê/grava tudo no Firestore (por trás de um cache em memória
+        // para manter a mesma resposta instantânea de antes).
+        function createFirestoreShimDB(uid) {
+            const cache = {};
+            STORE_NAMES.forEach(s => cache[s] = new Map());
+            const nextIdCounters = {};
+
+            function getNextId(storeName) {
+                if (nextIdCounters[storeName] == null) {
+                    let max = 0;
+                    cache[storeName].forEach(rec => {
+                        if (rec && typeof rec.id === 'number' && rec.id > max) max = rec.id;
+                    });
+                    nextIdCounters[storeName] = max;
+                }
+                nextIdCounters[storeName] += 1;
+                return nextIdCounters[storeName];
+            }
+
+            function docRef(storeName, id) {
+                return doc(firestoreDb, 'users', uid, storeName, String(id));
+            }
+
+            async function loadAll() {
+                for (const storeName of STORE_NAMES) {
+                    const snap = await getDocs(collection(firestoreDb, 'users', uid, storeName));
+                    const map = new Map();
+                    snap.forEach(docSnap => {
+                        const data = docSnap.data();
+                        map.set(data.id, data);
+                    });
+                    cache[storeName] = map;
+                }
+            }
+
+            function scheduleWrite(storeName, id, data) {
+                Promise.resolve().then(async () => {
+                    try {
+                        if (data === null) {
+                            await deleteDoc(docRef(storeName, id));
+                        } else {
+                            await setDoc(docRef(storeName, id), data);
+                        }
+                    } catch (err) {
+                        console.error('[Firestore sync]', storeName, id, err);
+                        if (typeof window.showToast === 'function') {
+                            window.showToast('⚠️ Falha ao sincronizar com a nuvem. Verifique sua internet (os dados continuam salvos neste dispositivo).', 'warning', 6000);
+                        }
+                    }
+                });
+            }
+
+            class ShimRequest {
+                constructor() { this.onsuccess = null; this.onerror = null; this.result = undefined; }
+                _resolve(result) {
+                    this.result = result;
+                    Promise.resolve().then(() => {
+                        if (this.onsuccess) this.onsuccess({ target: { result } });
+                    });
+                }
+            }
+
+            function makeObjectStore(storeName) {
+                return {
+                    get: (key) => {
+                        const req = new ShimRequest();
+                        req._resolve(cache[storeName].get(Number(key)));
+                        return req;
+                    },
+                    getAll: () => {
+                        const req = new ShimRequest();
+                        req._resolve(Array.from(cache[storeName].values()));
+                        return req;
+                    },
+                    put: (value) => {
+                        const req = new ShimRequest();
+                        let id = value.id;
+                        if (id === undefined || id === null) {
+                            id = getNextId(storeName);
+                            value = Object.assign({}, value, { id });
+                        } else if (nextIdCounters[storeName] != null && id > nextIdCounters[storeName]) {
+                            nextIdCounters[storeName] = id;
+                        }
+                        cache[storeName].set(id, value);
+                        scheduleWrite(storeName, id, value);
+                        req._resolve(id);
+                        return req;
+                    },
+                    add: function (value) { return this.put(value); },
+                    delete: (key) => {
+                        const req = new ShimRequest();
+                        const id = Number(key);
+                        cache[storeName].delete(id);
+                        scheduleWrite(storeName, id, null);
+                        req._resolve(undefined);
+                        return req;
+                    },
+                    count: () => {
+                        const req = new ShimRequest();
+                        req._resolve(cache[storeName].size);
+                        return req;
+                    },
+                    openCursor: () => {
+                        const req = new ShimRequest();
+                        const records = Array.from(cache[storeName].values());
+                        let idx = 0;
+                        function fireNext() {
+                            if (idx >= records.length) {
+                                if (req.onsuccess) req.onsuccess({ target: { result: null } });
+                                return;
+                            }
+                            const record = records[idx];
+                            const cursor = {
+                                value: record,
+                                key: record.id,
+                                continue: () => { idx++; Promise.resolve().then(fireNext); },
+                                delete: () => {
+                                    const r = new ShimRequest();
+                                    cache[storeName].delete(record.id);
+                                    scheduleWrite(storeName, record.id, null);
+                                    r._resolve(undefined);
+                                    return r;
+                                },
+                                update: (newVal) => {
+                                    const r = new ShimRequest();
+                                    cache[storeName].set(record.id, newVal);
+                                    scheduleWrite(storeName, record.id, newVal);
+                                    r._resolve(undefined);
+                                    return r;
+                                }
+                            };
+                            if (req.onsuccess) req.onsuccess({ target: { result: cursor } });
+                        }
+                        Promise.resolve().then(fireNext);
+                        return req;
+                    }
+                };
+            }
+
+            function makeTransaction(storeNames) {
+                const tx = { oncomplete: null, onerror: null, onabort: null };
+                tx.objectStore = (name) => makeObjectStore(name);
+                // Dá tempo para os microtasks dos requests (e suas cadeias) rodarem
+                // antes de considerar a "transação" concluída.
+                setTimeout(() => { if (tx.oncomplete) tx.oncomplete({ target: tx }); }, 0);
+                return tx;
+            }
+
+            const objectStoreNames = STORE_NAMES.slice();
+            objectStoreNames.contains = (name) => STORE_NAMES.includes(name);
+
+            // Usado apenas na migração automática (primeiro login neste dispositivo):
+            // injeta registros já existentes localmente direto no cache e manda
+            // gravar na nuvem em segundo plano, sem precisar reabrir transações.
+            function seedFromLocal(dadosPorStore) {
+                for (const storeName of STORE_NAMES) {
+                    const registros = dadosPorStore[storeName] || [];
+                    const map = new Map();
+                    registros.forEach(rec => {
+                        map.set(rec.id, rec);
+                        scheduleWrite(storeName, rec.id, rec);
+                    });
+                    cache[storeName] = map;
+                }
+            }
+
+            function estaVazio() {
+                return STORE_NAMES.every(s => cache[s].size === 0);
+            }
+
+            const shimDb = {
+                transaction: (storeNames, mode) => makeTransaction(storeNames, mode),
+                objectStoreNames,
+                close: () => {},
+                estaVazio
+            };
+
+            return { shimDb, loadAll, seedFromLocal, estaVazio };
+        }
+
+        function mostrarLoginOverlay(mostrar) {
+            const overlay = document.getElementById('firebase-login-overlay');
+            if (overlay) overlay.classList.toggle('hidden', !mostrar);
+        }
+
+        function setLoginStatus(msg) {
+            const el = document.getElementById('firebase-login-status');
+            if (el) el.textContent = msg || '';
+        }
+
+        async function fazerLoginGoogle() {
+            setLoginStatus('Abrindo login do Google...');
+            try {
+                await signInWithPopup(auth, new GoogleAuthProvider());
+            } catch (err) {
+                console.error('Erro no login Google:', err);
+                setLoginStatus('Não foi possível entrar. Tente novamente.');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const btn = document.getElementById('firebase-login-btn');
+            if (btn) btn.addEventListener('click', fazerLoginGoogle);
+        });
+
+        // Migração automática (primeiro login neste dispositivo/navegador): se a
+        // nuvem ainda estiver vazia para este usuário, lê o banco local antigo
+        // (IndexedDB "SistemaConcursoDB") deste mesmo navegador e sobe tudo para
+        // o Firestore, para não perder nada que já estava salvo aqui.
+        function abrirIndexedDBLocalSomenteLeitura() {
+            return new Promise((resolve) => {
+                try {
+                    const req = indexedDB.open('SistemaConcursoDB', 12);
+                    req.onupgradeneeded = () => {}; // banco novo/vazio neste dispositivo: nada a migrar
+                    req.onsuccess = (e) => resolve(e.target.result);
+                    req.onerror = () => resolve(null);
+                    req.onblocked = () => resolve(null);
+                } catch (err) {
+                    resolve(null);
+                }
+            });
+        }
+
+        async function lerTodosOsDadosLocais(localDb) {
+            const resultado = {};
+            for (const storeName of STORE_NAMES) {
+                if (!localDb.objectStoreNames.contains(storeName)) { resultado[storeName] = []; continue; }
+                resultado[storeName] = await new Promise((resolve) => {
+                    const tx = localDb.transaction([storeName], 'readonly');
+                    const store = tx.objectStore(storeName);
+                    const req = store.getAll();
+                    req.onsuccess = (e) => resolve(e.target.result || []);
+                    req.onerror = () => resolve([]);
+                });
+            }
+            return resultado;
+        }
+
+        async function migrarDadosLocaisSeNecessario(shimDb, seedFromLocal) {
+            if (!shimDb.estaVazio()) return; // já tem dados na nuvem: não mexe em nada
+            const localDb = await abrirIndexedDBLocalSomenteLeitura();
+            if (!localDb) return;
+            const dadosPorStore = await lerTodosOsDadosLocais(localDb);
+            localDb.close();
+            const totalRegistros = Object.values(dadosPorStore).reduce((soma, arr) => soma + arr.length, 0);
+            if (totalRegistros === 0) return;
+            seedFromLocal(dadosPorStore);
+            if (typeof window.showToast === 'function') {
+                window.showToast('📤 Seus dados locais deste dispositivo foram enviados para a nuvem automaticamente!', 'success', 6000);
+            }
+        }
+
+        // Ponto de entrada chamado pelo app (no lugar do antigo indexedDB.open):
+        // espera o login (se precisar) e carrega todos os dados do Firestore antes
+        // de liberar o restante da inicialização do sistema.
+        window.__iniciarAppComFirestore = function (callback) {
+            let appJaIniciado = false;
+            onAuthStateChanged(auth, async (user) => {
+                if (!user) {
+                    mostrarLoginOverlay(true);
+                    setLoginStatus('');
+                    return;
+                }
+                if (appJaIniciado) return; // evita recarregar tudo em re-emissões do estado de auth
+                mostrarLoginOverlay(false);
+                setLoginStatus('');
+                try {
+                    const { shimDb, loadAll, seedFromLocal } = createFirestoreShimDB(user.uid);
+                    await loadAll();
+                    await migrarDadosLocaisSeNecessario(shimDb, seedFromLocal);
+                    window.__firestoreShimDb = shimDb;
+                    window.__firebaseUser = user;
+                    appJaIniciado = true;
+                    callback();
+                } catch (err) {
+                    console.error('Erro ao carregar dados do Firestore:', err);
+                    mostrarLoginOverlay(true);
+                    setLoginStatus('Erro ao carregar seus dados da nuvem. Verifique sua internet e tente novamente.');
+                }
+            });
+        };
+
+        window.__firebaseSignOut = () => signOut(auth);
+    </script>
+
     <script>
         // Registra o Service Worker: guarda o app inteiro em cache no primeiro acesso,
         // pra funcionar offline depois (igual ao arquivo local de hoje), mesmo sendo uma página hospedada.
@@ -4574,88 +4914,59 @@ const requestPersistentStorage = async () => {
 };
 
 const initDB = () => {
-            const request = indexedDB.open(DB_NAME, DB_VERSION);
+            // Antes usava indexedDB.open(DB_NAME, DB_VERSION) para um banco local.
+            // Agora os dados já foram carregados da nuvem (Firestore) pelo bootstrap
+            // do Firebase (window.__iniciarAppComFirestore), e "db" é um objeto que
+            // imita a mesma API do IndexedDB usada em todo o resto do sistema.
+            db = window.__firestoreShimDb;
 
-            request.onerror = (event) => {
-                showToast("Erro ao abrir banco de dados local!", "error");
-            };
+            if (!db) {
+                showToast("Erro ao conectar com o banco de dados na nuvem!", "error");
+                return;
+            }
 
-            request.onblocked = () => {
-                showToast("Por favor, feche as outras guias abertas deste sistema para que o banco possa atualizar com segurança! ⚠️", "warning");
-            };
+            requestPersistentStorage();
+            atualizarListaBancasConhecidas();
+            runSchemaMigration(() => {
+                showToast("Dados sincronizados com a nuvem! 🎉", "success");
+                document.getElementById('header-date').innerText = "Data Local: " + getTodayStr().split('-').reverse().join('/');
 
-            request.onsuccess = (event) => {
-                db = event.target.result;
-                requestPersistentStorage();
-                atualizarListaBancasConhecidas();
-                runSchemaMigration(() => {
-                    showToast("Banco de dados local sincronizado! 🎉", "success");
-                    document.getElementById('header-date').innerText = "Data Local: " + getTodayStr().split('-').reverse().join('/');
-                    
-                    // Initialize study date input to today
-                    const inputEstudoData = document.getElementById('input-estudo-data');
-                    if (inputEstudoData) {
-                        inputEstudoData.value = getTodayStr();
-                    }
-                    
-                    // Restore active session on load (v51)
-                    const savedSession = loadActiveSessionFromLocalStorage();
-                    if (savedSession) {
-                        activeRevisaoAssunto = savedSession;
-                    }
-                    lucide.createIcons();
-                    // Auto-run multitable tree sync engine in background BEFORE loadAllData (v184)
-                    if (typeof window.corrigirEResincronizarNosAssuntos === 'function') {
-                        try {
-                            window.corrigirEResincronizarNosAssuntos(true, () => {
-                                invalidateSimuladoCache(); loadAllData();
-                            });
-                        } catch(err) {
-                            console.error("Auto-sync error:", err);
+                // Initialize study date input to today
+                const inputEstudoData = document.getElementById('input-estudo-data');
+                if (inputEstudoData) {
+                    inputEstudoData.value = getTodayStr();
+                }
+
+                // Restore active session on load (v51)
+                const savedSession = loadActiveSessionFromLocalStorage();
+                if (savedSession) {
+                    activeRevisaoAssunto = savedSession;
+                }
+                lucide.createIcons();
+                // Auto-run multitable tree sync engine in background BEFORE loadAllData (v184)
+                if (typeof window.corrigirEResincronizarNosAssuntos === 'function') {
+                    try {
+                        window.corrigirEResincronizarNosAssuntos(true, () => {
                             invalidateSimuladoCache(); loadAllData();
-                        }
-                    } else {
+                        });
+                    } catch(err) {
+                        console.error("Auto-sync error:", err);
                         invalidateSimuladoCache(); loadAllData();
                     }
-                    
-                    // Handle #resumo-ID in URL hash for opening summary directly (v70)
-                    if (window.location.hash && window.location.hash.startsWith('#resumo-')) {
-                        const hId = parseInt(window.location.hash.replace('#resumo-', ''));
-                        if (hId) {
-                            setTimeout(() => {
-                                abrirResumoPorId(hId);
-                            }, 600);
-                        }
-                    }
-                });
-            };
+                } else {
+                    invalidateSimuladoCache(); loadAllData();
+                }
 
-            request.onupgradeneeded = (event) => {
-                const dbInstance = event.target.result;
-                const stores = [
-                    { name: 'concursos', options: { keyPath: 'id', autoIncrement: true } },
-                    { name: 'materias', options: { keyPath: 'id', autoIncrement: true } },
-                    { name: 'concurso_materia', options: { keyPath: 'id', autoIncrement: true } },
-                    { name: 'assuntos', options: { keyPath: 'id', autoIncrement: true } },
-                    { name: 'revisoes', options: { keyPath: 'id', autoIncrement: true } },
-                    { name: 'questoes', options: { keyPath: 'id', autoIncrement: true } },
-                    { name: 'caderno_erros', options: { keyPath: 'id', autoIncrement: true } },
-                    { name: 'horas_estudo', options: { keyPath: 'id', autoIncrement: true } },
-                    { name: 'historico_tentativas', options: { keyPath: 'id', autoIncrement: true } },
-                    { name: 'tarefas', options: { keyPath: 'id', autoIncrement: true } },
-                    { name: 'insights', options: { keyPath: 'id', autoIncrement: true } },
-                    { name: 'concurso_pesos', options: { keyPath: 'id', autoIncrement: true } },
-                    { name: 'simulados', options: { keyPath: 'id', autoIncrement: true } },
-                    { name: 'planejamento_materias', options: { keyPath: 'id', autoIncrement: true } },
-                    { name: 'planejamento_aulas', options: { keyPath: 'id', autoIncrement: true } },
-                    { name: 'planejamento_colunas_config', options: { keyPath: 'id', autoIncrement: true } }
-                ];
-                stores.forEach(s => {
-                    if (!dbInstance.objectStoreNames.contains(s.name)) {
-                        dbInstance.createObjectStore(s.name, s.options);
+                // Handle #resumo-ID in URL hash for opening summary directly (v70)
+                if (window.location.hash && window.location.hash.startsWith('#resumo-')) {
+                    const hId = parseInt(window.location.hash.replace('#resumo-', ''));
+                    if (hId) {
+                        setTimeout(() => {
+                            abrirResumoPorId(hId);
+                        }, 600);
                     }
-                });
-            };
+                }
+            });
         };
 
         // SCHEMATIC DATA MIGRATION FOR COMPATIBILITY
@@ -8460,8 +8771,10 @@ const reabrirResultadoSimulado = (simId) => {
         window.adiarTeoriaParaAmanha = adiarTeoriaParaAmanha;
 
         window.onload = () => {
-            initDB();
-            initGoogleDriveOnLoad();
+            window.__iniciarAppComFirestore(() => {
+                initDB();
+                initGoogleDriveOnLoad();
+            });
         };
 
 
