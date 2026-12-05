@@ -773,6 +773,37 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 alert('Erro ao reenviar os dados. Verifique sua internet e tente novamente.');
             }
         };
+
+        // Migração única: "concurso foco" era salvo só no localStorage (não sincronizava
+        // entre aparelhos). Esta função grava o status atual (lido do localStorage deste
+        // computador) no campo eh_foco de cada concurso, que já é sincronizado pela nuvem.
+        // Deve ser rodada uma vez, neste computador (que tem os focos corretos marcados).
+        window.__sincronizarFocoPrimeiraVez = function () {
+            if (typeof window.sincronizarFocoConcursosNaNuvem !== 'function') {
+                alert('Aguarde o sistema terminar de carregar antes de sincronizar.');
+                return;
+            }
+            let focoIds = [];
+            try {
+                const fStr = localStorage.getItem('gabaritei_concursos_foco');
+                focoIds = fStr ? JSON.parse(fStr).map(Number) : [];
+            } catch (e) { focoIds = []; }
+
+            const nomes = focoIds.length > 0 ? ` (${focoIds.length} concurso(s) marcado(s) como foco aqui)` : ' (nenhum concurso marcado como foco aqui neste momento)';
+            const ok = confirm(`Isso vai gravar na nuvem os concursos foco marcados neste computador${nomes}, substituindo qualquer marcação de foco que já exista na nuvem. Rode isso só uma vez, neste computador. Deseja continuar?`);
+            if (!ok) return;
+
+            try {
+                window.sincronizarFocoConcursosNaNuvem(focoIds);
+                if (typeof window.showToast === 'function') {
+                    window.showToast('✅ Concursos foco sincronizados com a nuvem! Recarregando...', 'success', 3000);
+                }
+                setTimeout(() => window.location.reload(), 1200);
+            } catch (err) {
+                console.error('Erro ao sincronizar concursos foco:', err);
+                alert('Erro ao sincronizar. Tente novamente.');
+            }
+        };
     </script>
 
     <script>
@@ -3794,6 +3825,13 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             </button>
                             <p class="text-xxs text-gray-500 mt-2">Use somente se perceber dados faltando na nuvem (ex: Caderno de Erros ou Tarefas vazios). Rode neste botão a partir do computador onde você sempre usou o sistema.</p>
                         </div>
+                        <div class="border-t border-gray-700 pt-4">
+                            <button onclick="window.__sincronizarFocoPrimeiraVez && window.__sincronizarFocoPrimeiraVez()" class="bg-pink-900/40 hover:bg-pink-900/60 border border-pink-700 text-pink-300 text-sm font-semibold px-4 py-2 rounded-lg flex items-center gap-2 transition-colors">
+                                <i data-lucide="target" class="w-4 h-4"></i>
+                                Sincronizar "Concursos Foco" com a Nuvem
+                            </button>
+                            <p class="text-xxs text-gray-500 mt-2">Use isto UMA VEZ, neste computador, depois da atualização que trouxe sincronização de foco entre aparelhos. Vai gravar os concursos que você já marcou como foco aqui na nuvem, para aparecerem também no celular. Depois disso não precisa mais rodar.</p>
+                        </div>
                     </div>
 
                     <!-- Intervalos de Revisão das Matérias -->
@@ -4200,11 +4238,51 @@ let db;
         let globalConcursoMateriaCache = [];
         let globalConcursosCache = [];
 
+        // --- SINCRONIZAÇÃO DE "CONCURSO FOCO" ENTRE APARELHOS (v87.2) ---
+        // Antes, "foco" era salvo só no localStorage do navegador (não sincronizava entre
+        // computador e celular). Agora o status fica gravado no próprio registro do concurso
+        // (campo eh_foco), que já é sincronizado pela nuvem como todo o resto do sistema.
+        // O localStorage continua sendo usado como fallback enquanto a migração não roda.
+        function getConcursosFocoIdsAtivos(listaConcursosOverride) {
+            const lista = Array.isArray(listaConcursosOverride) ? listaConcursosOverride
+                : ((typeof globalConcursosCache !== 'undefined' && Array.isArray(globalConcursosCache)) ? globalConcursosCache : []);
+            const jaMigrado = lista.some(c => c && c.eh_foco !== undefined);
+            if (jaMigrado) {
+                return lista.filter(c => c.eh_foco === true).map(c => Number(c.id));
+            }
+            try {
+                const focusStr = localStorage.getItem('gabaritei_concursos_foco');
+                const ids = focusStr ? JSON.parse(focusStr) : [];
+                return Array.isArray(ids) ? ids.map(id => parseInt(id, 10)).filter(id => !isNaN(id)) : [];
+            } catch (e) { return []; }
+        }
+        window.getConcursosFocoIdsAtivos = getConcursosFocoIdsAtivos;
+
+        function sincronizarFocoConcursosNaNuvem(novosFocoIds) {
+            if (!db || !db.objectStoreNames.contains('concursos')) return;
+            try {
+                const idsSet = new Set((novosFocoIds || []).map(id => Number(id)));
+                const tx = db.transaction(['concursos'], 'readwrite');
+                const store = tx.objectStore('concursos');
+                store.getAll().onsuccess = (e) => {
+                    (e.target.result || []).forEach(c => {
+                        const deveSerFoco = idsSet.has(Number(c.id));
+                        if (c.eh_foco !== deveSerFoco) {
+                            c.eh_foco = deveSerFoco;
+                            store.put(c);
+                        }
+                    });
+                };
+            } catch (err) {
+                console.error('Erro ao sincronizar concursos foco na nuvem:', err);
+            }
+        }
+        window.sincronizarFocoConcursosNaNuvem = sincronizarFocoConcursosNaNuvem;
+
         // --- NEW STRATEGIC WEIGHTS & HIBERNATION ENGINE (v72) ---
         const isMateriaHibernated = (materiaId, ass = null) => {
             if (!materiaId && !ass) return false;
-            const focusStr = localStorage.getItem('gabaritei_concursos_foco');
-            const activeFocusIds = focusStr ? JSON.parse(focusStr) : [];
+            const activeFocusIds = getConcursosFocoIdsAtivos();
             if (!activeFocusIds || !Array.isArray(activeFocusIds) || activeFocusIds.length === 0) return false;
             
             const activeFocusNums = activeFocusIds.map(id => parseInt(id)).filter(id => !isNaN(id));
@@ -4268,9 +4346,8 @@ let db;
             if (!materiaId) return interval;
             materiaId = parseInt(materiaId);
             if (isNaN(materiaId)) return interval;
-            
-            const focusStr = localStorage.getItem('gabaritei_concursos_foco');
-            const activeFocusIds = focusStr ? JSON.parse(focusStr) : [];
+
+            const activeFocusIds = getConcursosFocoIdsAtivos();
             if (!activeFocusIds || !Array.isArray(activeFocusIds) || activeFocusIds.length === 0) return interval;
             
             const activeFocusNums = activeFocusIds.map(id => parseInt(id)).filter(id => !isNaN(id));
@@ -4374,14 +4451,14 @@ let db;
         };
 
         window.toggleConcursoFoco = (cId, checked) => {
-            const focusStr = localStorage.getItem('gabaritei_concursos_foco');
-            let focusIds = focusStr ? JSON.parse(focusStr) : [];
+            let focusIds = getConcursosFocoIdsAtivos();
             if (checked) {
                 if (!focusIds.includes(cId)) focusIds.push(cId);
             } else {
                 focusIds = focusIds.filter(id => id !== cId);
             }
             localStorage.setItem('gabaritei_concursos_foco', JSON.stringify(focusIds));
+            sincronizarFocoConcursosNaNuvem(focusIds);
             if (typeof atualizarHeaderFocusBadge === 'function') atualizarHeaderFocusBadge();
             if (typeof loadAllData === 'function') invalidateSimuladoCache(); loadAllData();
         };
@@ -4390,6 +4467,7 @@ let db;
             const checkboxes = document.querySelectorAll('input[name="concurso-foco-checkbox"]:checked');
             const selectedIds = Array.from(checkboxes).map(cb => parseInt(cb.value));
             localStorage.setItem('gabaritei_concursos_foco', JSON.stringify(selectedIds));
+            sincronizarFocoConcursosNaNuvem(selectedIds);
             if (typeof atualizarHeaderFocusBadge === 'function') atualizarHeaderFocusBadge();
             if (typeof loadAllData === 'function') invalidateSimuladoCache(); loadAllData();
         };
@@ -4397,13 +4475,11 @@ let db;
         window.renderConcursosFocoCheckboxes = () => {
             const container1 = document.getElementById('concursos-foco-checkboxes-container');
             const container2 = document.getElementById('cfg-concursos-foco-checkboxes');
-            
-            const focusStr = localStorage.getItem('gabaritei_concursos_foco');
-            const focusIds = focusStr ? JSON.parse(focusStr) : [];
-            
+
             const tx = db.transaction(['concursos'], 'readonly');
             tx.objectStore('concursos').getAll().onsuccess = (e) => {
                 const list = e.target.result;
+                const focusIds = getConcursosFocoIdsAtivos(list);
                 list.sort((a,b) => a.nome.localeCompare(b.nome));
                 
                 const renderListToContainer = (cnt) => {
@@ -4441,20 +4517,15 @@ let db;
 
         const atualizarHeaderFocusBadge = () => {
             const badge = document.getElementById('header-focus-badge');
-            if (!badge) return;
-            const focusStr = localStorage.getItem('gabaritei_concursos_foco');
-            if (!focusStr) {
-                badge.classList.add('hidden');
-                return;
-            }
-            const focusIds = JSON.parse(focusStr);
-            if (!focusIds || focusIds.length === 0) {
-                badge.classList.add('hidden');
-                return;
-            }
+            if (!badge || !db || !db.objectStoreNames.contains('concursos')) return;
             const tx = db.transaction(['concursos'], 'readonly');
             tx.objectStore('concursos').getAll().onsuccess = (e) => {
                 const list = e.target.result;
+                const focusIds = getConcursosFocoIdsAtivos(list);
+                if (!focusIds || focusIds.length === 0) {
+                    badge.classList.add('hidden');
+                    return;
+                }
                 const activeNames = list.filter(c => focusIds.includes(c.id)).map(c => c.nome);
                 if (activeNames.length > 0) {
                     badge.innerText = "🎯 Foco: " + activeNames.join(", ");
@@ -5602,13 +5673,16 @@ const initDB = () => {
 
             const transaction = db.transaction(['historico_tentativas', 'assuntos', 'materias'], 'readonly');
             transaction.objectStore('materias').getAll().onsuccess = (eMat) => {
-                const materias = (eMat.target.result || []).slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' }));
+                const todasMaterias = eMat.target.result || [];
+                // Só matérias de nível 1 (raiz) no filtro — evita listar subassuntos bem específicos
+                const materiasRaiz = todasMaterias.filter(m => !m.parent_id || m.nivel === 1 || m.nivel === "1")
+                    .slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' }));
 
                 // Preenche o select de matérias preservando a seleção atual
                 const valorAtual = selectMateria.value || 'todas';
                 selectMateria.innerHTML = '<option value="todas">Todas as Matérias</option>' +
-                    materias.map(m => `<option value="${m.id}">${m.nome}</option>`).join('');
-                selectMateria.value = materias.some(m => String(m.id) === valorAtual) ? valorAtual : 'todas';
+                    materiasRaiz.map(m => `<option value="${m.id}">${m.nome}</option>`).join('');
+                selectMateria.value = materiasRaiz.some(m => String(m.id) === valorAtual) ? valorAtual : 'todas';
                 const materiaFiltro = selectMateria.value;
 
                 transaction.objectStore('assuntos').getAll().onsuccess = (eAss) => {
@@ -5620,7 +5694,9 @@ const initDB = () => {
                             if (!att.data) return false;
                             const ass = indexAssunto[att.assunto_id];
                             if (materiaFiltro !== 'todas') {
-                                if (!ass || String(ass.materia_id) !== materiaFiltro) return false;
+                                if (!ass) return false;
+                                const raizId = getRootMateriaGeralId(ass.materia_id, todasMaterias);
+                                if (String(raizId) !== materiaFiltro) return false;
                             }
                             return true;
                         });
@@ -9316,14 +9392,10 @@ const reabrirResultadoSimulado = (simId) => {
                             </th>
             `;
 
+            const focusListMatriz = getConcursosFocoIdsAtivos(concursos);
             concursos.forEach(c => {
                 const count = concursoCounts[c.id] || 0;
-                let focusList = [];
-                try {
-                    const fStr = localStorage.getItem('gabaritei_concursos_foco');
-                    if (fStr) focusList = JSON.parse(fStr);
-                } catch(e) {}
-                const isFoco = c.eh_foco || (Array.isArray(focusList) && focusList.includes(c.id));
+                const isFoco = focusListMatriz.includes(Number(c.id));
 
                 html += `
                     <th class="p-3 bg-gray-950 sticky top-0 z-30 border-r border-b border-gray-800 min-w-[160px] text-center font-sans">
@@ -9694,8 +9766,7 @@ const reabrirResultadoSimulado = (simId) => {
                             }
                         });
 
-                        const focusStr = localStorage.getItem('gabaritei_concursos_foco');
-                        const activeFocusIds = focusStr ? JSON.parse(focusStr).map(x => parseInt(x, 10)).filter(x => !isNaN(x)) : [];
+                        const activeFocusIds = getConcursosFocoIdsAtivos(concursos);
 
                         if (concursos.length === 0) {
                             table.innerHTML = `<tr><td class="p-4 text-center text-gray-500 italic">Nenhum concurso cadastrado. Cadastre concursos na aba Concursos & Matérias!</td></tr>`;
@@ -9864,8 +9935,7 @@ tbodyHtml += `
         };
 
         window.toggleConcursoFocoPesos = (cId) => {
-            const focusStr = localStorage.getItem('gabaritei_concursos_foco');
-            let activeFocusIds = focusStr ? JSON.parse(focusStr).map(x => parseInt(x, 10)).filter(x => !isNaN(x)) : [];
+            let activeFocusIds = getConcursosFocoIdsAtivos();
             const numCId = Number(cId);
             if (activeFocusIds.includes(numCId)) {
                 activeFocusIds = activeFocusIds.filter(id => id !== numCId);
@@ -9875,6 +9945,7 @@ tbodyHtml += `
                 if (typeof showToast === 'function') showToast("Concurso adicionado aos Concursos Foco 🎯!", "success");
             }
             localStorage.setItem('gabaritei_concursos_foco', JSON.stringify(activeFocusIds));
+            sincronizarFocoConcursosNaNuvem(activeFocusIds);
             if (typeof invalidateSimuladoCache === 'function') invalidateSimuladoCache();
             if (typeof loadAllData === 'function') loadAllData();
             renderMatrizPesos();
@@ -18538,8 +18609,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                             return;
                                         }
 
-                                        const focusStr = localStorage.getItem('gabaritei_concursos_foco');
-                                        const activeFocusIds = focusStr ? JSON.parse(focusStr).map(x => parseInt(x, 10)).filter(x => !isNaN(x)) : [];
+                                        const activeFocusIds = getConcursosFocoIdsAtivos(concursos);
 
                                         if (!activeDiagConcursoId || isNaN(parseInt(activeDiagConcursoId, 10))) {
                                             if (activeFocusIds.length > 0) {
@@ -21527,8 +21597,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
         window.checkMateriasManutencaoPendentes = () => {
             if (!db) return;
-            const focusStr = localStorage.getItem('gabaritei_concursos_foco');
-            const activeFocusIds = focusStr ? JSON.parse(focusStr).map(x => parseInt(x, 10)).filter(x => !isNaN(x)) : [];
+            const activeFocusIds = getConcursosFocoIdsAtivos();
 
             const baseInterval = parseInt(localStorage.getItem('gabaritei_cfg_manutencao_intervalo') || "60", 10);
             const useAlgoFoco = localStorage.getItem('gabaritei_cfg_manutencao_algoritmo_foco') !== "0";
@@ -21692,8 +21761,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
             const tbody = document.getElementById('simulado-tabela-agendados');
             if (!tbody || !db) return;
 
-            const focusStr = localStorage.getItem('gabaritei_concursos_foco');
-            const activeFocusIds = focusStr ? JSON.parse(focusStr).map(x => parseInt(x, 10)).filter(x => !isNaN(x)) : [];
+            const activeFocusIds = getConcursosFocoIdsAtivos();
             const baseInterval = parseInt(localStorage.getItem('gabaritei_cfg_manutencao_intervalo') || "60", 10);
             const useAlgoFoco = localStorage.getItem('gabaritei_cfg_manutencao_algoritmo_foco') !== "0";
 
@@ -22014,8 +22082,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
             if (!db) return;
             const mId = Number(materiaId);
 
-            const focusStr = localStorage.getItem('gabaritei_concursos_foco');
-            const activeFocusIds = focusStr ? JSON.parse(focusStr).map(x => parseInt(x, 10)).filter(x => !isNaN(x)) : [];
+            const activeFocusIds = getConcursosFocoIdsAtivos();
 
             const storesToOpenVar = ['materias', 'assuntos', 'questoes', 'concurso_materia']; if (db.objectStoreNames.contains('historico_tentativas')) storesToOpenVar.push('historico_tentativas'); const tx = db.transaction(storesToOpenVar, 'readonly');
             const matStore = tx.objectStore('materias');
@@ -23025,11 +23092,7 @@ function processVesperaRender(assuntos, materias, concursos, cmList, questoes, c
     if (!container) return;
 
     // Read active Foco Concursos
-    let focusIds = [];
-    try {
-        const fStr = localStorage.getItem('gabaritei_concursos_foco');
-        if (fStr) focusIds = JSON.parse(fStr).map(x => parseInt(x, 10)).filter(x => !isNaN(x));
-    } catch(e) {}
+    const focusIds = getConcursosFocoIdsAtivos(concursos);
 
     const focusConcursos = concursos.filter(c => focusIds.includes(c.id));
     const otherConcursos = concursos.filter(c => !focusIds.includes(c.id));
@@ -23260,13 +23323,7 @@ function processVesperaRender(assuntos, materias, concursos, cmList, questoes, c
         if (selectedConcId) {
             concIdsToSearch.push(String(selectedConcId));
         } else {
-            try {
-                const fStr = localStorage.getItem('gabaritei_concursos_foco');
-                if (fStr) {
-                    const parsed = JSON.parse(fStr);
-                    if (Array.isArray(parsed)) parsed.forEach(id => concIdsToSearch.push(String(id)));
-                }
-            } catch(e) {}
+            getConcursosFocoIdsAtivos().forEach(id => concIdsToSearch.push(String(id)));
         }
 
         if (concIdsToSearch.length === 0) return 1.0;
@@ -23876,24 +23933,9 @@ function registrarRespostaVesperaAuto(qId, isAcerto, assuntoId) {
 // ======================================================================
 window._aleatoriaState = { questaoAtual: null, assuntoAtual: null, materiaAtual: null, pool: [], gabaritoVisivel: false };
 
-function _aleatoriaGetConcursosFoco() {
-    try {
-        const fStr = localStorage.getItem('gabaritei_concursos_foco');
-        const ids = fStr ? JSON.parse(fStr) : [];
-        return Array.isArray(ids) ? ids.map(Number) : [];
-    } catch (e) { return []; }
-}
-
 function iniciarTelaQuestoesAleatorias() {
     if (!db) return;
-    const focoIds = _aleatoriaGetConcursosFoco();
-    if (focoIds.length === 0) {
-        document.getElementById('aleatoria-sem-pool').classList.remove('hidden');
-        document.getElementById('aleatoria-conteudo').classList.add('hidden');
-        return;
-    }
-
-    const stores = ['concurso_materia', 'materias', 'assuntos', 'questoes', 'caderno_erros'];
+    const stores = ['concursos', 'concurso_materia', 'materias', 'assuntos', 'questoes', 'caderno_erros'];
     const tx = db.transaction(stores, 'readonly');
     const dados = {};
     let pendentes = stores.length;
@@ -23901,16 +23943,28 @@ function iniciarTelaQuestoesAleatorias() {
         tx.objectStore(s).getAll().onsuccess = (e) => {
             dados[s] = e.target.result || [];
             pendentes--;
-            if (pendentes === 0) _aleatoriaMontarPool(dados, focoIds);
+            if (pendentes === 0) {
+                const focoIds = getConcursosFocoIdsAtivos(dados.concursos);
+                if (focoIds.length === 0) {
+                    document.getElementById('aleatoria-sem-pool').classList.remove('hidden');
+                    document.getElementById('aleatoria-conteudo').classList.add('hidden');
+                    return;
+                }
+                _aleatoriaMontarPool(dados, focoIds);
+            }
         };
     });
 }
 
 function _aleatoriaMontarPool(dados, focoIds) {
-    const materiaIdsFoco = new Set(
-        dados.concurso_materia.filter(cm => focoIds.includes(Number(cm.concurso_id))).map(cm => cm.materia_id)
+    // Compara pela matéria RAIZ (nível 1), já que o vínculo concurso-matéria costuma apontar
+    // pra matéria de nível 1, enquanto o assunto pode estar ligado a uma sub-matéria (N2/N3/N4).
+    const materiaIdsFocoRaiz = new Set(
+        dados.concurso_materia
+            .filter(cm => focoIds.includes(Number(cm.concurso_id)))
+            .map(cm => getRootMateriaGeralId(cm.materia_id, dados.materias))
     );
-    const assuntosFoco = dados.assuntos.filter(a => materiaIdsFoco.has(a.materia_id));
+    const assuntosFoco = dados.assuntos.filter(a => materiaIdsFocoRaiz.has(getRootMateriaGeralId(a.materia_id, dados.materias)));
     const assuntoIdsFoco = new Set(assuntosFoco.map(a => a.id));
     const questoesFoco = dados.questoes.filter(q => assuntoIdsFoco.has(q.assunto_id));
 
