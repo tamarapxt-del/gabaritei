@@ -1,8 +1,11 @@
 // Service Worker do Gabaritei - Sistema de Estudos
-// Guarda o app em cache no primeiro acesso para funcionar offline depois,
-// do mesmo jeito que o arquivo local funciona sem internet.
+// Guarda o app em cache para funcionar offline, mas SEMPRE tenta buscar a
+// versão mais nova na internet primeiro (network-first). Isso evita o problema
+// de "atualizei o index.html mas no celular continua aparecendo a versão antiga
+// até recarregar 2 vezes" - agora uma recarga já é suficiente quando há internet.
+// Só usa a versão em cache se estiver offline (sem internet).
 
-const CACHE_NAME = 'gabaritei-cache-v1';
+const CACHE_NAME = 'gabaritei-cache-v2';
 const APP_SHELL = ['./', './index.html'];
 
 self.addEventListener('install', (event) => {
@@ -25,20 +28,15 @@ self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') return;
 
     event.respondWith(
-        caches.match(event.request).then((cached) => {
-            const fetchAndUpdate = fetch(event.request)
-                .then((networkResponse) => {
-                    if (networkResponse && networkResponse.status === 200) {
-                        const clone = networkResponse.clone();
-                        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-                    }
-                    return networkResponse;
-                })
-                .catch(() => cached);
-
-            // Serve do cache imediatamente se existir (rápido e funciona offline);
-            // atualiza o cache em segundo plano quando há internet.
-            return cached || fetchAndUpdate;
-        })
+        // Tenta a internet primeiro. Só cai pro cache se a internet falhar (modo offline).
+        fetch(event.request)
+            .then((networkResponse) => {
+                if (networkResponse && networkResponse.status === 200) {
+                    const clone = networkResponse.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+                }
+                return networkResponse;
+            })
+            .catch(() => caches.match(event.request))
     );
 });

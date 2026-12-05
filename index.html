@@ -203,6 +203,88 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
             max-width: 100% !important;
             min-width: 0 !important;
         }
+
+        /* MENU LATERAL NO CELULAR (v86.272): por padrão ele empurrava todo o conteúdo pra baixo
+           da tela, exigindo rolar 2 telas inteiras antes de ver qualquer conteúdo. Agora ele fica
+           escondido por padrão no celular, abrindo só quando o botão de menu (☰) é tocado. */
+        @media (max-width: 767px) {
+            #sidebar-aside {
+                display: none;
+                position: fixed;
+                top: 0; left: 0; right: 0; bottom: 0;
+                z-index: 50;
+                overflow-y: auto;
+                max-height: 100vh;
+            }
+            #sidebar-aside.mobile-open {
+                display: flex;
+            }
+        }
+
+        /* Barras de sub-abas (Biblioteca, Cadastros): no celular os botões espremiam e cortavam
+           o texto no meio. Agora viram uma faixa que rola horizontalmente, sem cortar nada. */
+        .flex.space-x-2.border-b.border-gray-700 {
+            overflow-x: auto;
+            flex-wrap: nowrap;
+            -webkit-overflow-scrolling: touch;
+        }
+        .flex.space-x-2.border-b.border-gray-700 > button {
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        /* Resumos colados do Gemini (Revisar Teoria / Biblioteca / Tela Cheia): quase sempre vêm
+           com uma "página" de largura fixa (850px), pensada pra impressão. Isso cortava o texto
+           na lateral no celular. Força essa página a encolher e caber no tamanho real da tela,
+           em qualquer dispositivo, em vez de depender de rolagem horizontal. */
+        #teoria-html-container .page-container,
+        #teoria-html-container .main-container,
+        #teoria-html-container .infografia-container,
+        #bib-html-container .page-container,
+        #bib-html-container .main-container,
+        #bib-html-container .infografia-container,
+        #modal-html-content .page-container,
+        #modal-html-content .main-container,
+        #modal-html-content .infografia-container {
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+        }
+
+        /* Dentro desses mesmos resumos colados, os blocos de "cards lado a lado" (comparativos,
+           flashcards, KPIs, fluxos de passos etc.) usam nomes de classe variados mas quase sempre
+           contêm "grid", "split-screen", "bento", "flow" ou "fluxo". No celular, força esses
+           blocos a empilhar em uma coluna só, em vez de espremer tudo lado a lado. */
+        @media (max-width: 767px) {
+            /* Nota: "flow-container"/"fluxo-container" ficam de fora de propósito - nos resumos
+               já vêm em coluna única por padrão (passo 1, passo 2...), então forçar a largura
+               de cada filho (inclusive as bolinhas numeradas de cada etapa) só ia esticar essas
+               bolinhas em formato oval. */
+            #teoria-html-container [class*="grid"],
+            #teoria-html-container [class*="split-screen"],
+            #teoria-html-container [class*="bento"],
+            #bib-html-container [class*="grid"],
+            #bib-html-container [class*="split-screen"],
+            #bib-html-container [class*="bento"],
+            #modal-html-content [class*="grid"],
+            #modal-html-content [class*="split-screen"],
+            #modal-html-content [class*="bento"] {
+                display: block !important;
+            }
+            #teoria-html-container [class*="grid"] > *,
+            #teoria-html-container [class*="split-screen"] > *,
+            #teoria-html-container [class*="bento"] > *,
+            #bib-html-container [class*="grid"] > *,
+            #bib-html-container [class*="split-screen"] > *,
+            #bib-html-container [class*="bento"] > *,
+            #modal-html-content [class*="grid"] > *,
+            #modal-html-content [class*="split-screen"] > *,
+            #modal-html-content [class*="bento"] > * {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin-bottom: 0.75rem;
+            }
+        }
     </style>
 
 <!-- Google GDrive APIs Removed in v70.0 -->
@@ -231,6 +313,16 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     console.warn('Service Worker não pôde ser registrado (app continua funcionando normalmente, só sem o cache offline):', err);
                 });
             });
+            // Quando uma versão nova do Service Worker assume o controle (ex: depois de
+            // subir um index.html atualizado no GitHub), recarrega a página automaticamente
+            // uma única vez, pra sempre mostrar a versão mais recente sem precisar
+            // o usuário lembrar de recarregar manualmente.
+            let jaRecarregouPorSwNovo = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (jaRecarregouPorSwNovo) return;
+                jaRecarregouPorSwNovo = true;
+                window.location.reload();
+            });
         }
     </script>
 
@@ -238,6 +330,9 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
         <!-- TOPBAR (v62 aligned) -->
     <header class="bg-gray-800 border-b border-gray-700 py-4 px-6 flex flex-col md:flex-row justify-between items-center gap-4 w-full m-0 rounded-none shrink-0">
         <div class="flex flex-wrap items-center gap-3">
+            <button onclick="toggleSidebarMobile()" class="md:hidden flex items-center justify-center bg-gray-700 hover:bg-gray-600 text-white p-2 rounded-lg shadow-md transition shrink-0" title="Abrir/fechar menu" aria-label="Abrir/fechar menu">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
             <div class="bg-blue-600 p-2 rounded-lg text-white shadow-md">
                 <i data-lucide="graduation-cap" class="w-6 h-6"></i>
             </div>
@@ -277,7 +372,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
     <div class="flex flex-1 flex-col md:flex-row min-w-0 w-full max-w-full overflow-x-hidden">
         <!-- SIDEBAR -->
-        <aside class="w-full md:w-64 shrink-0 bg-gray-800 border-r border-gray-700 p-4 space-y-2 flex flex-col justify-between md:min-w-[16rem]">
+        <aside id="sidebar-aside" class="w-full md:w-64 shrink-0 bg-gray-800 border-r border-gray-700 p-4 space-y-2 flex flex-col justify-between md:min-w-[16rem]">
+            <button onclick="toggleSidebarMobile()" class="md:hidden self-end flex items-center justify-center bg-gray-700 hover:bg-gray-600 text-white p-2 rounded-lg shadow-md transition mb-2" title="Fechar menu" aria-label="Fechar menu">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
             <nav class="space-y-1">
                 <button onclick="switchTab('dashboard')" id="btn-dashboard" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left active-tab">
                     <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
@@ -1179,8 +1277,8 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                     </select>
                                 </div>
                             </div>
-                            <div class="max-h-[550px] overflow-y-auto custom-scrollbar">
-                                <table class="w-full text-left text-xs text-gray-300">
+                            <div class="max-h-[550px] overflow-auto custom-scrollbar">
+                                <table class="w-full text-left text-xs text-gray-300 min-w-[700px]">
                                     <thead class="bg-gray-950 text-gray-400 uppercase text-3xs font-bold tracking-wider sticky top-0 z-10 border-b border-gray-800">
                                         <tr>
                                             <th class="p-3 w-10 text-center">
@@ -1628,9 +1726,9 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <p class="text-gray-400 max-w-md mx-auto">Você completou todas as revisões teóricas agendadas para hoje. Excelente consistência!</p>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                <div id="revisar-teoria-main-grid" class="grid grid-cols-1 lg:grid-cols-4 gap-6">
                     <!-- LEFT COLUMN: LIST WITH TABS (v86.80) -->
-                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-4 shadow-lg h-[600px] flex flex-col">
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-4 shadow-lg h-[420px] lg:h-[600px] flex flex-col">
                         <!-- Tab Switcher Header -->
                         <div class="flex items-center space-x-1 bg-gray-900 p-1 rounded-xl border border-gray-750 mb-3 shrink-0">
                             <button onclick="switchTabTeoria('hoje')" id="btn-tab-teoria-hoje" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center space-x-1.5 bg-green-700 text-white shadow">
@@ -1684,7 +1782,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     </div>
 
                     <!-- RIGHT COLUMN: VIEWER -->
-                    <div class="lg:col-span-3 bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg min-h-[650px] flex flex-col justify-start items-center overflow-hidden">
+                    <div class="lg:col-span-3 bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg min-h-[320px] lg:min-h-[650px] flex flex-col justify-start items-center overflow-hidden">
                         <div id="revisar-teoria-no-selection" class="text-center text-gray-500 space-y-3">
                             <i data-lucide="book-open" class="w-12 h-12 mx-auto text-gray-600"></i>
                             <p>Selecione um assunto pendente ao lado para realizar a revisão teórica e integrar os insights.</p>
@@ -1744,29 +1842,29 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             </div>
 
                             <!-- Note manual capture -->
-                            <div class="bg-gray-900/60 border border-gray-750 p-2.5 rounded-lg flex gap-2 items-center shrink-0">
+                            <div class="bg-gray-900/60 border border-gray-750 p-2.5 rounded-lg flex flex-col sm:flex-row gap-2 sm:items-center shrink-0">
                                 <div class="flex-1">
                                     <input type="text" id="input-teoria-insight-manual" placeholder="Anotar nota de aula ou detalhe importante..." class="w-full bg-gray-950 border border-gray-750 text-xs py-1 px-2.5 rounded-md text-white placeholder-gray-500 focus:outline-none focus:border-yellow-500">
                                 </div>
-                                <button onclick="adicionarInsightManualDesdeTeoria()" class="bg-yellow-900/40 hover:bg-yellow-800/60 border border-yellow-750 text-yellow-300 font-bold py-1 px-2.5 rounded-md text-xxs transition">
+                                <button onclick="adicionarInsightManualDesdeTeoria()" class="bg-yellow-900/40 hover:bg-yellow-800/60 border border-yellow-750 text-yellow-300 font-bold py-1 px-2.5 rounded-md text-xxs transition whitespace-nowrap">
                                     + Anotar Nota
                                 </button>
                             </div>
 
                             <!-- Scrollable HTML Content Viewer with Inline Editor (v71) -->
                             <div class="flex-1 min-h-0 relative flex flex-col">
-                                <div class="flex justify-between items-center mb-1">
+                                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-1">
                                     <span class="text-xs text-gray-400 font-mono">📖 RESUMO EM HTML:</span>
-                                    <div class="flex space-x-3">
-                                        <button id="btn-revisar-teoria-vespera" onclick="abrirResumoVesperaDoAssuntoAtual('revisar-teoria')" class="text-xs bg-amber-600/80 hover:bg-amber-500 text-white px-2.5 py-1 rounded-lg flex items-center space-x-1 transition font-semibold mr-3">
+                                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                                        <button id="btn-revisar-teoria-vespera" onclick="abrirResumoVesperaDoAssuntoAtual('revisar-teoria')" class="text-xs bg-amber-600/80 hover:bg-amber-500 text-white px-2.5 py-1 rounded-lg flex items-center space-x-1 transition font-semibold">
                                             <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-300"></i>
                                             <span>⚡ Véspera</span>
                                         </button>
-                                        <a id="btn-ler-resumo-teor-fullscreen" href="#" onclick="event.preventDefault(); abrirResumoTelaCheiaRevisarTeoria();" class="text-xs text-blue-400 hover:text-blue-300 flex items-center space-x-1">
+                                        <a id="btn-ler-resumo-teor-fullscreen" href="#" onclick="event.preventDefault(); abrirResumoTelaCheiaRevisarTeoria();" class="text-xs text-blue-400 hover:text-blue-300 flex items-center space-x-1 whitespace-nowrap">
                                             <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
                                             <span>Tela Cheia / Imprimir</span>
                                         </a>
-                                        <button onclick="toggleEditTeorHTML()" id="btn-teor-edit-html" class="text-xs text-yellow-500 hover:text-yellow-400 flex items-center space-x-1">
+                                        <button onclick="toggleEditTeorHTML()" id="btn-teor-edit-html" class="text-xs text-yellow-500 hover:text-yellow-400 flex items-center space-x-1 whitespace-nowrap">
                                             <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
                                             <span id="btn-teor-edit-text">Editar Resumo</span>
                                         </button>
@@ -1789,7 +1887,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 </div>
                             </div>
 
-                            <div id="teoria-html-container"  class="w-full bg-white text-gray-900 rounded-lg p-4 overflow-y-auto shadow-inner font-sans prose max-w-none text-sm leading-relaxed flex-1 min-h-[350px]">
+                            <div id="teoria-html-container"  class="w-full bg-white text-gray-900 rounded-lg p-4 overflow-auto shadow-inner font-sans prose max-w-none text-sm leading-relaxed flex-1 min-h-[350px]">
                                     <!-- HTML content -->
                                 </div>
                                 <!-- Hidden Rich Text Editor for Teoria (v71) -->
@@ -2009,7 +2107,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     </div>
                     <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 mt-4">
                         <!-- LIST OF TOPICS -->
-                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-4 shadow-lg h-[600px] flex flex-col">
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-4 shadow-lg h-[420px] lg:h-[600px] flex flex-col">
                         <h3 class="text-md font-bold text-blue-400 mb-3 flex items-center space-x-2">
                             <i data-lucide="book-open" class="w-5 h-5"></i>
                             <span>Assuntos Disponíveis</span>
@@ -2020,7 +2118,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     </div>
 
                     <!-- VIEWER (3/4 WIDTH) -->
-                    <div class="lg:col-span-3 bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg h-[600px] flex flex-col justify-center items-center">
+                    <div class="lg:col-span-3 bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg h-auto min-h-[320px] lg:h-[600px] flex flex-col justify-center items-center">
                         <div id="biblioteca-no-selection" class="text-center text-gray-500 space-y-3">
                             <i data-lucide="library" class="w-12 h-12 mx-auto text-gray-600"></i>
                             <p>Selecione um assunto na lista ao lado para carregar os resumos e apostilas em PDF.</p>
@@ -2039,24 +2137,24 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 flex-1 min-h-0">
                                 <!-- HTML viewer with expand & edit triggers -->
                                 <div class="md:col-span-2 flex flex-col h-full min-h-0 relative">
-                                    <div class="flex justify-between items-center mb-1">
+                                    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-1">
                                         <span class="text-xs text-gray-400 font-mono">📖 RESUMO EM HTML:</span>
-                                        <div class="flex space-x-3">
-                                            <button onclick="abrirResumoTelaCheia()" class="text-xs text-blue-400 hover:text-blue-300 flex items-center space-x-1">
+                                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                                            <button onclick="abrirResumoTelaCheia()" class="text-xs text-blue-400 hover:text-blue-300 flex items-center space-x-1 whitespace-nowrap">
                                                 <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
                                                 <span>Tela Cheia / Imprimir</span>
                                             </button>
-                                            <button onclick="toggleEditBibHTML()" id="btn-bib-edit-html" class="text-xs text-yellow-500 hover:text-yellow-400 flex items-center space-x-1">
+                                            <button onclick="toggleEditBibHTML()" id="btn-bib-edit-html" class="text-xs text-yellow-500 hover:text-yellow-400 flex items-center space-x-1 whitespace-nowrap">
                                                 <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
                                                 <span id="btn-bib-edit-text">Editar Resumo</span>
                                             </button>
-                                            <button onclick="abrirResumoVesperaDoAssuntoAtual('biblioteca')" id="btn-biblioteca-vespera" class="text-xs bg-amber-600/80 hover:bg-amber-500 text-white px-2.5 py-1 rounded-lg flex items-center space-x-1 transition font-semibold ml-3">
+                                            <button onclick="abrirResumoVesperaDoAssuntoAtual('biblioteca')" id="btn-biblioteca-vespera" class="text-xs bg-amber-600/80 hover:bg-amber-500 text-white px-2.5 py-1 rounded-lg flex items-center space-x-1 transition font-semibold">
                                                 <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-300"></i>
                                                 <span>⚡ Véspera</span>
                                             </button>
                                         </div>
                                     </div>
-                                    <div id="bib-html-container" class="flex-1 bg-white text-gray-900 rounded-lg p-4 overflow-y-auto shadow-inner"></div>
+                                    <div id="bib-html-container" class="flex-1 bg-white text-gray-900 rounded-lg p-4 overflow-auto shadow-inner"></div>
                                     
                                     <!-- Hidden Rich Text Editor -->
                                     <div id="bib-html-edit-div" class="hidden flex-1 flex flex-col space-y-2 min-h-0">
@@ -2964,12 +3062,12 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     </div>
                     
                     <!-- SUB-TABS TO SWITCH BETWEEN VISÃO 1 (ESTEIRA) AND VISÃO 2 (GESTÃO) -->
-                    <div class="flex items-center bg-gray-800 p-1 rounded-xl border border-gray-700">
-                        <button onclick="switchVisaoCiclo('esteira')" id="btn-visao-esteira" class="px-4 py-2 text-xs font-bold rounded-lg transition flex items-center space-x-2 bg-indigo-600 text-white shadow-md">
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center bg-gray-800 p-1 rounded-xl border border-gray-700 gap-1 sm:gap-0">
+                        <button onclick="switchVisaoCiclo('esteira')" id="btn-visao-esteira" class="px-4 py-2 text-xs font-bold rounded-lg transition flex items-center justify-center space-x-2 bg-indigo-600 text-white shadow-md whitespace-nowrap">
                             <i data-lucide="play-circle" class="w-4 h-4"></i>
                             <span>🎯 Esteira do Ciclo</span>
                         </button>
-                        <button onclick="switchVisaoCiclo('gestao')" id="btn-visao-gestao" class="px-4 py-2 text-xs font-bold rounded-lg transition flex items-center space-x-2 text-gray-400 hover:text-white">
+                        <button onclick="switchVisaoCiclo('gestao')" id="btn-visao-gestao" class="px-4 py-2 text-xs font-bold rounded-lg transition flex items-center justify-center space-x-2 text-gray-400 hover:text-white whitespace-nowrap">
                             <i data-lucide="settings" class="w-4 h-4"></i>
                             <span>⚙️ Gestão & Prioridades</span>
                         </button>
@@ -4827,6 +4925,7 @@ const initDB = () => {
                             return;
                         }
 
+                        const blocosMateriaHtml = [];
                         matKeys.forEach(mId => {
                             const mData = statsByMateria[mId];
                             const mObj = indexMateria[mId] || { nome: "Matéria Desconhecida" };
@@ -4912,8 +5011,9 @@ const initDB = () => {
                                     </div>
                                 </div>
                             `;
-                            detailContainer.innerHTML += blockHTML;
+                            blocosMateriaHtml.push(blockHTML);
                         });
+                        detailContainer.innerHTML = blocosMateriaHtml.join('');
                         if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
                     };
                 };
@@ -8401,8 +8501,19 @@ const reabrirResultadoSimulado = (simId) => {
 
 
         // NAVIGATION TABS CONTROL
+        // Abre/fecha o menu lateral no celular (ver regras @media em <style> no <head>).
+        const toggleSidebarMobile = () => {
+            const sidebarEl = document.getElementById('sidebar-aside');
+            if (sidebarEl) sidebarEl.classList.toggle('mobile-open');
+        };
+        window.toggleSidebarMobile = toggleSidebarMobile;
+
         const switchTab = (tabName) => {
             window.switchTab = switchTab;
+            // No celular, o menu lateral abre por cima do conteúdo (ver toggleSidebarMobile).
+            // Ao escolher uma aba, fecha o menu automaticamente para já mostrar o conteúdo.
+            const sidebarEl = document.getElementById('sidebar-aside');
+            if (sidebarEl) sidebarEl.classList.remove('mobile-open');
             const sections = ['dashboard', 'cadastro', 'revisao-dia', 'revisar-teoria', 'revisao-vespera', 'caderno-erros', 'tarefas', 'biblioteca', 'diagnostico-prova', 'simulado', 'ciclo-estudos', 'configuracoes'];
             sections.forEach(s => {
                 const el = document.getElementById(`tab-${s}`);
@@ -10913,12 +11024,12 @@ const loadAllData = () => {
                                 if (elSemPend) elSemPend.classList.add('hidden');
                                 if (elAssCont) elAssCont.classList.remove('hidden');
 
-                                listRevisoes.forEach(r => {
+                                const linhasRevHtml = listRevisoes.map(r => {
                                     const ass = indexAssunto[r.assunto_id] || {};
                                     const mNome = indexMateria[ass.materia_id] || "Desconhecida";
                                     const rNivel = ass.nivel_revisao || 1;
 
-                                    if (tableDash) tableDash.innerHTML += `
+                                    return `
                                         <tr class="hover:bg-gray-750">
                                             <td class="p-3 font-semibold text-blue-400">${mNome}</td>
                                             <td class="p-3">${ass.nome_assunto || "Excluído"}</td>
@@ -10931,6 +11042,7 @@ const loadAllData = () => {
                                         </tr>
                                     `;
                                 });
+                                if (tableDash) tableDash.innerHTML = linhasRevHtml.join('');
 
                                 // Auto-load or resume review session when tab is active (v84)
                                 if (isTabActive('revisao-dia')) {
@@ -12883,9 +12995,9 @@ const loadAllData = () => {
                         if (errosPendentes.length === 0) {
                             tableDash.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-gray-500 italic">Nenhum erro agendado! Excelente trabalho.</td></tr>`;
                         } else {
-                            errosPendentes.forEach(err => {
+                            const linhasHtml = errosPendentes.map(err => {
                                 const assFullName = typeof getFullSubassuntoName === 'function' ? getFullSubassuntoName(err._ass) : (err._ass.nome_assunto || "Excluído");
-                                tableDash.innerHTML += `
+                                return `
                                     <tr class="hover:bg-gray-750">
                                         <td class="p-3 text-red-400 font-bold">${err._mNome}</td>
                                         <td class="p-3 font-medium" title="${assFullName}">${assFullName}</td>
@@ -12898,6 +13010,7 @@ const loadAllData = () => {
                                     </tr>
                                 `;
                             });
+                            tableDash.innerHTML = linhasHtml.join('');
                         }
                     }
 
@@ -12951,13 +13064,15 @@ const loadAllData = () => {
                     if (errosData.length === 0) {
                         tbody.innerHTML = `<tr><td colspan="12" class="p-4 text-center text-gray-500 italic">Nenhum registro cadastrado no seu caderno de erros ainda.</td></tr>`;
                     } else {
-                        errosData.forEach(err => {
+                        // Monta todas as linhas num array e insere tudo de uma vez só (muito mais leve
+                        // no celular do que ir fazendo tbody.innerHTML += ... a cada item do laço).
+                        const linhasHtml = errosData.map(err => {
                             const q = indexQuestao[err.questao_id] || {};
                             const ass = indexAssunto[q.assunto_id] || {};
                             const mNome = indexMateria[ass.materia_id] || "Desconhecida";
 
                             const assFullName = typeof getFullSubassuntoName === 'function' ? getFullSubassuntoName(ass) : (ass.nome_assunto || "Excluído");
-                            tbody.innerHTML += `
+                            return `
                                 <tr class="hover:bg-gray-750 text-xxs">
                                     <td class="p-2 font-mono font-bold text-gray-400">#${err.id}</td>
                                     <td class="p-2 whitespace-nowrap">${safeFormatDate(err.data_erro)}</td>
@@ -12985,6 +13100,7 @@ const loadAllData = () => {
                                 </tr>
                             `;
                         });
+                        tbody.innerHTML = linhasHtml.join('');
                     }
                 }
             };
@@ -15074,6 +15190,40 @@ const loadAllData = () => {
 
 
         // --- BACKUP & RESTORE SYSTEMS (JSON ENCRYPTION FREE DATA SYNC) ---
+        // Configurações que ficam no localStorage do navegador (não no IndexedDB) e por isso
+        // precisam ser incluídas manualmente em qualquer backup/restauração/sincronização —
+        // senão coisas como "concursos em foco" e os intervalos de revisão se perdem ao trocar
+        // de aparelho ou de origem (ex: ao migrar do arquivo local para o GitHub Pages).
+        const LOCALSTORAGE_KEYS_BACKUP = [
+            'active_revisao_session', 'config_custom_study_categories', 'config_error_types',
+            'config_intervals_errors', 'config_intervals_revision', 'config_intervals_teorica',
+            'config_pct_acerto_evoluir', 'config_qtd_questoes_sessao',
+            'gabaritei_cfg_manutencao_algoritmo_foco', 'gabaritei_cfg_manutencao_intervalo',
+            'gabaritei_cfg_manutencao_qtd_sub', 'gabaritei_ciclo_pointer', 'gabaritei_ciclo_tamanho_ativo',
+            'gabaritei_concursos_foco', 'gabaritei_vespera_active_cycle', 'gabaritei_vespera_banca_foco',
+            'gabaritei_vespera_ciclo_ativo', 'gabaritei_vespera_concurso_foco', 'gabaritei_vespera_guiado_idx',
+            'gabaritei_vespera_modo', 'gabaritei_visao_dashboard_mode', 'gabaritei_visao_diag_mode',
+            'gabaritei_visao_simulado_mode', 'last_completed_materia_id'
+        ];
+
+        const _coletarLocalStorageParaBackup = () => {
+            const dados = {};
+            LOCALSTORAGE_KEYS_BACKUP.forEach(key => {
+                const val = localStorage.getItem(key);
+                if (val !== null) dados[key] = val;
+            });
+            return dados;
+        };
+
+        const _restaurarLocalStorageDoBackup = (dadosLocalStorage) => {
+            if (!dadosLocalStorage || typeof dadosLocalStorage !== 'object') return;
+            Object.keys(dadosLocalStorage).forEach(key => {
+                if (LOCALSTORAGE_KEYS_BACKUP.includes(key)) {
+                    localStorage.setItem(key, dadosLocalStorage[key]);
+                }
+            });
+        };
+
         const exportBackup = () => {
             const backupData = {};
             const fullStoresList = ['concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes', 'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config'];
@@ -15093,6 +15243,7 @@ const loadAllData = () => {
                     backupData[storeName] = e.target.result;
                     completed++;
                     if (completed === storesList.length) {
+                        backupData._localStorage = _coletarLocalStorageParaBackup();
                         const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData));
                         const downloadAnchor = document.createElement('a');
                         downloadAnchor.setAttribute("href", dataStr);
@@ -15131,6 +15282,7 @@ const loadAllData = () => {
                     });
 
                     transaction.oncomplete = () => {
+                        _restaurarLocalStorageDoBackup(backupData._localStorage);
                         showToast("Banco de dados restaurado com sucesso!", "success");
                         invalidateSimuladoCache(); loadAllData();
                         atualizarListaBancasConhecidas();
@@ -15195,7 +15347,10 @@ const loadAllData = () => {
                     store.getAll().onsuccess = (e) => {
                         backupData[storeName] = e.target.result;
                         completed++;
-                        if (completed === storesList.length) resolve(backupData);
+                        if (completed === storesList.length) {
+                            backupData._localStorage = _coletarLocalStorageParaBackup();
+                            resolve(backupData);
+                        }
                     };
                 });
                 transaction.onerror = (e) => reject(e.target.error);
@@ -15215,6 +15370,7 @@ const loadAllData = () => {
                     }
                 });
                 transaction.oncomplete = () => {
+                    _restaurarLocalStorageDoBackup(backupData._localStorage);
                     invalidateSimuladoCache(); loadAllData();
                     atualizarListaBancasConhecidas();
                     resolve();
@@ -15689,16 +15845,15 @@ const loadAllData = () => {
                         if (paraHoje.length === 0) {
                             tableDash.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-gray-500 italic">Nenhuma tarefa pendente para hoje! 🎉</td></tr>`;
                         } else {
-                            paraHoje.forEach(t => {
-                                if (!t) return;
+                            const linhasHojeHtml = paraHoje.filter(t => t).map(t => {
                                 let deadlineHtml = "";
                                 if (t.data_entrega && t.data_entrega < todayStr) {
                                     deadlineHtml = `<span class="text-red-400 font-bold font-mono text-xxs flex items-center justify-end space-x-1" title="Atrasada!"><i data-lucide="alert-circle" class="w-3 h-3 text-red-400 shrink-0 animate-pulse"></i> <span>Atrasada</span></span>`;
                                 } else {
                                     deadlineHtml = `<span class="text-yellow-400 font-bold font-mono text-xxs flex items-center justify-end space-x-1"><i data-lucide="clock" class="w-3 h-3 text-yellow-400 shrink-0"></i> <span>Hoje</span></span>`;
                                 }
-                                
-                                tableDash.innerHTML += `
+
+                                return `
                                     <tr class="hover:bg-gray-750">
                                         <td class="p-3 text-center align-middle w-12">
                                             <button onclick="toggleStatusTarefa(${t.id})" class="focus:outline-none transition-transform active:scale-90 inline-block" title="Marcar como Concluída">
@@ -15715,6 +15870,7 @@ const loadAllData = () => {
                                     </tr>
                                 `;
                             });
+                            tableDash.innerHTML = linhasHojeHtml.join('');
                         }
                     }
                 } catch(errDash) { console.error("Error in renderTarefas Dash:", errDash); }
@@ -15734,9 +15890,9 @@ const loadAllData = () => {
                                 </div>
                             `;
                         } else {
-                            atrasadas.forEach(t => {
-                                if (t) listAtrasadas.innerHTML += renderTaskCard(t, 'text-red-400', `Atrasada: ${safeFormatDate(t.data_entrega)}`, 'alert-circle', 'animate-pulse');
-                            });
+                            listAtrasadas.innerHTML = atrasadas.filter(t => t).map(t =>
+                                renderTaskCard(t, 'text-red-400', `Atrasada: ${safeFormatDate(t.data_entrega)}`, 'alert-circle', 'animate-pulse')
+                            ).join('');
                         }
                     }
                     
@@ -15753,9 +15909,9 @@ const loadAllData = () => {
                                 </div>
                             `;
                         } else {
-                            do_dia.forEach(t => {
-                                if (t) listDia.innerHTML += renderTaskCard(t, 'text-yellow-400', 'Hoje', 'clock', '');
-                            });
+                            listDia.innerHTML = do_dia.filter(t => t).map(t =>
+                                renderTaskCard(t, 'text-yellow-400', 'Hoje', 'clock', '')
+                            ).join('');
                         }
                     }
                     
@@ -15779,14 +15935,11 @@ const loadAllData = () => {
                                 if (!dB) return -1;
                                 return dA.localeCompare(dB);
                             });
-                            sem_data.forEach(t => {
-                                if (!t) return;
-                                if (t.data_entrega) {
-                                    listSemData.innerHTML += renderTaskCard(t, 'text-gray-400', safeFormatDate(t.data_entrega), 'calendar', '');
-                                } else {
-                                    listSemData.innerHTML += renderTaskCard(t, 'text-gray-500 italic', 'Sem prazo', 'help-circle', '');
-                                }
-                            });
+                            listSemData.innerHTML = sem_data.filter(t => t).map(t =>
+                                t.data_entrega
+                                    ? renderTaskCard(t, 'text-gray-400', safeFormatDate(t.data_entrega), 'calendar', '')
+                                    : renderTaskCard(t, 'text-gray-500 italic', 'Sem prazo', 'help-circle', '')
+                            ).join('');
                         }
                     }
                     
@@ -15799,10 +15952,9 @@ const loadAllData = () => {
                             tbodyConcluidas.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-500 italic">Nenhuma tarefa concluída ainda.</td></tr>`;
                         } else {
                             concluidas.sort((a, b) => ((b && b.id) || 0) - ((a && a.id) || 0));
-                            concluidas.forEach(t => {
-                                if (!t) return;
+                            const linhasConcluidasHtml = concluidas.filter(t => t).map(t => {
                                 const deadlineText = t.data_entrega ? safeFormatDate(t.data_entrega) : 'Sem prazo';
-                                tbodyConcluidas.innerHTML += `
+                                return `
                                     <tr class="hover:bg-gray-750/30 text-xs">
                                         <td class="p-3 text-center align-middle w-16">
                                             <button onclick="toggleStatusTarefa(${t.id})" class="focus:outline-none transition-transform active:scale-90 inline-block" title="Reabrir Tarefa">
@@ -15825,6 +15977,7 @@ const loadAllData = () => {
                                     </tr>
                                 `;
                             });
+                            tbodyConcluidas.innerHTML = linhasConcluidasHtml.join('');
                         }
                     }
                 } catch(errMainTab) { console.error("Error in renderTarefas MainTab:", errMainTab); }
@@ -15844,10 +15997,9 @@ const loadAllData = () => {
                                 const dB = (b && b.data_entrega) ? String(b.data_entrega) : '9999-99-99';
                                 return dA.localeCompare(dB);
                             });
-                            futuras.forEach(t => {
-                                if (!t) return;
+                            const linhasFuturasHtml = futuras.filter(t => t).map(t => {
                                 const deadlineText = t.data_entrega ? safeFormatDate(t.data_entrega) : 'Sem prazo';
-                                tbodyFuturas.innerHTML += `
+                                return `
                                     <tr class="hover:bg-gray-750/30 text-xs">
                                         <td class="p-3 text-center align-middle w-16">
                                             <button onclick="toggleStatusTarefa(${t.id})" class="focus:outline-none transition-transform active:scale-90 inline-block" title="Concluir Tarefa">
@@ -15870,6 +16022,7 @@ const loadAllData = () => {
                                     </tr>
                                 `;
                             });
+                            tbodyFuturas.innerHTML = linhasFuturasHtml.join('');
                         }
                     }
                 } catch(errFuturas) { console.error("Error in renderTarefas Futuras:", errFuturas); }
@@ -16327,14 +16480,20 @@ const loadAllData = () => {
                                     if (listAguardando.length === 0) {
                                         document.getElementById('revisar-teoria-sem-pendencias').classList.remove('hidden');
                                         document.getElementById('revisar-teoria-assunto-conteudo').classList.add('hidden');
+                                        const gridEl1 = document.getElementById('revisar-teoria-main-grid');
+                                        if (gridEl1) gridEl1.classList.add('hidden');
                                     } else {
                                         document.getElementById('revisar-teoria-sem-pendencias').classList.add('hidden');
+                                        const gridEl2 = document.getElementById('revisar-teoria-main-grid');
+                                        if (gridEl2) gridEl2.classList.remove('hidden');
                                         if (typeof switchTabTeoria === 'function') switchTabTeoria('aguardando');
                                     }
                                 }
                             } else {
                                 if (listContainer) {
                                     document.getElementById('revisar-teoria-sem-pendencias').classList.add('hidden');
+                                    const gridEl3 = document.getElementById('revisar-teoria-main-grid');
+                                    if (gridEl3) gridEl3.classList.remove('hidden');
                                     if (!activeTeoriaAssunto) {
                                         document.getElementById('revisar-teoria-no-selection').classList.remove('hidden');
                                         document.getElementById('revisar-teoria-assunto-conteudo').classList.add('hidden');
@@ -19415,7 +19574,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
             storeMatCiclo.getAll().onsuccess = (eMC) => {
                 const listMateriasCiclo = eMC.target.result || [];
-                
+
                 storeAulasCiclo.getAll().onsuccess = (eAC) => {
                     const listAulasCiclo = eAC.target.result || [];
                     
@@ -20051,6 +20210,86 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
             };
         };
         window.reativarMateriaCiclo = reativarMateriaCiclo;
+
+        const toggleGerenciarAulasModal = (materiaId) => {
+            expandedMateriaAulasModalId = (expandedMateriaAulasModalId === materiaId) ? null : materiaId;
+            renderCicloEstudos();
+        };
+        window.toggleGerenciarAulasModal = toggleGerenciarAulasModal;
+
+        const toggleStatusAulaGestao = (materiaId, numeroAula, lessonId) => {
+            if (!db) return;
+            const tx = db.transaction(['planejamento_aulas'], 'readwrite');
+            const storeAulas = tx.objectStore('planejamento_aulas');
+
+            const finish = () => {
+                showToast("Status da aula atualizado!", "success");
+                renderCicloEstudos();
+            };
+
+            if (lessonId) {
+                storeAulas.get(lessonId).onsuccess = (e) => {
+                    const obj = e.target.result;
+                    if (!obj) { finish(); return; }
+                    if (obj.status === 'Concluida') {
+                        obj.status = 'Pendente';
+                        obj.data_conclusao = null;
+                    } else {
+                        obj.status = 'Concluida';
+                        obj.data_conclusao = getTodayStr();
+                    }
+                    storeAulas.put(obj).onsuccess = finish;
+                };
+            } else {
+                const newLesson = {
+                    materia_id: materiaId,
+                    numero_aula: numeroAula,
+                    status: 'Concluida',
+                    anotacoes: '',
+                    observacoes: '',
+                    data_conclusao: getTodayStr()
+                };
+                storeAulas.add(newLesson).onsuccess = finish;
+            }
+        };
+        window.toggleStatusAulaGestao = toggleStatusAulaGestao;
+
+        const renderAulasMateriaSubTable = (m, listAulasCiclo) => {
+            const total = parseInt(m.aulas_total) || 0;
+
+            if (total === 0) {
+                return `<p class="text-xs text-gray-500 italic p-2">Esta matéria é de "Turno Livre" (sem total de aulas definido) e não possui aulas numeradas para gerenciar individualmente.</p>`;
+            }
+
+            const aulasM = listAulasCiclo.filter(a => parseInt(a.materia_id) === parseInt(m.id));
+            const lessonMap = {};
+            aulasM.forEach(a => {
+                const n = parseInt(a.numero_aula);
+                if (n) lessonMap[n] = a;
+            });
+
+            let html = `
+                <h5 class="text-xs font-bold text-indigo-300 uppercase tracking-wider mb-3 flex items-center space-x-1.5">
+                    <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
+                    <span>Aulas de "${m.nome}" — clique para marcar/desmarcar como concluída</span>
+                </h5>
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+            `;
+
+            for (let i = 1; i <= total; i++) {
+                const lesson = lessonMap[i];
+                const isConcluida = lesson && lesson.status === 'Concluida';
+                html += `
+                    <button onclick="toggleStatusAulaGestao(${m.id}, ${i}, ${lesson ? lesson.id : 'null'})" class="flex items-center justify-between gap-2 text-xs font-semibold py-2 px-3 rounded-lg border transition ${isConcluida ? 'bg-emerald-900/50 border-emerald-600 text-emerald-300 hover:bg-emerald-900/30' : 'bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700'}" title="${isConcluida ? 'Clique para desmarcar' : 'Clique para marcar como concluída'}">
+                        <span>Aula ${i}</span>
+                        <i data-lucide="${isConcluida ? 'check-circle-2' : 'circle'}" class="w-3.5 h-3.5 shrink-0"></i>
+                    </button>
+                `;
+            }
+
+            html += `</div>`;
+            return html;
+        };
 
         const renderTabelaMateriasCicloGestao = (listMateriasCiclo, listAulasCiclo, listColsConfig, listMatOficiais) => {
             const container = document.getElementById('container-tabela-materias-ciclo');
@@ -23048,7 +23287,7 @@ function initVesperaImagePasteListeners() {
                 </div>
             </div>
             <!-- Modal Body (The expanded HTML summary) -->
-            <div id="modal-html-content" class="flex-1 overflow-y-auto p-8 md:p-12 text-left bg-white prose max-w-none prose-sm md:prose-base prose-blue">
+            <div id="modal-html-content" class="flex-1 overflow-auto p-8 md:p-12 text-left bg-white prose max-w-none prose-sm md:prose-base prose-blue">
                 <!-- Summary content goes here -->
             </div>
         </div>
