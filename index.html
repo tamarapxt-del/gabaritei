@@ -319,6 +319,18 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
         </div>
     </div>
 
+    <!-- Overlay exibido só durante o envio automático dos dados locais para a
+         nuvem (primeiro login neste dispositivo). Evita que a pessoa comece a
+         usar o sistema (ou abra em outro aparelho) antes de tudo terminar de
+         subir, o que mostraria números incompletos. -->
+    <div id="firebase-migration-overlay" class="hidden fixed inset-0 z-[9999] bg-gray-900 flex items-center justify-center p-4">
+        <div class="max-w-sm w-full bg-gray-800 border border-gray-700 rounded-xl p-8 text-center shadow-2xl">
+            <h1 class="text-xl font-bold text-white mb-2">Enviando seus dados para a nuvem...</h1>
+            <p class="text-gray-400 text-sm mb-4">É só na primeira vez neste dispositivo. Não feche esta aba nem abra o sistema em outro aparelho até terminar.</p>
+            <p id="firebase-migration-status" class="text-blue-300 text-sm font-medium"></p>
+        </div>
+    </div>
+
     <script type="module">
         // ======================================================================
         // Firebase: autenticação (Google) + banco de dados (Firestore)
@@ -334,7 +346,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut
         } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
         import {
-            getFirestore, collection, doc, getDocs, setDoc, deleteDoc
+            getFirestore, collection, doc, getDocs, setDoc, deleteDoc, runTransaction
         } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js';
 
         const firebaseConfig = {
@@ -395,7 +407,11 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             }
 
             function scheduleWrite(storeName, id, data) {
-                Promise.resolve().then(async () => {
+                // Retorna a promise (quem só quer "disparar e esquecer", como o uso
+                // normal do app, simplesmente ignora o retorno; a migração em massa
+                // usa esse retorno para esperar tudo terminar antes de liberar o app
+                // em outro dispositivo).
+                return Promise.resolve().then(async () => {
                     try {
                         if (data === null) {
                             await deleteDoc(docRef(storeName, id));
@@ -511,18 +527,31 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             objectStoreNames.contains = (name) => STORE_NAMES.includes(name);
 
             // Usado apenas na migração automática (primeiro login neste dispositivo):
-            // injeta registros já existentes localmente direto no cache e manda
-            // gravar na nuvem em segundo plano, sem precisar reabrir transações.
-            function seedFromLocal(dadosPorStore) {
+            // injeta registros já existentes localmente direto no cache e espera
+            // TODAS as gravações na nuvem terminarem antes de devolver o controle
+            // (importante: enquanto isso não termina, outro dispositivo que fizer
+            // login pode ver uma "foto" parcial dos dados).
+            async function seedFromLocal(dadosPorStore, onProgresso) {
+                const todasAsEscritas = [];
+                let total = 0;
+                let feitas = 0;
+                for (const storeName of STORE_NAMES) {
+                    total += (dadosPorStore[storeName] || []).length;
+                }
                 for (const storeName of STORE_NAMES) {
                     const registros = dadosPorStore[storeName] || [];
                     const map = new Map();
                     registros.forEach(rec => {
                         map.set(rec.id, rec);
-                        scheduleWrite(storeName, rec.id, rec);
+                        const p = scheduleWrite(storeName, rec.id, rec).then(() => {
+                            feitas++;
+                            if (onProgresso) onProgresso(feitas, total);
+                        });
+                        todasAsEscritas.push(p);
                     });
                     cache[storeName] = map;
                 }
+                await Promise.all(todasAsEscritas);
             }
 
             function estaVazio() {
@@ -597,17 +626,75 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             return resultado;
         }
 
-        async function migrarDadosLocaisSeNecessario(shimDb, seedFromLocal) {
+        function mostrarMigrationOverlay(mostrar) {
+            const overlay = document.getElementById('firebase-migration-overlay');
+            if (overlay) overlay.classList.toggle('hidden', !mostrar);
+        }
+
+        function setMigrationStatus(msg) {
+            const el = document.getElementById('firebase-migration-status');
+            if (el) el.textContent = msg || '';
+        }
+
+        // Tenta "reservar" a migração para este dispositivo de forma atômica:
+        // se dois dispositivos fizerem login quase ao mesmo tempo pela primeira
+        // vez, só um deles pode subir os dados locais (o outro vê que já tem
+        // uma migração em andamento/concluída e não mexe em nada, evitando
+        // misturar dois históricos locais diferentes).
+        async function reservarMigracaoParaEsteDispositivo(uid) {
+            const ref = doc(firestoreDb, 'users', uid, '_meta', 'migracao');
+            try {
+                return await runTransaction(firestoreDb, async (tx) => {
+                    const snap = await tx.get(ref);
+                    if (snap.exists()) return false; // outro dispositivo já reservou
+                    tx.set(ref, { status: 'em_andamento', iniciadoEm: new Date().toISOString() });
+                    return true;
+                });
+            } catch (err) {
+                console.error('Erro ao reservar migração:', err);
+                return false;
+            }
+        }
+
+        async function marcarMigracaoConcluida(uid) {
+            try {
+                await setDoc(doc(firestoreDb, 'users', uid, '_meta', 'migracao'), {
+                    status: 'concluida', concluidaEm: new Date().toISOString()
+                });
+            } catch (err) {
+                console.error('Erro ao marcar migração concluída:', err);
+            }
+        }
+
+        async function migrarDadosLocaisSeNecessario(shimDb, seedFromLocal, uid) {
             if (!shimDb.estaVazio()) return; // já tem dados na nuvem: não mexe em nada
+
+            const podeMigrar = await reservarMigracaoParaEsteDispositivo(uid);
+            if (!podeMigrar) {
+                // Outro dispositivo já está (ou já ficou) responsável pela migração.
+                if (typeof window.showToast === 'function') {
+                    window.showToast('⏳ Seus dados ainda estão sendo enviados à nuvem por outro dispositivo. Aguarde um pouco e recarregue a página.', 'warning', 8000);
+                }
+                return;
+            }
+
             const localDb = await abrirIndexedDBLocalSomenteLeitura();
-            if (!localDb) return;
+            if (!localDb) { await marcarMigracaoConcluida(uid); return; }
             const dadosPorStore = await lerTodosOsDadosLocais(localDb);
             localDb.close();
             const totalRegistros = Object.values(dadosPorStore).reduce((soma, arr) => soma + arr.length, 0);
-            if (totalRegistros === 0) return;
-            seedFromLocal(dadosPorStore);
+            if (totalRegistros === 0) { await marcarMigracaoConcluida(uid); return; }
+
+            mostrarMigrationOverlay(true);
+            setMigrationStatus(`0 / ${totalRegistros} registros...`);
+            await seedFromLocal(dadosPorStore, (feitas, total) => {
+                setMigrationStatus(`${feitas} / ${total} registros...`);
+            });
+            await marcarMigracaoConcluida(uid);
+            mostrarMigrationOverlay(false);
+
             if (typeof window.showToast === 'function') {
-                window.showToast('📤 Seus dados locais deste dispositivo foram enviados para a nuvem automaticamente!', 'success', 6000);
+                window.showToast('📤 Seus dados locais deste dispositivo foram enviados para a nuvem com sucesso!', 'success', 6000);
             }
         }
 
@@ -628,7 +715,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 try {
                     const { shimDb, loadAll, seedFromLocal } = createFirestoreShimDB(user.uid);
                     await loadAll();
-                    await migrarDadosLocaisSeNecessario(shimDb, seedFromLocal);
+                    await migrarDadosLocaisSeNecessario(shimDb, seedFromLocal, user.uid);
                     window.__firestoreShimDb = shimDb;
                     window.__firebaseUser = user;
                     appJaIniciado = true;
@@ -680,33 +767,6 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             <span class="text-xs bg-gray-700 text-amber-300 py-1 px-2.5 rounded font-mono font-semibold">v86.271 - Mapeamento Duplo de Gravação no IndexedDB (Passo 3)</span>
             <span id="header-date" class="text-sm text-gray-400 font-mono border-l border-gray-700 pl-3 hidden sm:inline"></span>
             <span id="header-focus-badge" class="text-xs bg-blue-950 text-blue-300 py-1 px-2.5 rounded font-mono font-semibold border border-blue-900 ml-2 hidden sm:inline-block"></span>
-        </div>
-        <div class="flex flex-wrap items-center gap-3 shrink-0">
-            <button id="btn-gdrive-sync" class="hidden">
-                <i data-lucide="cloud" class="w-4 h-4"></i>
-                <span>Sincronizar Nuvem</span>
-            </button>
-            <button onclick="exportarHierarquiaTxtCanonical()" class="flex items-center space-x-1.5 bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md transition h-9" title="Exportar Hierarquia Completa em TXT (N1 > N2 > N3 > N4) para IA">
-                <i data-lucide="file-text" class="w-4 h-4"></i>
-                <span>Exportar Edital (.txt)</span>
-            </button>
-            <button onclick="exportBackup()" class="flex items-center space-x-1.5 bg-green-700 hover:bg-green-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md transition h-9">
-                <i data-lucide="download" class="w-4 h-4"></i>
-                <span>Fazer Backup (JSON)</span>
-            </button>
-            <label class="flex items-center space-x-1.5 bg-yellow-700 hover:bg-yellow-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md transition cursor-pointer h-9">
-                <i data-lucide="upload" class="w-4 h-4"></i>
-                <span>Restaurar Backup</span>
-                <input type="file" id="restore-input" class="hidden" accept=".json" onchange="importBackup(event)">
-            </label>
-            <button onclick="publicarParaNuvem()" title="Sobe os dados atuais para o seu Google Drive, para acessar de outros aparelhos" class="flex items-center space-x-1.5 bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md transition h-9">
-                <i data-lucide="cloud" class="w-4 h-4"></i>
-                <span>Publicar p/ Nuvem</span>
-            </button>
-            <button onclick="sincronizarDaNuvem()" title="Busca os dados mais recentes publicados no Google Drive" class="flex items-center space-x-1.5 bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-md transition h-9">
-                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                <span>Sincronizar</span>
-            </button>
         </div>
     </header>
 
@@ -3553,6 +3613,30 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 </div>
                 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Dados e Backup (relocado do cabeçalho) -->
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-4 w-full max-w-full min-w-0 overflow-hidden">
+                        <h3 class="text-lg font-bold text-white flex items-center space-x-2">
+                            <i data-lucide="database" class="w-5 h-5 text-green-400"></i>
+                            <span>Dados e Backup</span>
+                        </h3>
+                        <p class="text-xs text-gray-400">Exporte o edital, faça backup dos seus dados ou restaure um backup salvo anteriormente:</p>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button onclick="exportarHierarquiaTxtCanonical()" class="bg-gray-700 hover:bg-gray-600 text-white text-sm font-semibold px-4 py-2 rounded-lg flex items-center gap-2 transition-colors">
+                                <i data-lucide="file-text" class="w-4 h-4"></i>
+                                Exportar Edital (.txt)
+                            </button>
+                            <button onclick="exportBackup()" class="bg-gray-700 hover:bg-gray-600 text-white text-sm font-semibold px-4 py-2 rounded-lg flex items-center gap-2 transition-colors">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                Fazer Backup (JSON)
+                            </button>
+                            <label class="bg-gray-700 hover:bg-gray-600 text-white text-sm font-semibold px-4 py-2 rounded-lg flex items-center gap-2 transition-colors cursor-pointer">
+                                <i data-lucide="upload" class="w-4 h-4"></i>
+                                Restaurar Backup
+                                <input type="file" id="restore-input" accept=".json" class="hidden" onchange="importBackup(event)">
+                            </label>
+                        </div>
+                    </div>
+
                     <!-- Intervalos de Revisão das Matérias -->
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-4 w-full max-w-full min-w-0 overflow-hidden">
                         <h3 class="text-lg font-bold text-white flex items-center space-x-2">
