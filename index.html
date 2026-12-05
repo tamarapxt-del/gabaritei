@@ -19740,6 +19740,37 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     picked.remaining--;
                     picked.acc -= totalSlots;
                 }
+
+                // Prevent wrap-around duplicate: the cycle repeats (pointer goes from the
+                // last position back to 0), so if the last item equals the first item, the
+                // same matéria is studied twice in a row across the cycle boundary. Try
+                // swapping a middle item into the last (then the first) position, keeping
+                // only a swap that introduces no new adjacent duplicate anywhere.
+                const hasAdjacentDup = (arr) => {
+                    for (let i = 1; i < arr.length; i++) if (arr[i].id === arr[i - 1].id) return true;
+                    return arr.length > 1 && arr[0].id === arr[arr.length - 1].id;
+                };
+
+                if (seq.length > 1 && seq[seq.length - 1].id === seq[0].id) {
+                    const n = seq.length;
+                    let fixed = false;
+                    for (let k = 1; k <= n - 2 && !fixed; k++) {
+                        if (seq[k].id === seq[n - 1].id) continue;
+                        const copy = seq.slice();
+                        [copy[k], copy[n - 1]] = [copy[n - 1], copy[k]];
+                        if (!hasAdjacentDup(copy)) { seq.splice(0, n, ...copy); fixed = true; }
+                    }
+                    if (!fixed) {
+                        for (let k = 1; k <= n - 2 && !fixed; k++) {
+                            if (seq[k].id === seq[0].id) continue;
+                            const copy = seq.slice();
+                            [copy[k], copy[0]] = [copy[0], copy[k]];
+                            if (!hasAdjacentDup(copy)) { seq.splice(0, n, ...copy); fixed = true; }
+                        }
+                    }
+                    // If no single swap resolves it, the weight skew makes a repeat
+                    // unavoidable somewhere in the cycle — left as-is.
+                }
                 return seq;
             };
 
