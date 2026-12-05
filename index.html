@@ -718,6 +718,8 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     await migrarDadosLocaisSeNecessario(shimDb, seedFromLocal, user.uid);
                     window.__firestoreShimDb = shimDb;
                     window.__firebaseUser = user;
+                    window.__firestoreSeedFromLocal = seedFromLocal;
+                    window.__firestoreLoadAll = loadAll;
                     appJaIniciado = true;
                     callback();
                 } catch (err) {
@@ -729,6 +731,48 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
         };
 
         window.__firebaseSignOut = () => signOut(auth);
+
+        // Reparo manual: reenvia TODOS os dados locais (deste dispositivo) para a
+        // nuvem, sobrescrevendo o que já estiver lá. Útil se algo ficou faltando
+        // na nuvem (ex: caderno de erros ou tarefas vazios) por causa de uma
+        // sincronização antiga que não terminou de enviar tudo. Deve ser rodado
+        // no dispositivo que sempre teve os dados completos (normalmente o
+        // computador onde o sistema era usado antes do login na nuvem existir).
+        window.__repararEnviarDadosLocais = async function () {
+            if (!window.__firestoreSeedFromLocal) {
+                alert('Aguarde o sistema terminar de carregar antes de tentar o reparo.');
+                return;
+            }
+            const ok = confirm('Isso vai reenviar TODOS os dados salvos neste computador para a nuvem, substituindo o que estiver lá. Use apenas se perceber dados faltando (ex: Caderno de Erros ou Tarefas vazios). Deseja continuar?');
+            if (!ok) return;
+            try {
+                mostrarMigrationOverlay(true);
+                setMigrationStatus('Lendo dados locais deste dispositivo...');
+                const localDb = await abrirIndexedDBLocalSomenteLeitura();
+                if (!localDb) {
+                    mostrarMigrationOverlay(false);
+                    alert('Não foi possível ler os dados locais deste dispositivo.');
+                    return;
+                }
+                const dadosPorStore = await lerTodosOsDadosLocais(localDb);
+                localDb.close();
+                const total = Object.values(dadosPorStore).reduce((soma, arr) => soma + arr.length, 0);
+                setMigrationStatus(`0 / ${total} registros...`);
+                await window.__firestoreSeedFromLocal(dadosPorStore, (feitas, totalReg) => {
+                    setMigrationStatus(`${feitas} / ${totalReg} registros...`);
+                });
+                if (window.__firestoreLoadAll) await window.__firestoreLoadAll();
+                mostrarMigrationOverlay(false);
+                if (typeof window.showToast === 'function') {
+                    window.showToast('✅ Dados locais reenviados para a nuvem com sucesso! Recarregando...', 'success', 4000);
+                }
+                setTimeout(() => window.location.reload(), 1500);
+            } catch (err) {
+                console.error('Erro no reparo manual:', err);
+                mostrarMigrationOverlay(false);
+                alert('Erro ao reenviar os dados. Verifique sua internet e tente novamente.');
+            }
+        };
     </script>
 
     <script>
@@ -764,7 +808,6 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 <i data-lucide="graduation-cap" class="w-6 h-6"></i>
             </div>
             <h1 class="text-xl font-black tracking-wider text-blue-400">GABARITEI</h1>
-            <span class="text-xs bg-gray-700 text-amber-300 py-1 px-2.5 rounded font-mono font-semibold">v86.271 - Mapeamento Duplo de Gravação no IndexedDB (Passo 3)</span>
             <span id="header-date" class="text-sm text-gray-400 font-mono border-l border-gray-700 pl-3 hidden sm:inline"></span>
             <span id="header-focus-badge" class="text-xs bg-blue-950 text-blue-300 py-1 px-2.5 rounded font-mono font-semibold border border-blue-900 ml-2 hidden sm:inline-block"></span>
         </div>
@@ -802,6 +845,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 <button onclick="switchTab('revisao-vespera')" id="btn-revisao-vespera" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
                     <i data-lucide="zap" class="w-5 h-5 text-amber-400"></i>
                     <span>Revisão de Véspera</span>
+                </button>
+                <button onclick="switchTab('questoes-aleatorias')" id="btn-questoes-aleatorias" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
+                    <i data-lucide="dices" class="w-5 h-5 text-pink-400"></i>
+                    <span>Questões Aleatórias</span>
                 </button>
                 <button onclick="switchTab('caderno-erros')" id="btn-caderno-erros" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
                     <i data-lucide="alert-octagon" class="w-5 h-5"></i>
@@ -1022,6 +1069,31 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     </div>
                 </div>
 
+                <!-- EVOLUÇÃO DO % DE ACERTO AO LONGO DO TEMPO -->
+                <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-4 w-full max-w-full min-w-0 overflow-hidden">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-3 border-b border-gray-700 gap-3">
+                        <div>
+                            <h4 class="text-lg font-bold text-white flex items-center space-x-2">
+                                <i data-lucide="trending-up" class="w-5 h-5 text-teal-400"></i>
+                                <span>📈 Evolução do % de Acerto</span>
+                            </h4>
+                            <p class="text-xs text-gray-400">Veja se está melhorando ou piorando ao longo do tempo (não só o total acumulado).</p>
+                        </div>
+                        <div class="flex items-center flex-wrap gap-2">
+                            <select id="select-evolucao-agrupamento" onchange="renderGraficoEvolucaoAcertos()" class="bg-gray-900 border border-gray-750 rounded-lg py-1 px-2.5 text-white text-xxs focus:outline-none focus:border-teal-500">
+                                <option value="semana">Por Semana</option>
+                                <option value="mes">Por Mês</option>
+                            </select>
+                            <select id="select-evolucao-materia" onchange="renderGraficoEvolucaoAcertos()" class="bg-gray-900 border border-gray-750 rounded-lg py-1 px-2.5 text-white text-xxs focus:outline-none focus:border-teal-500">
+                                <option value="todas">Todas as Matérias</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="container-grafico-evolucao" class="w-full overflow-x-auto">
+                        <p class="text-xs text-gray-500 italic text-center py-8">Carregando...</p>
+                    </div>
+                </div>
+
                 <!-- PAINEL DE COBERTURA POR MATÉRIA (% de questões já respondidas) -->
                 <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-3">
                     <div class="flex items-center space-x-2.5 pb-3 border-b border-gray-700">
@@ -1042,23 +1114,23 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 </div>
 
                 <!-- TABS INTERNAS DE CADASTRO -->
-                <div class="flex space-x-2 border-b border-gray-700">
-                    <button onclick="switchSubCadastro('sub-tab-concurso-materia')" id="btn-sub-tab-concurso-materia" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-blue-500 text-blue-400">
+                <div class="flex space-x-2 border-b border-gray-700 overflow-x-auto whitespace-nowrap custom-scrollbar">
+                    <button onclick="switchSubCadastro('sub-tab-concurso-materia')" id="btn-sub-tab-concurso-materia" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-blue-500 text-blue-400 shrink-0">
                         1. Concursos & Matérias
                     </button>
-                    <button onclick="switchSubCadastro('sub-tab-editais-pesos')" id="btn-sub-tab-editais-pesos" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200">
+                    <button onclick="switchSubCadastro('sub-tab-editais-pesos')" id="btn-sub-tab-editais-pesos" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200 shrink-0">
                         2. Editais & Pesos
                     </button>
-                    <button onclick="switchSubCadastro('sub-tab-matriz-editais')" id="btn-sub-tab-matriz-editais" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200 flex items-center space-x-1">
+                    <button onclick="switchSubCadastro('sub-tab-matriz-editais')" id="btn-sub-tab-matriz-editais" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200 flex items-center space-x-1 shrink-0">
                         <span>📍 3. Matriz de Editais</span>
                     </button>
-                    <button onclick="switchSubCadastro('sub-tab-assunto')" id="btn-sub-tab-assunto" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200">
+                    <button onclick="switchSubCadastro('sub-tab-assunto')" id="btn-sub-tab-assunto" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200 shrink-0">
                         4. Novo Assunto (HTML & PDF)
                     </button>
-                    <button onclick="switchSubCadastro('sub-tab-questoes')" id="btn-sub-tab-questoes" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200">
+                    <button onclick="switchSubCadastro('sub-tab-questoes')" id="btn-sub-tab-questoes" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200 shrink-0">
                         5. Questões
                     </button>
-                    <button onclick="switchSubCadastro('sub-tab-tarefas')" id="btn-sub-tab-tarefas" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200">
+                    <button onclick="switchSubCadastro('sub-tab-tarefas')" id="btn-sub-tab-tarefas" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200 shrink-0">
                         6. Tarefas
                     </button>
                 </div>
@@ -2326,6 +2398,86 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 </div>
             </section>
 
+            <!-- QUESTÕES ALEATÓRIAS (TEMPO LIVRE) -->
+            <section id="tab-questoes-aleatorias" class="space-y-6 hidden w-full max-w-full min-w-0 overflow-hidden">
+                <div class="border-b border-gray-800 pb-4">
+                    <h2 class="text-2xl font-bold text-pink-400">🎲 Questões Aleatórias</h2>
+                    <p class="text-gray-400 text-sm">Para quando você tiver um tempinho livre: puxa questões de qualquer assunto dos seus concursos em foco, priorizando o que você mais erra.</p>
+                </div>
+
+                <div id="aleatoria-sem-pool" class="hidden bg-gray-800 border border-gray-700 rounded-xl p-6 text-center text-gray-400 text-sm">
+                    Nenhuma questão disponível. Marque ao menos um concurso como "foco" e cadastre questões nos assuntos dele.
+                </div>
+
+                <div id="aleatoria-conteudo" class="hidden space-y-4">
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                        <div>
+                            <span id="aleatoria-materia-badge" class="bg-pink-900/50 text-pink-300 text-xs font-bold px-2.5 py-1 rounded-full uppercase font-mono">MATÉRIA</span>
+                            <p id="aleatoria-assunto-hierarquia" class="text-xs text-gray-400 mt-1">Hierarquia do assunto</p>
+                        </div>
+                        <div class="flex items-center space-x-2 text-xxs">
+                            <span id="aleatoria-banca-badge" class="hidden bg-blue-950 text-blue-300 px-2 py-0.5 rounded border border-blue-800 font-bold"></span>
+                            <span id="aleatoria-ano-badge" class="hidden bg-gray-750 text-gray-300 px-2 py-0.5 rounded font-mono"></span>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-6 shadow-lg space-y-4">
+                        <div id="aleatoria-enunciado" class="text-sm text-gray-200 leading-relaxed whitespace-pre-line bg-gray-950/40 p-4 rounded-lg border border-gray-800"></div>
+
+                        <div id="aleatoria-gabarito-box" class="hidden bg-gray-950 p-3 rounded-lg border border-gray-800 text-xs">
+                            <span class="font-bold text-gray-400 text-xxs uppercase">Gabarito Oficial:</span>
+                            <span id="aleatoria-gabarito-valor" class="bg-green-900/60 text-green-300 font-bold px-2 py-0.5 rounded border border-green-700 ml-1"></span>
+                            <p id="aleatoria-comentarios" class="text-xxs text-gray-300 leading-normal pt-2 mt-2 border-t border-gray-850 whitespace-pre-line"></p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3 pt-2">
+                            <button id="btn-aleatoria-ver-gabarito" onclick="verGabaritoAleatoria()" class="flex items-center space-x-1.5 bg-gray-700 hover:bg-gray-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow transition">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                                <span>Ver Gabarito</span>
+                            </button>
+                            <button id="btn-aleatoria-acertei" onclick="responderQuestaoAleatoria(true)" class="flex items-center space-x-1.5 bg-green-700 hover:bg-green-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow transition">
+                                <i data-lucide="check" class="w-4 h-4"></i>
+                                <span>Acertei</span>
+                            </button>
+                            <button id="btn-aleatoria-errei" onclick="responderQuestaoAleatoria(false)" class="flex items-center space-x-1.5 bg-red-700 hover:bg-red-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow transition">
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                                <span>Errei</span>
+                            </button>
+                            <button onclick="sortearProximaQuestaoAleatoria()" class="flex items-center space-x-1.5 bg-gray-600 hover:bg-gray-500 text-white text-xs font-bold py-2 px-3 rounded-lg shadow transition ml-auto">
+                                <i data-lucide="skip-forward" class="w-4 h-4"></i>
+                                <span>Pular</span>
+                            </button>
+                        </div>
+
+                        <div id="aleatoria-pos-resposta" class="hidden pt-3 border-t border-gray-700 space-y-3">
+                            <div id="aleatoria-form-erro" class="hidden bg-red-950/40 border border-red-900/50 rounded-xl p-3 space-y-2.5 text-xs">
+                                <p class="font-bold text-red-300 flex items-center space-x-1.5">
+                                    <i data-lucide="alert-triangle" class="w-4 h-4 text-red-400"></i>
+                                    <span>📓 Mapear no Caderno de Erros (opcional)</span>
+                                </p>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label class="block text-xxs font-bold text-gray-400 uppercase mb-1">Tipo de Erro:</label>
+                                        <select id="aleatoria-tipo-erro" class="w-full bg-gray-900 border border-gray-750 rounded-lg text-xs py-1.5 px-2 text-white focus:border-red-500 font-sans"></select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xxs font-bold text-gray-400 uppercase mb-1">O que você errou?</label>
+                                        <input type="text" id="aleatoria-descricao-erro" placeholder="Explique resumidamente seu erro..." class="w-full bg-gray-900 border border-gray-750 rounded-lg text-xs py-1.5 px-2 text-white focus:border-red-500 font-sans">
+                                    </div>
+                                </div>
+                                <button onclick="salvarCadernoErrosAleatoria()" class="bg-red-700 hover:bg-red-600 text-white text-xs font-bold py-1.5 px-3 rounded-lg shadow transition">
+                                    Salvar no Caderno de Erros
+                                </button>
+                            </div>
+                            <button onclick="sortearProximaQuestaoAleatoria()" class="w-full flex items-center justify-center space-x-1.5 bg-pink-700 hover:bg-pink-600 text-white text-sm font-bold py-2.5 px-4 rounded-lg shadow transition">
+                                <i data-lucide="dices" class="w-4 h-4"></i>
+                                <span>Próxima Questão</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <!-- 5. CADERNO DE ERROS -->
             <section id="tab-caderno-erros" class="space-y-6 hidden w-full max-w-full min-w-0 overflow-hidden">
                 <div class="border-b border-gray-800 pb-4">
@@ -2458,19 +2610,19 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 </div>
 
                 <!-- Sub-tab Navigation for Biblioteca -->
-                <div class="flex space-x-2 border-b border-gray-700">
-                    <button onclick="switchSubBiblioteca('sub-tab-bib-viewer')" id="btn-sub-tab-bib-viewer" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-blue-500 text-blue-400">
+                <div class="flex space-x-2 border-b border-gray-700 overflow-x-auto whitespace-nowrap custom-scrollbar">
+                    <button onclick="switchSubBiblioteca('sub-tab-bib-viewer')" id="btn-sub-tab-bib-viewer" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-blue-500 text-blue-400 shrink-0">
                         📖 Estudar Resumos
                     </button>
-                    <button onclick="switchSubBiblioteca('sub-tab-bib-grade')" id="btn-sub-tab-bib-grade" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200">
+                    <button onclick="switchSubBiblioteca('sub-tab-bib-grade')" id="btn-sub-tab-bib-grade" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200 shrink-0">
                         📋 Grade Completa de Matérias/Concursos
                     </button>
-                    
-                    
-                    <button onclick="switchSubBiblioteca('sub-tab-bib-caderno-erros')" id="btn-sub-tab-bib-caderno-erros" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200">
+
+
+                    <button onclick="switchSubBiblioteca('sub-tab-bib-caderno-erros')" id="btn-sub-tab-bib-caderno-erros" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200 shrink-0">
                         📋 Caderno de Erros Completo
                     </button>
-                    <button onclick="switchSubBiblioteca('sub-tab-bib-estoque')" id="btn-sub-tab-bib-estoque" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200">
+                    <button onclick="switchSubBiblioteca('sub-tab-bib-estoque')" id="btn-sub-tab-bib-estoque" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200 shrink-0">
                         📦 Estoque & Edição em Massa de Questões
                     </button>
 
@@ -3634,6 +3786,13 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 Restaurar Backup
                                 <input type="file" id="restore-input" accept=".json" class="hidden" onchange="importBackup(event)">
                             </label>
+                        </div>
+                        <div class="border-t border-gray-700 pt-4">
+                            <button onclick="window.__repararEnviarDadosLocais && window.__repararEnviarDadosLocais()" class="bg-amber-900/40 hover:bg-amber-900/60 border border-amber-700 text-amber-300 text-sm font-semibold px-4 py-2 rounded-lg flex items-center gap-2 transition-colors">
+                                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                                Reenviar Dados Locais para a Nuvem (Reparo)
+                            </button>
+                            <p class="text-xxs text-gray-500 mt-2">Use somente se perceber dados faltando na nuvem (ex: Caderno de Erros ou Tarefas vazios). Rode neste botão a partir do computador onde você sempre usou o sistema.</p>
                         </div>
                     </div>
 
@@ -5414,6 +5573,119 @@ const initDB = () => {
                 };
             };
         };
+
+        // --- GRÁFICO DE EVOLUÇÃO DO % DE ACERTO AO LONGO DO TEMPO ---
+        function _evolucaoChaveSemana(dataStr) {
+            const d = new Date(dataStr + 'T00:00:00');
+            const diaSemana = (d.getDay() + 6) % 7; // 0 = segunda
+            const segunda = new Date(d);
+            segunda.setDate(d.getDate() - diaSemana);
+            return segunda.toISOString().split('T')[0];
+        }
+
+        function _evolucaoFormatarChave(chave, modo) {
+            if (modo === 'mes') {
+                const [ano, mes] = chave.split('-');
+                return `${mes}/${ano.slice(2)}`;
+            }
+            const d = new Date(chave + 'T00:00:00');
+            return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        const renderGraficoEvolucaoAcertos = () => {
+            const container = document.getElementById('container-grafico-evolucao');
+            const selectModo = document.getElementById('select-evolucao-agrupamento');
+            const selectMateria = document.getElementById('select-evolucao-materia');
+            if (!container || !selectModo || !selectMateria || !db) return;
+
+            const modo = selectModo.value || 'semana';
+
+            const transaction = db.transaction(['historico_tentativas', 'assuntos', 'materias'], 'readonly');
+            transaction.objectStore('materias').getAll().onsuccess = (eMat) => {
+                const materias = (eMat.target.result || []).slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' }));
+
+                // Preenche o select de matérias preservando a seleção atual
+                const valorAtual = selectMateria.value || 'todas';
+                selectMateria.innerHTML = '<option value="todas">Todas as Matérias</option>' +
+                    materias.map(m => `<option value="${m.id}">${m.nome}</option>`).join('');
+                selectMateria.value = materias.some(m => String(m.id) === valorAtual) ? valorAtual : 'todas';
+                const materiaFiltro = selectMateria.value;
+
+                transaction.objectStore('assuntos').getAll().onsuccess = (eAss) => {
+                    const indexAssunto = {};
+                    (eAss.target.result || []).forEach(a => { indexAssunto[a.id] = a; });
+
+                    transaction.objectStore('historico_tentativas').getAll().onsuccess = (eHist) => {
+                        const tentativas = (eHist.target.result || []).filter(att => {
+                            if (!att.data) return false;
+                            const ass = indexAssunto[att.assunto_id];
+                            if (materiaFiltro !== 'todas') {
+                                if (!ass || String(ass.materia_id) !== materiaFiltro) return false;
+                            }
+                            return true;
+                        });
+
+                        const buckets = {}; // chave -> { corretas, total }
+                        tentativas.forEach(att => {
+                            const dataStr = String(att.data).split('T')[0];
+                            const chave = modo === 'mes' ? dataStr.slice(0, 7) : _evolucaoChaveSemana(dataStr);
+                            if (!buckets[chave]) buckets[chave] = { corretas: 0, total: 0 };
+                            const isCorrect = att.acertou === true || att.resultado === 'Correto' || att.resultado === 'Correta';
+                            buckets[chave].total++;
+                            if (isCorrect) buckets[chave].corretas++;
+                        });
+
+                        const chaves = Object.keys(buckets).sort();
+                        if (chaves.length === 0) {
+                            container.innerHTML = '<p class="text-xs text-gray-500 italic text-center py-8">Ainda não há tentativas suficientes nesse filtro para montar o gráfico.</p>';
+                            return;
+                        }
+
+                        const pontos = chaves.map(ch => ({
+                            label: _evolucaoFormatarChave(ch, modo),
+                            pct: Math.round((buckets[ch].corretas / buckets[ch].total) * 100),
+                            total: buckets[ch].total
+                        }));
+
+                        container.innerHTML = _evolucaoRenderSvg(pontos);
+                        if (typeof lucide !== 'undefined') lucide.createIcons();
+                    };
+                };
+            };
+        };
+
+        function _evolucaoRenderSvg(pontos) {
+            const larguraPorPonto = 70;
+            const largura = Math.max(320, pontos.length * larguraPorPonto);
+            const altura = 200;
+            const padTop = 20, padBottom = 36, padLeft = 10, padRight = 10;
+            const areaAltura = altura - padTop - padBottom;
+
+            const x = (i) => padLeft + (pontos.length === 1 ? (largura - padLeft - padRight) / 2 : i * ((largura - padLeft - padRight) / (pontos.length - 1)));
+            const y = (pct) => padTop + areaAltura - (pct / 100) * areaAltura;
+
+            const linhaPath = pontos.map((p, i) => `${i === 0 ? 'M' : 'L'} ${x(i).toFixed(1)} ${y(p.pct).toFixed(1)}`).join(' ');
+
+            const linhasGuia = [0, 25, 50, 75, 100].map(pct => `
+                <line x1="${padLeft}" y1="${y(pct).toFixed(1)}" x2="${largura - padRight}" y2="${y(pct).toFixed(1)}" stroke="#374151" stroke-width="1" stroke-dasharray="3,3" />
+                <text x="2" y="${(y(pct) + 3).toFixed(1)}" fill="#6b7280" font-size="9" font-family="monospace">${pct}%</text>
+            `).join('');
+
+            const pontosHtml = pontos.map((p, i) => `
+                <circle cx="${x(i).toFixed(1)}" cy="${y(p.pct).toFixed(1)}" r="4" fill="#2dd4bf" stroke="#042f2e" stroke-width="1.5">
+                    <title>${p.label}: ${p.pct}% (${p.total} tentativa${p.total === 1 ? '' : 's'})</title>
+                </circle>
+                <text x="${x(i).toFixed(1)}" y="${altura - 14}" fill="#9ca3af" font-size="9" font-family="monospace" text-anchor="middle">${p.label}</text>
+                <text x="${x(i).toFixed(1)}" y="${(y(p.pct) - 10).toFixed(1)}" fill="#5eead4" font-size="10" font-weight="bold" font-family="monospace" text-anchor="middle">${p.pct}%</text>
+            `).join('');
+
+            return `<svg viewBox="0 0 ${largura} ${altura}" width="${largura}" height="${altura}" style="min-width:${largura}px">
+                ${linhasGuia}
+                <path d="${linhaPath}" fill="none" stroke="#2dd4bf" stroke-width="2" />
+                ${pontosHtml}
+            </svg>`;
+        }
+        window.renderGraficoEvolucaoAcertos = renderGraficoEvolucaoAcertos;
 
         // --- ADIAR REVISÃO DE QUESTÕES PARA AMANHÃ (v70) ---
         const adiarRevisaoAssuntoAmanha = () => {
@@ -8911,7 +9183,7 @@ const reabrirResultadoSimulado = (simId) => {
             // Ao escolher uma aba, fecha o menu automaticamente para já mostrar o conteúdo.
             const sidebarEl = document.getElementById('sidebar-aside');
             if (sidebarEl) sidebarEl.classList.remove('mobile-open');
-            const sections = ['dashboard', 'cadastro', 'revisao-dia', 'revisar-teoria', 'revisao-vespera', 'caderno-erros', 'tarefas', 'biblioteca', 'diagnostico-prova', 'simulado', 'ciclo-estudos', 'configuracoes'];
+            const sections = ['dashboard', 'cadastro', 'revisao-dia', 'revisar-teoria', 'revisao-vespera', 'questoes-aleatorias', 'caderno-erros', 'tarefas', 'biblioteca', 'diagnostico-prova', 'simulado', 'ciclo-estudos', 'configuracoes'];
             sections.forEach(s => {
                 const el = document.getElementById(`tab-${s}`);
                 const btn = document.getElementById(`btn-${s}`);
@@ -8924,6 +9196,7 @@ const reabrirResultadoSimulado = (simId) => {
                 }
             });
             if (tabName === 'revisao-vespera') { if (typeof renderRevisaoVesperaTab === 'function') renderRevisaoVesperaTab(); }
+            if (tabName === 'questoes-aleatorias') { if (typeof iniciarTelaQuestoesAleatorias === 'function') iniciarTelaQuestoesAleatorias(); }
             if (tabName === 'diagnostico-prova') { renderDiagnosticoProva(); }
             if (tabName === 'simulado') { carregarTelaSimulado(); }
             if (tabName === 'ciclo-estudos') { renderCicloEstudos(); }
@@ -10314,6 +10587,7 @@ const runAllRenderers = () => {
             try { renderBibliotecaAssuntos(); } catch(e) { console.error("Error in renderBibliotecaAssuntos:", e); }
             try { renderCicloEstudos(); } catch(e) { console.error("Error in renderCicloEstudos:", e); }
             try { renderEstatisticasDashboard(); } catch(e) { console.error("Error in renderEstatisticasDashboard:", e); }
+            try { renderGraficoEvolucaoAcertos(); } catch(e) { console.error("Error in renderGraficoEvolucaoAcertos:", e); }
             try { renderTeoriaHoje(); } catch(e) { console.error("Error in renderTeoriaHoje:", e); }
             try { renderConcursosFocoCheckboxes(); } catch(e) { console.error("Error in renderConcursosFocoCheckboxes:", e); }
             try { atualizarHeaderFocusBadge(); } catch(e) { console.error("Error in atualizarHeaderFocusBadge:", e); }
@@ -23592,6 +23866,234 @@ function registrarRespostaVesperaAuto(qId, isAcerto, assuntoId) {
     };
 }
 
+// ======================================================================
+// QUESTÕES ALEATÓRIAS (tempo livre): puxa questões de qualquer assunto
+// dos concursos marcados como foco, priorizando quem tem mais erros /
+// menos revisado, mas com uma parte de aleatoriedade de verdade (seleção
+// por peso, não só "o pior assunto sempre"). Botão Pular não conta como
+// acerto nem erro. O resto (historico_tentativas, Caderno de Erros
+// opcional) segue o mesmo padrão usado no resto do sistema.
+// ======================================================================
+window._aleatoriaState = { questaoAtual: null, assuntoAtual: null, materiaAtual: null, pool: [], gabaritoVisivel: false };
+
+function _aleatoriaGetConcursosFoco() {
+    try {
+        const fStr = localStorage.getItem('gabaritei_concursos_foco');
+        const ids = fStr ? JSON.parse(fStr) : [];
+        return Array.isArray(ids) ? ids.map(Number) : [];
+    } catch (e) { return []; }
+}
+
+function iniciarTelaQuestoesAleatorias() {
+    if (!db) return;
+    const focoIds = _aleatoriaGetConcursosFoco();
+    if (focoIds.length === 0) {
+        document.getElementById('aleatoria-sem-pool').classList.remove('hidden');
+        document.getElementById('aleatoria-conteudo').classList.add('hidden');
+        return;
+    }
+
+    const stores = ['concurso_materia', 'materias', 'assuntos', 'questoes', 'caderno_erros'];
+    const tx = db.transaction(stores, 'readonly');
+    const dados = {};
+    let pendentes = stores.length;
+    stores.forEach(s => {
+        tx.objectStore(s).getAll().onsuccess = (e) => {
+            dados[s] = e.target.result || [];
+            pendentes--;
+            if (pendentes === 0) _aleatoriaMontarPool(dados, focoIds);
+        };
+    });
+}
+
+function _aleatoriaMontarPool(dados, focoIds) {
+    const materiaIdsFoco = new Set(
+        dados.concurso_materia.filter(cm => focoIds.includes(Number(cm.concurso_id))).map(cm => cm.materia_id)
+    );
+    const assuntosFoco = dados.assuntos.filter(a => materiaIdsFoco.has(a.materia_id));
+    const assuntoIdsFoco = new Set(assuntosFoco.map(a => a.id));
+    const questoesFoco = dados.questoes.filter(q => assuntoIdsFoco.has(q.assunto_id));
+
+    if (questoesFoco.length === 0) {
+        document.getElementById('aleatoria-sem-pool').classList.remove('hidden');
+        document.getElementById('aleatoria-conteudo').classList.add('hidden');
+        return;
+    }
+
+    // Peso por assunto: quanto mais erros ativos (não superados), maior a chance de cair questões dele.
+    const errosAtivosPorAssunto = {};
+    dados.caderno_erros.forEach(err => {
+        if (err.status !== 'Superado' && err.assunto_id) {
+            errosAtivosPorAssunto[err.assunto_id] = (errosAtivosPorAssunto[err.assunto_id] || 0) + 1;
+        }
+    });
+
+    const pool = questoesFoco.map(q => {
+        const peso = 1 + (errosAtivosPorAssunto[q.assunto_id] || 0) * 3;
+        return { questao: q, peso };
+    });
+
+    window._aleatoriaState.pool = pool;
+    window._aleatoriaState.materiasMap = {};
+    dados.materias.forEach(m => window._aleatoriaState.materiasMap[m.id] = m);
+    window._aleatoriaState.assuntosMap = {};
+    assuntosFoco.forEach(a => window._aleatoriaState.assuntosMap[a.id] = a);
+
+    document.getElementById('aleatoria-sem-pool').classList.add('hidden');
+    document.getElementById('aleatoria-conteudo').classList.remove('hidden');
+    sortearProximaQuestaoAleatoria();
+}
+
+function _aleatoriaSortearPonderado(pool, evitarId) {
+    let candidatos = pool;
+    if (evitarId != null && pool.length > 1) {
+        candidatos = pool.filter(item => item.questao.id !== evitarId);
+    }
+    const pesoTotal = candidatos.reduce((soma, item) => soma + item.peso, 0);
+    let alvo = Math.random() * pesoTotal;
+    for (const item of candidatos) {
+        alvo -= item.peso;
+        if (alvo <= 0) return item.questao;
+    }
+    return candidatos[candidatos.length - 1].questao;
+}
+
+function sortearProximaQuestaoAleatoria() {
+    const state = window._aleatoriaState;
+    if (!state.pool || state.pool.length === 0) return;
+
+    const anteriorId = state.questaoAtual ? state.questaoAtual.id : null;
+    const q = _aleatoriaSortearPonderado(state.pool, anteriorId);
+    state.questaoAtual = q;
+    state.assuntoAtual = state.assuntosMap[q.assunto_id] || null;
+    state.materiaAtual = q.materia_id ? state.materiasMap[q.materia_id] : null;
+    state.gabaritoVisivel = false;
+
+    const mNome = state.materiaAtual ? state.materiaAtual.nome : 'Matéria';
+    document.getElementById('aleatoria-materia-badge').textContent = mNome;
+
+    let hierarquia = mNome;
+    const ass = state.assuntoAtual;
+    if (ass) {
+        const assNome = ass.nome_assunto || ass.subassunto_1 || ass.nome || 'Assunto';
+        if (ass.parent_id && state.assuntosMap[ass.parent_id]) {
+            const pai = state.assuntosMap[ass.parent_id];
+            const paiNome = pai.nome_assunto || pai.subassunto_1 || pai.nome || 'Assunto';
+            hierarquia += ` ➔ ${paiNome} ➔ ${assNome}`;
+        } else {
+            hierarquia += ` ➔ ${assNome}`;
+        }
+    }
+    document.getElementById('aleatoria-assunto-hierarquia').textContent = hierarquia;
+
+    const bancaEl = document.getElementById('aleatoria-banca-badge');
+    if (q.banca) { bancaEl.textContent = q.banca; bancaEl.classList.remove('hidden'); } else { bancaEl.classList.add('hidden'); }
+    const anoEl = document.getElementById('aleatoria-ano-badge');
+    if (q.ano) { anoEl.textContent = q.ano; anoEl.classList.remove('hidden'); } else { anoEl.classList.add('hidden'); }
+
+    document.getElementById('aleatoria-enunciado').textContent = q.enunciado || '';
+    document.getElementById('aleatoria-gabarito-box').classList.add('hidden');
+    document.getElementById('aleatoria-pos-resposta').classList.add('hidden');
+    document.getElementById('aleatoria-form-erro').classList.add('hidden');
+    document.getElementById('btn-aleatoria-acertei').disabled = false;
+    document.getElementById('btn-aleatoria-errei').disabled = false;
+
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+function verGabaritoAleatoria() {
+    const q = window._aleatoriaState.questaoAtual;
+    if (!q) return;
+    document.getElementById('aleatoria-gabarito-valor').textContent = q.gabarito || 'N/A';
+    document.getElementById('aleatoria-comentarios').textContent = q.comentarios || q.comentario || '';
+    document.getElementById('aleatoria-gabarito-box').classList.remove('hidden');
+    window._aleatoriaState.gabaritoVisivel = true;
+}
+
+function responderQuestaoAleatoria(isAcerto) {
+    const state = window._aleatoriaState;
+    const q = state.questaoAtual;
+    if (!q || !db) return;
+
+    document.getElementById('btn-aleatoria-acertei').disabled = true;
+    document.getElementById('btn-aleatoria-errei').disabled = true;
+
+    const tx = db.transaction(['questoes', 'historico_tentativas'], 'readwrite');
+    const qStore = tx.objectStore('questoes');
+    const hStore = tx.objectStore('historico_tentativas');
+
+    qStore.get(q.id).onsuccess = (e) => {
+        const qFull = e.target.result || q;
+        qFull.status = isAcerto ? 'Certa' : 'Errada';
+        qFull.acertou = isAcerto;
+        qStore.put(qFull);
+
+        hStore.add({
+            questao_id: q.id,
+            assunto_id: q.assunto_id,
+            materia_id: q.materia_id || null,
+            acertou: isAcerto,
+            resultado: isAcerto ? 'Correto' : 'Errado',
+            data: new Date().toISOString(),
+            origem: 'questoes_aleatorias'
+        });
+
+        tx.oncomplete = () => {
+            if (typeof showToast === 'function') showToast(isAcerto ? 'Registrado: Resposta Correta! 🎉' : 'Registrado: Resposta Errada.', isAcerto ? 'success' : 'warning');
+            if (typeof updateDashboardKPIs === 'function') updateDashboardKPIs();
+
+            document.getElementById('aleatoria-pos-resposta').classList.remove('hidden');
+            if (!isAcerto) {
+                const formErro = document.getElementById('aleatoria-form-erro');
+                formErro.classList.remove('hidden');
+                const selectTipo = document.getElementById('aleatoria-tipo-erro');
+                if (selectTipo && typeof getErrorTypesHTML === 'function') selectTipo.innerHTML = getErrorTypesHTML();
+                document.getElementById('aleatoria-descricao-erro').value = '';
+            }
+            if (!state.gabaritoVisivel) verGabaritoAleatoria();
+        };
+    };
+}
+
+function salvarCadernoErrosAleatoria() {
+    const q = window._aleatoriaState.questaoAtual;
+    if (!q || !db) return;
+
+    const tipo = document.getElementById('aleatoria-tipo-erro')?.value || 'Falta de atenção';
+    const desc = document.getElementById('aleatoria-descricao-erro')?.value?.trim() || '';
+    const todayStr = typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().split('T')[0];
+    const amanhaStr = typeof addDaysToLocalStr === 'function' ? addDaysToLocalStr(todayStr, 1) : todayStr;
+
+    const tx = db.transaction(['caderno_erros'], 'readwrite');
+    tx.objectStore('caderno_erros').add({
+        questao_id: q.id,
+        materia_id: q.materia_id,
+        assunto_id: q.assunto_id,
+        enunciado: q.enunciado,
+        gabarito: q.gabarito,
+        comentarios: q.comentarios || q.comentario || '',
+        tipo_erro: tipo,
+        o_que_errei: desc,
+        regra_correta: '',
+        observacoes: '',
+        data_erro: todayStr,
+        reincidencia: 0,
+        status: 'Ativo',
+        nivel_revisao: 1,
+        proxima_revisao: amanhaStr,
+        created_at: new Date().toISOString()
+    }).onsuccess = () => {
+        if (typeof showToast === 'function') showToast('Questão adicionada ao Caderno de Erros! 📓', 'success');
+        document.getElementById('aleatoria-form-erro').classList.add('hidden');
+    };
+}
+
+window.iniciarTelaQuestoesAleatorias = iniciarTelaQuestoesAleatorias;
+window.sortearProximaQuestaoAleatoria = sortearProximaQuestaoAleatoria;
+window.verGabaritoAleatoria = verGabaritoAleatoria;
+window.responderQuestaoAleatoria = responderQuestaoAleatoria;
+window.salvarCadernoErrosAleatoria = salvarCadernoErrosAleatoria;
+
 function abrirModalEditarResumoVespera(assuntoId) {
     if (!db) return;
     const tx = db.transaction(['assuntos', 'materias'], 'readonly');
@@ -23983,6 +24485,10 @@ function initVesperaImagePasteListeners() {
         </div>
     </div>
 </div>
+
+<footer class="w-full text-center py-2 px-4 text-[10px] text-gray-600 font-mono border-t border-gray-800 bg-gray-900">
+    v87.1 - Nuvem (Firestore) + Reparo de Dados + Ajustes Mobile
+</footer>
 
 </body>
 
