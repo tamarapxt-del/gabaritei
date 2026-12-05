@@ -3823,9 +3823,9 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 <span>Tema aleatório</span>
                             </button>
                         </div>
-                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                            <select id="disc-filtro-concurso" onchange="onFiltroDiscConcursoChange(); renderDiscursivasListaEscolher();" class="bg-gray-900 border border-gray-700 rounded-lg py-2 px-2 text-white text-xs"><option value="">Concurso</option></select>
-                            <select id="select-disc-filtro-assunto" class="hidden"></select>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <select id="disc-filtro-banca" onchange="renderDiscursivasListaEscolher()" class="bg-gray-900 border border-gray-700 rounded-lg py-2 px-2 text-white text-xs"><option value="">Banca (todas)</option></select>
+                            <select id="disc-filtro-concurso" onchange="renderDiscursivasListaEscolher()" class="bg-gray-900 border border-gray-700 rounded-lg py-2 px-2 text-white text-xs"><option value="">Concurso (todos)</option></select>
                             <select id="disc-filtro-ano" onchange="renderDiscursivasListaEscolher()" class="bg-gray-900 border border-gray-700 rounded-lg py-2 px-2 text-white text-xs">
                                 <option value="">Ano (todos)</option>
                                 <option value="desc">Mais recentes primeiro</option>
@@ -3836,6 +3836,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 <option value="praticado">Praticados</option>
                                 <option value="nao-praticado">Não praticados</option>
                             </select>
+                        </div>
+                        <div>
+                            <label class="block text-xxs text-gray-400 mb-1 uppercase font-bold tracking-wider">Filtrar por assunto</label>
+                            <select id="select-disc-filtro-assunto" class="hidden"></select>
                         </div>
                         <div id="disc-lista-temas-escolher" class="space-y-2">
                             <p class="text-sm text-gray-500 italic text-center py-4">Carregando temas...</p>
@@ -3913,10 +3917,15 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <label class="block text-xs text-gray-400 mb-1">Enunciado</label>
                             <textarea id="disc-tema-enunciado" rows="3" placeholder="Redija um texto dissertativo apontando..." class="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-white text-sm"></textarea>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
-                                <label class="block text-xs text-gray-400 mb-1">Concurso</label>
-                                <select id="disc-tema-concurso" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-sm"><option value="">Selecione</option></select>
+                                <label class="block text-xs text-gray-400 mb-1">Banca (opcional)</label>
+                                <input type="text" id="disc-tema-banca" list="lista-bancas-conhecidas" placeholder="Ex: CEBRASPE, FGV" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Concurso (opcional)</label>
+                                <input type="text" id="disc-tema-concurso" list="lista-concursos-discursivas-conhecidos" placeholder="Ex: Auditor-Fiscal RFB" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-sm">
+                                <datalist id="lista-concursos-discursivas-conhecidos"></datalist>
                             </div>
                             <div>
                                 <label class="block text-xs text-gray-400 mb-1">Ano (opcional)</label>
@@ -3952,13 +3961,30 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 <div id="sub-tab-disc-visao" class="hidden space-y-4">
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-4">
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            <select id="disc-vg-filtro-banca" onchange="renderDiscursivasVisaoGeral()" class="bg-gray-900 border border-gray-700 rounded-lg py-2 px-2 text-white text-xs"><option value="">Banca (todas)</option></select>
                             <select id="disc-vg-filtro-concurso" onchange="renderDiscursivasVisaoGeral()" class="bg-gray-900 border border-gray-700 rounded-lg py-2 px-2 text-white text-xs"><option value="">Concurso (todos)</option></select>
-                            <select id="disc-vg-filtro-materia" onchange="renderDiscursivasVisaoGeral()" class="bg-gray-900 border border-gray-700 rounded-lg py-2 px-2 text-white text-xs"><option value="">Matéria (todas)</option></select>
-                            <select id="disc-vg-filtro-periodo" onchange="renderDiscursivasVisaoGeral()" class="bg-gray-900 border border-gray-700 rounded-lg py-2 px-2 text-white text-xs">
-                                <option value="">Período (todo)</option>
-                                <option value="30">Últimos 30 dias</option>
-                                <option value="90">Últimos 90 dias</option>
-                            </select>
+                            <div class="flex items-center space-x-2 flex-wrap gap-2">
+                                <label class="text-xxs text-gray-400 font-mono">Período:</label>
+                                <select id="disc-vg-filtro-periodo" onchange="window.toggleDiscVgCustomDateInputs(); renderDiscursivasVisaoGeral()" class="bg-gray-900 border border-gray-750 rounded-lg py-1 px-2.5 text-white text-xxs focus:outline-none focus:border-blue-500">
+                                    <option value="0">Hoje</option>
+                                    <option value="7">Últimos 7 dias</option>
+                                    <option value="30">Último Mês</option>
+                                    <option value="90">Últimos 90 dias</option>
+                                    <option value="365">Último Ano</option>
+                                    <option value="custom">📅 Período Personalizado</option>
+                                    <option value="all" selected>Todo o Período (Padrão)</option>
+                                </select>
+                                <div id="container-disc-vg-custom-dates" class="hidden flex items-center space-x-1 border-l border-gray-700 pl-2">
+                                    <span class="text-xxs text-gray-400 font-mono">De:</span>
+                                    <input type="date" id="input-disc-vg-date-start" onchange="renderDiscursivasVisaoGeral()" class="bg-gray-900 border border-gray-750 rounded-lg py-0.5 px-2 text-white text-xxs focus:outline-none focus:border-blue-500">
+                                    <span class="text-xxs text-gray-400 font-mono">Até:</span>
+                                    <input type="date" id="input-disc-vg-date-end" onchange="renderDiscursivasVisaoGeral()" class="bg-gray-900 border border-gray-750 rounded-lg py-0.5 px-2 text-white text-xxs focus:outline-none focus:border-blue-500">
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xxs text-gray-400 mb-1 uppercase font-bold tracking-wider">Filtrar por assunto</label>
+                            <select id="select-disc-vg-filtro-assunto" class="hidden"></select>
                         </div>
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                             <div class="bg-gray-900/60 rounded-lg p-3"><p class="text-xxs text-gray-500 mb-1">Temas cadastrados</p><p class="text-2xl font-bold text-white" id="disc-vg-cad">0</p></div>
@@ -10267,7 +10293,7 @@ tbodyHtml += `
         window.switchSubCadastro = switchSubCadastro;
 
         // =================== DISCURSIVAS ENGINE ===================
-        let discursivasCache = { temas: [], tentativas: [], concursos: [], materias: [], assuntos: [], promptCorrecao: '' };
+        let discursivasCache = { temas: [], tentativas: [], materias: [], assuntos: [], promptCorrecao: '' };
         let discTemaAssuntosSelecionados = [];
 
         function construirCaminhoAssuntoDiscursiva(assunto) {
@@ -10283,7 +10309,7 @@ tbodyHtml += `
 
         function carregarDadosDiscursivas(callback) {
             if (!db) { if (callback) callback(); return; }
-            const stores = ['discursivas_temas', 'discursivas_tentativas', 'concursos', 'materias', 'assuntos', 'discursivas_config'];
+            const stores = ['discursivas_temas', 'discursivas_tentativas', 'materias', 'assuntos', 'discursivas_config'];
             const tx = db.transaction(stores, 'readonly');
             let result = {};
             let pending = stores.length;
@@ -10294,7 +10320,6 @@ tbodyHtml += `
                     if (pending === 0) {
                         discursivasCache.temas = result.discursivas_temas;
                         discursivasCache.tentativas = result.discursivas_tentativas;
-                        discursivasCache.concursos = result.concursos;
                         discursivasCache.materias = result.materias;
                         discursivasCache.assuntos = result.assuntos;
                         const promptRec = (result.discursivas_config || []).find(r => r.id === 'prompt_correcao');
@@ -10321,20 +10346,23 @@ tbodyHtml += `
             });
             carregarDadosDiscursivas(() => {
                 if (subTabId === 'sub-tab-disc-praticar') {
-                    popularSelectConcursoDiscursiva('disc-filtro-concurso', true);
+                    popularSelectDistintoDiscursiva('disc-filtro-banca', 'banca', 'Banca (todas)');
+                    popularSelectDistintoDiscursiva('disc-filtro-concurso', 'concurso', 'Concurso (todos)');
                     popularSelectAssuntoOcultoDiscursiva('select-disc-filtro-assunto');
                     if (typeof initCascadingDropdown === 'function') initCascadingDropdown('select-disc-filtro-assunto', discursivasCache.assuntos, discursivasCache.materias);
                     renderDiscursivasListaEscolher();
                 }
                 if (subTabId === 'sub-tab-disc-cadastrar') {
-                    popularSelectConcursoDiscursiva('disc-tema-concurso', false);
+                    popularDatalistConcursosDiscursiva();
                     popularSelectAssuntoOcultoDiscursiva('select-disc-tema-assunto');
                     if (typeof initCascadingDropdown === 'function') initCascadingDropdown('select-disc-tema-assunto', discursivasCache.assuntos, discursivasCache.materias);
+                    if (typeof atualizarListaBancasConhecidas === 'function') atualizarListaBancasConhecidas();
                     renderDiscTemaAssuntosChips();
                     renderDiscursivasListaCadastro();
                 }
                 if (subTabId === 'sub-tab-disc-visao') {
                     popularFiltrosDiscursivasVisaoGeral();
+                    if (typeof initCascadingDropdown === 'function') initCascadingDropdown('select-disc-vg-filtro-assunto', discursivasCache.assuntos, discursivasCache.materias);
                     renderDiscursivasVisaoGeral();
                 }
                 if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -10359,25 +10387,38 @@ tbodyHtml += `
         }
         window.popularSelectAssuntoOcultoDiscursiva = popularSelectAssuntoOcultoDiscursiva;
 
-        function popularSelectConcursoDiscursiva(selectId, incluirTodos) {
+        // Popula um <select> de filtro com os valores DISTINTOS já digitados (texto livre)
+        // em um campo do tema (ex: "banca" ou "concurso"), em vez de depender dos
+        // concursos cadastrados em Cadastros — esses campos aqui são só texto livre.
+        function popularSelectDistintoDiscursiva(selectId, campo, placeholderText) {
             const sel = document.getElementById(selectId);
             if (!sel) return;
             const currentVal = sel.value;
-            sel.innerHTML = incluirTodos ? '<option value="">Concurso (todos)</option>' : '<option value="">Selecione o concurso</option>';
-            discursivasCache.concursos.slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR')).forEach(c => {
-                const opt = document.createElement('option');
-                opt.value = c.id;
-                opt.innerText = c.nome;
-                sel.appendChild(opt);
+            const valoresSet = new Set();
+            discursivasCache.temas.forEach(t => {
+                const v = (t[campo] || '').trim();
+                if (v) valoresSet.add(v);
             });
+            const valoresOrdenados = Array.from(valoresSet).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            sel.innerHTML = `<option value="">${placeholderText}</option>` + valoresOrdenados.map(v => `<option value="${v.replace(/"/g, '&quot;')}">${v}</option>`).join('');
             if (currentVal) sel.value = currentVal;
         }
-        window.popularSelectConcursoDiscursiva = popularSelectConcursoDiscursiva;
+        window.popularSelectDistintoDiscursiva = popularSelectDistintoDiscursiva;
 
-        function onFiltroDiscConcursoChange() {
-            // Reservado para eventual filtragem cruzada futura entre concurso e matéria.
+        // Datalist de sugestões de "concurso" (texto livre) no cadastro de tema,
+        // alimentada pelos próprios concursos já digitados em temas anteriores.
+        function popularDatalistConcursosDiscursiva() {
+            const datalistEl = document.getElementById('lista-concursos-discursivas-conhecidos');
+            if (!datalistEl) return;
+            const valoresSet = new Set();
+            discursivasCache.temas.forEach(t => {
+                const v = (t.concurso || '').trim();
+                if (v) valoresSet.add(v);
+            });
+            const valoresOrdenados = Array.from(valoresSet).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            datalistEl.innerHTML = valoresOrdenados.map(v => `<option value="${v.replace(/"/g, '&quot;')}"></option>`).join('');
         }
-        window.onFiltroDiscConcursoChange = onFiltroDiscConcursoChange;
+        window.popularDatalistConcursosDiscursiva = popularDatalistConcursosDiscursiva;
 
         function lerNiveisCascataDiscursiva(selectId) {
             const cascadeContainer = document.getElementById(selectId + '-cascade');
@@ -10412,13 +10453,15 @@ tbodyHtml += `
         }
 
         function obterTemasDiscursivasFiltrados() {
+            const bancaFiltro = document.getElementById('disc-filtro-banca') ? document.getElementById('disc-filtro-banca').value : '';
             const concursoFiltro = document.getElementById('disc-filtro-concurso') ? document.getElementById('disc-filtro-concurso').value : '';
             const ordenacaoAno = document.getElementById('disc-filtro-ano') ? document.getElementById('disc-filtro-ano').value : '';
             const statusFiltro = document.getElementById('disc-filtro-status') ? document.getElementById('disc-filtro-status').value : '';
             const niveis = lerNiveisCascataDiscursiva('select-disc-filtro-assunto');
 
             let temas = discursivasCache.temas.slice();
-            if (concursoFiltro) temas = temas.filter(t => String(t.concurso_id) === String(concursoFiltro));
+            if (bancaFiltro) temas = temas.filter(t => (t.banca || '') === bancaFiltro);
+            if (concursoFiltro) temas = temas.filter(t => (t.concurso || '') === concursoFiltro);
             temas = temas.filter(t => temaAssuntosCombinamComNiveis(t, niveis));
             if (statusFiltro === 'praticado') temas = temas.filter(t => temaFoiPraticadoDiscursiva(t.id));
             if (statusFiltro === 'nao-praticado') temas = temas.filter(t => !temaFoiPraticadoDiscursiva(t.id));
@@ -10427,6 +10470,15 @@ tbodyHtml += `
             else if (ordenacaoAno === 'asc') temas.sort((a, b) => (Number(a.ano) || 0) - (Number(b.ano) || 0));
 
             return temas;
+        }
+
+        // Constrói a linha "Banca · Concurso" (omitindo o que estiver vazio) usada
+        // nas listagens de tema, já que agora são campos de texto livre opcionais.
+        function construirLinhaBancaConcursoDiscursiva(t) {
+            const partes = [];
+            if (t.banca) partes.push(t.banca);
+            if (t.concurso) partes.push(t.concurso);
+            return partes.join(' · ');
         }
 
         function renderDiscursivasListaEscolher() {
@@ -10438,15 +10490,15 @@ tbodyHtml += `
                 return;
             }
             container.innerHTML = temas.map(t => {
-                const concurso = discursivasCache.concursos.find(c => Number(c.id) === Number(t.concurso_id));
                 const qtd = contarTentativasTemaDiscursiva(t.id);
                 const praticado = qtd > 0;
                 const resumo = (t.enunciado || '').slice(0, 70) + ((t.enunciado || '').length > 70 ? '...' : '');
+                const linhaBancaConcurso = construirLinhaBancaConcursoDiscursiva(t);
                 return `
                 <div class="flex items-center justify-between bg-gray-900/50 rounded-lg px-3 py-2 gap-2">
                     <div class="min-w-0 flex-1">
                         <p class="text-sm text-gray-200 truncate">${resumo}${t.ano ? ' <span class="text-gray-500">(' + t.ano + ')</span>' : ''}</p>
-                        <p class="text-xxs text-gray-500">${concurso ? concurso.nome : ''}</p>
+                        <p class="text-xxs text-gray-500">${linhaBancaConcurso}</p>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                         <span class="text-xxs px-2 py-0.5 rounded-full border ${praticado ? 'bg-green-950 text-green-300 border-green-800' : 'bg-gray-800 text-gray-500 border-gray-700'}">${praticado ? qtd + ' tentativa' + (qtd > 1 ? 's' : '') : 'não praticado'}</span>
@@ -10457,11 +10509,36 @@ tbodyHtml += `
         }
         window.renderDiscursivasListaEscolher = renderDiscursivasListaEscolher;
 
+        // Um tema está "em foco" se algum dos seus assuntos vinculados pertencer a
+        // uma matéria que está ligada (no vínculo edital, concurso_materia) a um
+        // concurso marcado como foco — o mesmo vínculo matéria↔concurso usado em
+        // isMateriaHibernated, só que olhando pelos assuntos do tema em vez do
+        // antigo tema.concurso_id (que deixou de existir).
+        function temaDiscursivaEstaEmFoco(tema, focoIds) {
+            if (!focoIds || focoIds.length === 0) return false;
+            const materiaIds = new Set();
+            (tema.assunto_ids || []).forEach(aid => {
+                const assunto = discursivasCache.assuntos.find(a => Number(a.id) === Number(aid));
+                if (!assunto) return;
+                const mId = assunto.materia_id || assunto.materia_l1_id;
+                if (mId !== null && mId !== undefined && mId !== '') materiaIds.add(Number(mId));
+            });
+            if (materiaIds.size === 0) return false;
+            return (globalConcursoMateriaCache || []).some(link => {
+                const linkMatId = parseInt(link.materia_id);
+                const linkConcId = parseInt(link.concurso_id);
+                return materiaIds.has(linkMatId) && focoIds.includes(linkConcId);
+            });
+        }
+
         function sortearTemaAleatorioDiscursiva() {
-            const focoIds = (typeof getConcursosFocoIdsAtivos === 'function') ? getConcursosFocoIdsAtivos(discursivasCache.concursos) : [];
+            // Como "concurso" do tema agora é texto livre, o foco é verificado pelo
+            // vínculo matéria↔concurso dos assuntos do tema (ver temaDiscursivaEstaEmFoco),
+            // em vez do antigo concurso_id do tema.
+            const focoIds = (typeof getConcursosFocoIdsAtivos === 'function') ? getConcursosFocoIdsAtivos() : [];
             let pool = discursivasCache.temas.slice();
             if (focoIds && focoIds.length > 0) {
-                const poolFoco = pool.filter(t => focoIds.includes(Number(t.concurso_id)));
+                const poolFoco = pool.filter(t => temaDiscursivaEstaEmFoco(t, focoIds));
                 if (poolFoco.length > 0) pool = poolFoco;
             }
             if (pool.length === 0) { showToast('Nenhum tema disponível para sorteio.', 'warning'); return; }
@@ -10473,11 +10550,10 @@ tbodyHtml += `
         function abrirTentativaDiscursiva(temaId) {
             const t = discursivasCache.temas.find(x => Number(x.id) === Number(temaId));
             if (!t) return;
-            const concurso = discursivasCache.concursos.find(c => Number(c.id) === Number(t.concurso_id));
             document.getElementById('disc-tentativa-tema-id-atual').value = t.id;
             document.getElementById('disc-tentativa-edit-id').value = '';
             const badgeConcurso = document.getElementById('disc-tentativa-concurso-badge');
-            if (badgeConcurso) badgeConcurso.innerText = concurso ? concurso.nome : '';
+            if (badgeConcurso) badgeConcurso.innerText = construirLinhaBancaConcursoDiscursiva(t);
             const badgeAno = document.getElementById('disc-tentativa-ano-badge');
             if (badgeAno) badgeAno.innerText = t.ano ? ('Ano ' + t.ano) : '';
             document.getElementById('disc-tentativa-enunciado').innerText = t.enunciado || '';
@@ -10663,6 +10739,8 @@ tbodyHtml += `
         function limparFormularioTemaDiscursiva() {
             document.getElementById('disc-tema-edit-id').value = '';
             document.getElementById('disc-tema-enunciado').value = '';
+            const bancaEl = document.getElementById('disc-tema-banca');
+            if (bancaEl) bancaEl.value = '';
             document.getElementById('disc-tema-concurso').value = '';
             document.getElementById('disc-tema-ano').value = '';
             document.getElementById('disc-tema-gabarito-banca').value = '';
@@ -10676,18 +10754,18 @@ tbodyHtml += `
 
         function salvarTemaDiscursiva() {
             const enunciado = (document.getElementById('disc-tema-enunciado').value || '').trim();
-            const concursoId = document.getElementById('disc-tema-concurso').value;
+            const banca = (document.getElementById('disc-tema-banca') ? document.getElementById('disc-tema-banca').value : '').trim();
+            const concurso = (document.getElementById('disc-tema-concurso').value || '').trim();
             const ano = (document.getElementById('disc-tema-ano').value || '').trim();
             const gabaritoBanca = (document.getElementById('disc-tema-gabarito-banca').value || '').trim();
             const padraoIa = (document.getElementById('disc-tema-padrao-ia').value || '').trim();
             const editId = document.getElementById('disc-tema-edit-id').value;
 
             if (!enunciado) { showToast('Preencha o enunciado do tema.', 'warning'); return; }
-            if (!concursoId) { showToast('Selecione o concurso.', 'warning'); return; }
             if (discTemaAssuntosSelecionados.length === 0) { showToast('Adicione ao menos um assunto vinculado.', 'warning'); return; }
 
             const tema = {
-                enunciado, concurso_id: Number(concursoId), ano: ano || null,
+                enunciado, banca: banca || null, concurso: concurso || null, ano: ano || null,
                 assunto_ids: discTemaAssuntosSelecionados.map(a => a.id),
                 gabarito_banca: gabaritoBanca || null,
                 padrao_ia: padraoIa || null
@@ -10714,13 +10792,13 @@ tbodyHtml += `
                 return;
             }
             container.innerHTML = temas.map(t => {
-                const concurso = discursivasCache.concursos.find(c => Number(c.id) === Number(t.concurso_id));
+                const linhaBancaConcurso = construirLinhaBancaConcursoDiscursiva(t);
                 const enunciadoResumo = (t.enunciado || '').slice(0, 90) + ((t.enunciado || '').length > 90 ? '...' : '');
                 return `
                 <div class="flex items-center justify-between bg-gray-900/50 rounded-lg px-3 py-2 gap-2">
                     <div class="min-w-0 flex-1">
                         <p class="text-sm text-gray-200 truncate">${enunciadoResumo}</p>
-                        <p class="text-xxs text-gray-500">${concurso ? concurso.nome : 'Concurso indisponível'}${t.ano ? ' · ' + t.ano : ''}</p>
+                        <p class="text-xxs text-gray-500">${linhaBancaConcurso || 'Sem banca/concurso'}${t.ano ? ' · ' + t.ano : ''}</p>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                         <button onclick="editarTemaDiscursiva(${t.id})" class="text-blue-400 hover:text-blue-300"><i data-lucide="pencil" class="w-4 h-4"></i></button>
@@ -10737,7 +10815,9 @@ tbodyHtml += `
             if (!t) return;
             document.getElementById('disc-tema-edit-id').value = t.id;
             document.getElementById('disc-tema-enunciado').value = t.enunciado || '';
-            document.getElementById('disc-tema-concurso').value = t.concurso_id || '';
+            const bancaEl = document.getElementById('disc-tema-banca');
+            if (bancaEl) bancaEl.value = t.banca || '';
+            document.getElementById('disc-tema-concurso').value = t.concurso || '';
             document.getElementById('disc-tema-ano').value = t.ano || '';
             document.getElementById('disc-tema-gabarito-banca').value = t.gabarito_banca || '';
             document.getElementById('disc-tema-padrao-ia').value = t.padrao_ia || '';
@@ -10772,46 +10852,57 @@ tbodyHtml += `
         window.excluirTemaDiscursiva = excluirTemaDiscursiva;
 
         // --- Visão geral ---
-        function popularFiltrosDiscursivasVisaoGeral() {
-            popularSelectConcursoDiscursiva('disc-vg-filtro-concurso', true);
-            const sel = document.getElementById('disc-vg-filtro-materia');
-            if (sel) {
-                const currentVal = sel.value;
-                sel.innerHTML = '<option value="">Matéria (todas)</option>';
-                const roots = discursivasCache.materias.filter(m => Number(m.nivel) === 1 || !m.parent_id);
-                roots.slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR')).forEach(m => {
-                    const opt = document.createElement('option');
-                    opt.value = m.id;
-                    opt.innerText = m.nome;
-                    sel.appendChild(opt);
-                });
-                if (currentVal) sel.value = currentVal;
+        window.toggleDiscVgCustomDateInputs = () => {
+            const select = document.getElementById('disc-vg-filtro-periodo');
+            const customDatesBox = document.getElementById('container-disc-vg-custom-dates');
+            if (select && customDatesBox) {
+                if (select.value === 'custom') {
+                    customDatesBox.classList.remove('hidden');
+                } else {
+                    customDatesBox.classList.add('hidden');
+                }
             }
+        };
+
+        function popularFiltrosDiscursivasVisaoGeral() {
+            popularSelectDistintoDiscursiva('disc-vg-filtro-banca', 'banca', 'Banca (todas)');
+            popularSelectDistintoDiscursiva('disc-vg-filtro-concurso', 'concurso', 'Concurso (todos)');
+            popularSelectAssuntoOcultoDiscursiva('select-disc-vg-filtro-assunto');
         }
         window.popularFiltrosDiscursivasVisaoGeral = popularFiltrosDiscursivasVisaoGeral;
 
         function renderDiscursivasVisaoGeral() {
+            const bancaFiltro = document.getElementById('disc-vg-filtro-banca') ? document.getElementById('disc-vg-filtro-banca').value : '';
             const concursoFiltro = document.getElementById('disc-vg-filtro-concurso') ? document.getElementById('disc-vg-filtro-concurso').value : '';
-            const materiaFiltro = document.getElementById('disc-vg-filtro-materia') ? document.getElementById('disc-vg-filtro-materia').value : '';
-            const periodoFiltro = document.getElementById('disc-vg-filtro-periodo') ? document.getElementById('disc-vg-filtro-periodo').value : '';
+            const periodoSelect = document.getElementById('disc-vg-filtro-periodo');
+            const niveis = lerNiveisCascataDiscursiva('select-disc-vg-filtro-assunto');
 
             let temas = discursivasCache.temas.slice();
-            if (concursoFiltro) temas = temas.filter(t => String(t.concurso_id) === String(concursoFiltro));
-            if (materiaFiltro) {
-                temas = temas.filter(t => (t.assunto_ids || []).some(aid => {
-                    const assunto = discursivasCache.assuntos.find(a => Number(a.id) === Number(aid));
-                    if (!assunto) return false;
-                    const root = (typeof getRootMateriaGeralId === 'function') ? getRootMateriaGeralId(assunto.materia_id || assunto.materia_l1_id, discursivasCache.materias) : (assunto.materia_id || assunto.materia_l1_id);
-                    return Number(root) === Number(materiaFiltro);
-                }));
-            }
+            if (bancaFiltro) temas = temas.filter(t => (t.banca || '') === bancaFiltro);
+            if (concursoFiltro) temas = temas.filter(t => (t.concurso || '') === concursoFiltro);
+            temas = temas.filter(t => temaAssuntosCombinamComNiveis(t, niveis));
             const temaIdsFiltrados = new Set(temas.map(t => Number(t.id)));
 
-            let tentativas = discursivasCache.tentativas.filter(t => temaIdsFiltrados.has(Number(t.tema_id)));
-            if (periodoFiltro) {
-                const limite = Date.now() - Number(periodoFiltro) * 24 * 60 * 60 * 1000;
-                tentativas = tentativas.filter(t => t.data && new Date(t.data).getTime() >= limite);
+            // Período: mesmo esquema de presets do Painel Geral (Hoje/7/30/90/365/custom/all).
+            let startDateStr = "", endDateStr = "";
+            if (periodoSelect) {
+                if (periodoSelect.value === 'custom') {
+                    startDateStr = document.getElementById('input-disc-vg-date-start') ? document.getElementById('input-disc-vg-date-start').value || "" : "";
+                    endDateStr = document.getElementById('input-disc-vg-date-end') ? document.getElementById('input-disc-vg-date-end').value || "" : "";
+                } else {
+                    const days = periodoSelect.value === 'all' ? NaN : parseInt(periodoSelect.value);
+                    if (!isNaN(days)) { startDateStr = addDaysToLocalStr(getTodayStr(), -days); }
+                }
             }
+
+            let tentativas = discursivasCache.tentativas.filter(t => temaIdsFiltrados.has(Number(t.tema_id)));
+            tentativas = tentativas.filter(att => {
+                if (!att.data) return true;
+                const attDt = String(att.data).split('T')[0];
+                if (startDateStr && attDt < startDateStr) return false;
+                if (endDateStr && attDt > endDateStr) return false;
+                return true;
+            });
 
             const temasPraticadosIds = new Set(tentativas.map(t => Number(t.tema_id)));
             const notas = tentativas.filter(t => t.nota !== null && t.nota !== undefined).map(t => Number(t.nota));
@@ -10824,24 +10915,23 @@ tbodyHtml += `
 
             const porConcurso = {};
             temas.forEach(t => {
-                const cId = Number(t.concurso_id);
-                if (!porConcurso[cId]) porConcurso[cId] = { total: 0, praticados: new Set(), tentativas: 0 };
-                porConcurso[cId].total++;
+                const chave = t.concurso || '(sem concurso)';
+                if (!porConcurso[chave]) porConcurso[chave] = { total: 0, praticados: new Set(), tentativas: 0 };
+                porConcurso[chave].total++;
             });
             tentativas.forEach(t => {
                 const tema = discursivasCache.temas.find(x => Number(x.id) === Number(t.tema_id));
                 if (!tema) return;
-                const cId = Number(tema.concurso_id);
-                if (!porConcurso[cId]) porConcurso[cId] = { total: 0, praticados: new Set(), tentativas: 0 };
-                porConcurso[cId].praticados.add(Number(t.tema_id));
-                porConcurso[cId].tentativas++;
+                const chave = tema.concurso || '(sem concurso)';
+                if (!porConcurso[chave]) porConcurso[chave] = { total: 0, praticados: new Set(), tentativas: 0 };
+                porConcurso[chave].praticados.add(Number(t.tema_id));
+                porConcurso[chave].tentativas++;
             });
             const containerConc = document.getElementById('disc-vg-por-concurso');
             if (containerConc) {
-                const linhasConc = Object.keys(porConcurso).map(cId => {
-                    const concurso = discursivasCache.concursos.find(c => Number(c.id) === Number(cId));
-                    const info = porConcurso[cId];
-                    return `<div class="flex justify-between text-xs py-1.5 border-b border-gray-800"><span class="text-gray-300">${concurso ? concurso.nome : 'Concurso ' + cId}</span><span class="text-gray-500">${info.praticados.size} de ${info.total} temas · ${info.tentativas} tentativas</span></div>`;
+                const linhasConc = Object.keys(porConcurso).map(chave => {
+                    const info = porConcurso[chave];
+                    return `<div class="flex justify-between text-xs py-1.5 border-b border-gray-800"><span class="text-gray-300">${chave}</span><span class="text-gray-500">${info.praticados.size} de ${info.total} temas · ${info.tentativas} tentativas</span></div>`;
                 });
                 containerConc.innerHTML = linhasConc.length > 0 ? linhasConc.join('') : '<p class="text-xs text-gray-500 italic">Nenhum tema nesse filtro.</p>';
             }
@@ -11985,7 +12075,9 @@ const loadAllData = () => {
                 cascadeContainer.id = selectId + '-cascade';
                 originalSelect.parentNode.insertBefore(cascadeContainer, originalSelect.nextSibling);
             }
-            if (selectId === 'select-view-banco-assunto' || selectId === 'select-estoque-assunto') {
+            if (selectId === 'select-view-banco-assunto' || selectId === 'select-estoque-assunto' ||
+                selectId === 'select-disc-tema-assunto' || selectId === 'select-disc-filtro-assunto' ||
+                selectId === 'select-disc-vg-filtro-assunto') {
                 cascadeContainer.className = "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 bg-gray-900/40 p-4 rounded-xl border border-gray-750/60 shadow-inner w-full";
             } else {
                 cascadeContainer.className = "grid grid-cols-1 md:grid-cols-2 gap-3 pt-1 w-full";
