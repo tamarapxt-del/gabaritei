@@ -250,16 +250,26 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
             }
         }
 
-        /* Barras de sub-abas (Biblioteca, Cadastros): no celular os botões espremiam e cortavam
-           o texto no meio. Agora viram uma faixa que rola horizontalmente, sem cortar nada. */
+        /* Barras de sub-abas (Biblioteca, Cadastros, Discursivas, Simulado): a barra de rolagem
+           horizontal explícita incomodava. Ajuste validado (item 7): em vez de rolar, os ícones
+           e o texto encolhem o suficiente para caber todas as abas numa linha só, sem rolagem. */
         .flex.space-x-2.border-b.border-gray-700 {
-            overflow-x: auto;
+            overflow-x: visible;
             flex-wrap: nowrap;
-            -webkit-overflow-scrolling: touch;
         }
         .flex.space-x-2.border-b.border-gray-700 > button {
             white-space: nowrap;
-            flex-shrink: 0;
+            flex-shrink: 1;
+            min-width: 0;
+        }
+        @media (max-width: 767px) {
+            .flex.space-x-2.border-b.border-gray-700 {
+                gap: 0.25rem;
+            }
+            .flex.space-x-2.border-b.border-gray-700 > button {
+                padding: 0.5rem 0.5rem !important;
+                font-size: 0.7rem !important;
+            }
         }
 
         /* Resumos colados do Gemini (Revisar Teoria / Biblioteca / Tela Cheia): quase sempre vêm
@@ -312,6 +322,40 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
                 width: 100% !important;
                 max-width: 100% !important;
                 margin-bottom: 0.75rem;
+            }
+        }
+
+        /* Ajuste validado (item 13): nos resumos colados (Revisar Teoria / Biblioteca / Tela
+           Cheia), texto justificado em tela estreita cria vãos irregulares entre palavras.
+           Força alinhamento à esquerda nesses resumos no mobile, mesmo com style inline. */
+        @media (max-width: 639px) {
+            #teoria-html-container, #teoria-html-container *,
+            #bib-html-container, #bib-html-container *,
+            #modal-html-content, #modal-html-content * {
+                text-align: left !important;
+            }
+        }
+
+        /* Ajuste validado (item 14): tabelas embutidas nos resumos colados cortavam colunas
+           da direita sem nenhum aviso. Agora rolam horizontalmente por si só e mostram o
+           mesmo aviso de "deslize" usado nas demais tabelas do sistema. */
+        #teoria-html-container table,
+        #bib-html-container table,
+        #modal-html-content table {
+            display: block !important;
+            overflow-x: auto !important;
+            max-width: 100% !important;
+            -webkit-overflow-scrolling: touch;
+        }
+        @media (max-width: 639px) {
+            #teoria-html-container table::before,
+            #bib-html-container table::before,
+            #modal-html-content table::before {
+                content: "↔ Deslize a tabela para o lado para ver mais colunas";
+                display: block;
+                font-size: 0.65rem;
+                color: #6b7280;
+                margin-bottom: 0.35rem;
             }
         }
     </style>
@@ -375,7 +419,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut
         } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
         import {
-            getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, runTransaction
+            getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, runTransaction, onSnapshot
         } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js';
 
         const firebaseConfig = {
@@ -447,6 +491,49 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 cache[storeName] = map;
             }
 
+            // Item 9: dispara um re-render do app (debounced, pra não empilhar várias chamadas
+            // quando várias coleções chegam atualizações quase juntas) quando o listener em
+            // tempo real (onSnapshot) detecta uma mudança vinda de outro dispositivo/aba.
+            let _snapshotRefreshTimer = null;
+            function agendarRefreshPorSnapshot() {
+                if (_snapshotRefreshTimer) clearTimeout(_snapshotRefreshTimer);
+                _snapshotRefreshTimer = setTimeout(() => {
+                    _snapshotRefreshTimer = null;
+                    if (typeof window.loadAllData === 'function') window.loadAllData();
+                }, 400);
+            }
+
+            // Item 9: liga a sincronização em tempo real (onSnapshot) para as coleções
+            // essenciais, em paralelo e sem bloquear a tela (chamado logo após o getDocs
+            // inicial já ter liberado a tela rapidamente). Mantém as abas/dispositivos
+            // sincronizados ao vivo, sem voltar ao carregamento lento de ~9s no F5.
+            const _snapshotUnsubscribes = (window.__firestoreSnapshotUnsubscribes = window.__firestoreSnapshotUnsubscribes || []);
+            function ligarSyncTempoRealEssenciais(storeNames) {
+                _snapshotUnsubscribes.forEach(unsub => { try { unsub(); } catch (e) {} });
+                _snapshotUnsubscribes.length = 0;
+                storeNames.forEach(storeName => {
+                    let primeiraEmissao = true;
+                    const unsub = onSnapshot(collection(firestoreDb, 'users', uid, storeName), (snap) => {
+                        const map = new Map();
+                        snap.forEach(docSnap => {
+                            const data = docSnap.data();
+                            map.set(data.id, data);
+                        });
+                        cache[storeName] = map;
+                        if (primeiraEmissao) {
+                            // A 1ª emissão só confirma o que o getDocs inicial já trouxe —
+                            // não precisa re-renderizar a tela por causa dela.
+                            primeiraEmissao = false;
+                            return;
+                        }
+                        agendarRefreshPorSnapshot();
+                    }, (err) => {
+                        console.error('[Firestore onSnapshot]', storeName, err);
+                    });
+                    _snapshotUnsubscribes.push(unsub);
+                });
+            }
+
             async function loadAll() {
                 // v-redesign: busca todas as coleções em paralelo (antes era sequencial,
                 // uma de cada vez, o que deixava o F5 bem mais lento).
@@ -457,6 +544,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 // de se inicializar (ver switchTab), pra nunca abrir com dado faltando.
                 const essentialStores = STORE_NAMES.filter(s => !DEFERRED_STORE_NAMES.includes(s));
                 await Promise.all(essentialStores.map(fetchStoreIntoCache));
+
+                // Item 9: a tela já pode aparecer agora (dado essencial veio rápido via
+                // getDocs); liga o tempo real em paralelo, sem esperar nem travar nada.
+                ligarSyncTempoRealEssenciais(essentialStores);
 
                 window.__firestoreBackgroundLoadPromise = Promise.all(DEFERRED_STORE_NAMES.map(fetchStoreIntoCache))
                     .catch(err => {
@@ -941,12 +1032,12 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 </button>
                 <button onclick="switchTab('tarefas')" id="btn-tarefas" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
                     <i data-lucide="check-square" class="w-5 h-5 shrink-0"></i>
-                    <span class="truncate min-w-0 flex-1">Lista de Tarefas</span>
+                    <span class="min-w-0 flex-1 break-words">Lista de Tarefas</span>
                     <span id="badge-tarefas" class="hidden ml-auto shrink-0 bg-blue-600 text-white text-xxs font-bold px-1.5 py-0.5 rounded-full">0</span>
                 </button>
                 <button onclick="switchTab('revisao-dia')" id="btn-revisao-dia" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
                     <i data-lucide="help-circle" class="w-5 h-5 shrink-0"></i>
-                    <span class="truncate min-w-0 flex-1">Revisar Questões</span>
+                    <span class="min-w-0 flex-1 break-words">Revisar Questões</span>
                     <span id="badge-revisao" class="hidden ml-auto shrink-0 bg-red-600 text-white text-xxs font-bold px-1.5 py-0.5 rounded-full">0</span>
                 </button>
                 <button onclick="switchTab('questoes-aleatorias')" id="btn-questoes-aleatorias" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
@@ -955,12 +1046,12 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 </button>
                 <button onclick="switchTab('caderno-erros')" id="btn-caderno-erros" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
                     <i data-lucide="alert-octagon" class="w-5 h-5 shrink-0"></i>
-                    <span class="truncate min-w-0 flex-1">Caderno de Erros</span>
+                    <span class="min-w-0 flex-1 break-words">Caderno de Erros</span>
                     <span id="badge-erros" class="hidden ml-auto shrink-0 bg-yellow-600 text-white text-xxs font-bold px-1.5 py-0.5 rounded-full">0</span>
                 </button>
                 <button onclick="switchTab('revisar-teoria')" id="btn-revisar-teoria" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
                     <i data-lucide="book-open" class="w-5 h-5 shrink-0"></i>
-                    <span class="truncate min-w-0 flex-1">Revisar Teoria</span>
+                    <span class="min-w-0 flex-1 break-words">Revisar Teoria</span>
                     <span id="badge-revisar-teoria" class="hidden ml-auto shrink-0 bg-green-600 text-white text-xxs font-bold px-1.5 py-0.5 rounded-full">0</span>
                 </button>
                 <button onclick="switchTab('discursivas')" id="btn-discursivas" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
@@ -1246,7 +1337,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         2. Editais & Pesos
                     </button>
                     <button onclick="switchSubCadastro('sub-tab-matriz-editais')" id="btn-sub-tab-matriz-editais" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200 flex items-center space-x-1 shrink-0">
-                        <span>📍 3. Matriz de Editais</span>
+                        <span>3. Matriz de Editais</span>
                     </button>
                     <button onclick="switchSubCadastro('sub-tab-assunto')" id="btn-sub-tab-assunto" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200 shrink-0">
                         4. Novo Assunto (HTML & PDF)
@@ -2078,14 +2169,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <p class="text-xs text-gray-400 mt-0.5">Sincronização em tempo real: marque ou desmarque matérias e subassuntos para cada concurso cadastrado.</p>
                     </div>
                     
-                    <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
-                        <button onclick="expandirTudoMatrizEditais(true)" class="bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold py-2 px-3 rounded-lg transition text-xs flex items-center space-x-1">
-                            <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
-                            <span>📂 Expandir Tudo</span>
-                        </button>
-                        <button onclick="expandirTudoMatrizEditais(false)" class="bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold py-2 px-3 rounded-lg transition text-xs flex items-center space-x-1">
-                            <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
-                            <span>📁 Recolher Tudo</span>
+                    <div class="flex flex-wrap items-center justify-end gap-2 w-full md:w-auto">
+                        <button onclick="toggleExpandirTudoMatrizEditais()" class="bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold py-2 px-3 rounded-lg transition text-xs flex items-center space-x-1">
+                            <i data-lucide="chevrons-down-up" class="w-3.5 h-3.5"></i>
+                            <span id="btn-txt-toggle-matriz-editais">Expandir Tudo ▾</span>
                         </button>
                         <button onclick="salvarMatrizEditais()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 px-4 rounded-lg shadow-md transition text-xs flex items-center space-x-1.5">
                             <i data-lucide="save" class="w-4 h-4"></i>
@@ -2124,35 +2211,37 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
                 <div id="revisao-assunto-conteudo" class="hidden space-y-6">
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-3">
-                        <!-- v-redesign Item 1: linha de contexto (sem botões) -->
-                        <div>
-                            <div class="flex flex-wrap items-center gap-2">
+                        <!-- v-redesign Item 1: linha de contexto (sem botões); NÍVEL + Data prevista alinhados à direita -->
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div>
                                 <span id="revisao-materia-badge" class="bg-blue-950 text-blue-300 border border-blue-800 text-xs font-bold px-2.5 py-1 rounded-full uppercase font-mono">MATÉRIA</span>
-                                <span id="revisao-assunto-nivel" class="text-xs bg-gray-750 border border-gray-600 text-gray-300 py-1 px-2.5 rounded font-mono font-bold">NÍVEL 1</span>
+                                <h3 id="revisao-assunto-titulo" class="text-xl font-bold text-white mt-1.5">Título do Assunto</h3>
+                                <p id="revisao-assunto-hierarquia" class="text-xs text-gray-400 mt-0.5">Hierarquia</p>
                             </div>
-                            <h3 id="revisao-assunto-titulo" class="text-xl font-bold text-white mt-1.5">Título do Assunto</h3>
-                            <p id="revisao-assunto-hierarquia" class="text-xs text-gray-400 mt-0.5">Hierarquia</p>
-                            <p id="revisao-assunto-data-original" class="text-xs text-gray-400 mt-0.5 hidden"></p>
+                            <div class="flex flex-col items-end gap-1 shrink-0">
+                                <span id="revisao-assunto-nivel" class="text-xs bg-gray-750 border border-gray-600 text-gray-300 py-1 px-2.5 rounded font-mono font-bold">NÍVEL 1</span>
+                                <p id="revisao-assunto-data-original" class="text-xs text-gray-400 mt-0.5 hidden text-right"></p>
+                            </div>
                         </div>
 
                         <!-- v-redesign Item 1: linha de ações: botões de referência (estilo leve) → Véspera (destaque dourado) ... Adiar (isolado à direita) -->
                         <div class="flex items-center flex-wrap gap-2 pt-3 border-t border-gray-700/50">
                             <div class="flex items-center flex-wrap gap-2 flex-1">
-                                <a id="btn-ler-resumo-revisao" href="#" onclick="event.preventDefault(); abrirResumoTelaCheiaRevisao();" class="flex items-center space-x-1.5 bg-gray-750 hover:bg-gray-700 border border-gray-600 text-gray-200 font-bold py-1.5 px-3 rounded-lg transition text-xs">
-                                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                                <a id="btn-ler-resumo-revisao" href="#" onclick="event.preventDefault(); abrirResumoTelaCheiaRevisao();" class="flex items-center space-x-1.5 bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 font-bold py-1.5 px-3 rounded-lg transition text-xs">
+                                    <i data-lucide="book-open" class="w-4 h-4 text-yellow-400"></i>
                                     <span>Ler Resumo do Assunto</span>
                                 </a>
-                                <button id="btn-revisao-dia-vespera" onclick="abrirResumoVesperaDoAssuntoAtual('revisao-dia')" class="flex items-center space-x-1.5 bg-amber-600 hover:bg-amber-500 text-white font-bold py-1.5 px-3 rounded-lg shadow-md transition text-xs">
-                                    <i data-lucide="zap" class="w-4 h-4"></i>
+                                <button id="btn-revisao-dia-vespera" onclick="abrirResumoVesperaDoAssuntoAtual('revisao-dia')" class="flex items-center space-x-1.5 bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 font-bold py-1.5 px-3 rounded-lg transition text-xs">
+                                    <i data-lucide="zap" class="w-4 h-4 text-yellow-400"></i>
                                     <span>⚡ Resumo de Véspera</span>
                                 </button>
-                                <a id="btn-notebooklm-revisao" href="#" target="_blank" rel="noopener noreferrer" class="hidden flex items-center space-x-1.5 bg-gray-750 hover:bg-gray-700 border border-gray-600 text-gray-200 font-bold py-1.5 px-3 rounded-lg transition text-xs" title="Abrir Caderno NotebookLM desta Matéria em Nova Guia">
-                                    <i data-lucide="book-marked" class="w-4 h-4"></i>
+                                <a id="btn-notebooklm-revisao" href="#" target="_blank" rel="noopener noreferrer" class="hidden flex items-center space-x-1.5 bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 font-bold py-1.5 px-3 rounded-lg transition text-xs" title="Abrir Caderno NotebookLM desta Matéria em Nova Guia">
+                                    <i data-lucide="book-marked" class="w-4 h-4 text-yellow-400"></i>
                                     <span>📓 Caderno NotebookLM 🔗</span>
                                 </a>
                             </div>
-                            <button onclick="adiarRevisaoAssuntoAmanha()" class="flex items-center space-x-1.5 bg-yellow-700 hover:bg-yellow-600 text-white font-bold py-1.5 px-3 rounded-lg shadow-md transition text-xs shrink-0" title="Adiar a revisão deste assunto para amanhã">
-                                <i data-lucide="calendar" class="w-4 h-4"></i>
+                            <button onclick="adiarRevisaoAssuntoAmanha()" class="flex items-center space-x-1.5 bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 font-bold py-1.5 px-3 rounded-lg transition text-xs shrink-0" title="Adiar a revisão deste assunto para amanhã">
+                                <i data-lucide="calendar" class="w-4 h-4 text-yellow-400"></i>
                                 <span>Adiar para Amanhã</span>
                             </button>
                         </div>
@@ -2525,8 +2614,8 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
                             <!-- Footer Actions (v86.80) -->
                             <div class="bg-gray-900 border border-gray-750 p-3 rounded-lg flex flex-col md:flex-row justify-between items-center gap-2.5 shrink-0">
-                                <button onclick="adiarTeoriaParaAmanha()" class="w-full md:w-auto bg-amber-700 hover:bg-amber-600 text-white font-bold py-2 px-4 rounded-lg text-xs transition flex items-center justify-center space-x-1.5 h-9 shadow border border-amber-600" title="Adia esta leitura teórica para amanhã com 1 clique">
-                                    <i data-lucide="calendar" class="w-4 h-4 text-amber-300"></i>
+                                <button onclick="adiarTeoriaParaAmanha()" class="w-full md:w-auto bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 font-bold py-2 px-4 rounded-lg text-xs transition flex items-center justify-center space-x-1.5 h-9" title="Adia esta leitura teórica para amanhã com 1 clique">
+                                    <i data-lucide="calendar" class="w-4 h-4 text-yellow-400"></i>
                                     <span>⏭️ Adiar para Amanhã</span>
                                 </button>
                                 <div class="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto">
@@ -2582,19 +2671,22 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         </div>
 
                         <div class="flex flex-wrap items-center gap-3 pt-2">
-                            <button id="btn-aleatoria-ver-gabarito" onclick="verGabaritoAleatoria()" class="flex items-center space-x-1.5 bg-gray-700 hover:bg-gray-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow transition">
+                            <button id="btn-aleatoria-ver-gabarito" onclick="verGabaritoAleatoria()" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xs font-bold py-2 px-3 rounded-lg shadow transition">
                                 <i data-lucide="eye" class="w-4 h-4"></i>
                                 <span>Ver Gabarito</span>
                             </button>
-                            <button id="btn-aleatoria-acertei" onclick="responderQuestaoAleatoria(true)" class="flex items-center space-x-1.5 bg-green-700 hover:bg-green-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow transition">
-                                <i data-lucide="check" class="w-4 h-4"></i>
-                                <span>Acertei</span>
-                            </button>
-                            <button id="btn-aleatoria-errei" onclick="responderQuestaoAleatoria(false)" class="flex items-center space-x-1.5 bg-red-700 hover:bg-red-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow transition">
-                                <i data-lucide="x" class="w-4 h-4"></i>
-                                <span>Errei</span>
-                            </button>
-                            <button onclick="sortearProximaQuestaoAleatoria()" class="flex items-center space-x-1.5 bg-gray-600 hover:bg-gray-500 text-white text-xs font-bold py-2 px-3 rounded-lg shadow transition ml-auto">
+                            <!-- Ajuste validado (item 12): Acertei/Errei sempre juntos, lado a lado -->
+                            <div class="flex items-center gap-3">
+                                <button id="btn-aleatoria-acertei" onclick="responderQuestaoAleatoria(true)" class="flex items-center space-x-1.5 bg-green-700 hover:bg-green-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow transition">
+                                    <i data-lucide="check" class="w-4 h-4"></i>
+                                    <span>Acertei</span>
+                                </button>
+                                <button id="btn-aleatoria-errei" onclick="responderQuestaoAleatoria(false)" class="flex items-center space-x-1.5 bg-red-700 hover:bg-red-600 text-white text-xs font-bold py-2 px-3 rounded-lg shadow transition">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
+                                    <span>Errei</span>
+                                </button>
+                            </div>
+                            <button onclick="sortearProximaQuestaoAleatoria()" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xs font-bold py-2 px-3 rounded-lg shadow transition ml-auto">
                                 <i data-lucide="skip-forward" class="w-4 h-4"></i>
                                 <span>Pular</span>
                             </button>
@@ -3186,8 +3278,8 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                     Selecionar Todas (<span id="count-estoque-selected" class="text-purple-400 font-mono">0</span> selecionadas)
                                 </label>
                             </div>
-                            <div class="flex items-center gap-2">
-                                <div class="flex items-center space-x-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <div class="flex items-center space-x-1 shrink-0">
                                     <label class="text-xxs font-bold text-gray-400 uppercase">Exibir:</label>
                                     <select id="select-estoque-pagesize" onchange="currentEstoquePage=1; renderEstoqueQuestoesList();" class="bg-gray-900 border border-gray-700 text-purple-300 font-mono text-xxs font-bold py-1 px-1.5 rounded focus:outline-none focus:border-purple-500 cursor-pointer">
                                         <option value="25" selected>25 / pág</option>
@@ -3196,7 +3288,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                         <option value="all">Todas</option>
                                     </select>
                                 </div>
-                                <button onclick="renderEstoqueQuestoesList(true)" class="bg-gray-800 hover:bg-gray-750 text-gray-300 text-xxs font-bold py-1.5 px-3 rounded-lg border border-gray-700 shadow transition flex items-center space-x-1" title="Limpar Filtros e Recarregar">
+                                <button onclick="renderEstoqueQuestoesList(true)" class="bg-gray-800 hover:bg-gray-750 text-gray-300 text-xxs font-bold py-1.5 px-3 rounded-lg border border-gray-700 shadow transition flex items-center space-x-1 shrink-0" title="Limpar Filtros e Recarregar">
                                     <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                                     <span>Limpar Filtros</span>
                                 </button>
@@ -3500,18 +3592,18 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <p class="text-gray-400 text-xs">Monte simulados personalizados com filtros flexíveis, responda em folha contínua e acompanhe seu rendimento.</p>
                     </div>
 
-                    <div class="flex items-center space-x-2 w-full md:w-auto">
-                        <button onclick="showSimuladoView('config')" id="btn-sim-nav-config" class="flex-1 md:flex-initial bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs py-2 px-3.5 rounded-lg transition shadow flex items-center justify-center space-x-1.5">
-                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                            <span>⚙️ Novo Simulado</span>
+                    <div class="flex items-center gap-1.5 w-full md:w-auto">
+                        <button onclick="showSimuladoView('config')" id="btn-sim-nav-config" class="flex-1 md:flex-initial bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] sm:text-xs py-1.5 sm:py-2 px-2 sm:px-3.5 rounded-lg transition shadow flex items-center justify-center space-x-1 sm:space-x-1.5 min-w-0">
+                            <i data-lucide="plus-circle" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+                            <span class="truncate">⚙️ Novo Simulado</span>
                         </button>
-                        <button onclick="showSimuladoView('historico')" id="btn-sim-nav-historico" class="flex-1 md:flex-initial bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold text-xs py-2 px-3.5 rounded-lg transition shadow flex items-center justify-center space-x-1.5">
-                            <i data-lucide="history" class="w-4 h-4"></i>
-                            <span>📜 Histórico de Simulados</span>
+                        <button onclick="showSimuladoView('historico')" id="btn-sim-nav-historico" class="flex-1 md:flex-initial bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold text-[11px] sm:text-xs py-1.5 sm:py-2 px-2 sm:px-3.5 rounded-lg transition shadow flex items-center justify-center space-x-1 sm:space-x-1.5 min-w-0">
+                            <i data-lucide="history" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+                            <span class="truncate">📜 Histórico de Simulados</span>
                         </button>
-                        <button onclick="showSimuladoView('agendados')" id="btn-sim-nav-agendados" class="flex-1 md:flex-initial bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold text-xs py-2 px-3.5 rounded-lg transition shadow flex items-center justify-center space-x-1.5">
-                            <i data-lucide="calendar" class="w-4 h-4"></i>
-                            <span>📅 Simulados Agendados</span>
+                        <button onclick="showSimuladoView('agendados')" id="btn-sim-nav-agendados" class="flex-1 md:flex-initial bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold text-[11px] sm:text-xs py-1.5 sm:py-2 px-2 sm:px-3.5 rounded-lg transition shadow flex items-center justify-center space-x-1 sm:space-x-1.5 min-w-0">
+                            <i data-lucide="calendar" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+                            <span class="truncate">📅 Simulados Agendados</span>
                         </button>
                     </div>
                 </div>
@@ -4381,64 +4473,64 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             Defina a ordem de preferência das bancas para a geração de cadernos e resoluções. O sistema buscará primeiro as questões da 1ª banca; se esgotadas, passará para a 2ª, e assim sucessivamente até a 10ª. O preenchimento não é obrigatório (você pode selecionar apenas as bancas que desejar).
                         </p>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2">
+                        <div class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2 pt-2">
                             <div>
-                                <label class="block text-xxs font-bold text-yellow-400 uppercase mb-1">1ª Banca (Alvo Principal):</label>
-                                <select id="cfg-banca-prio-1" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-xs focus:outline-none focus:border-purple-500">
+                                <label class="block text-[10px] font-bold text-yellow-400 uppercase mb-1 truncate">1ª Banca (Alvo Principal):</label>
+                                <select id="cfg-banca-prio-1" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-1 text-white font-mono text-[10px] focus:outline-none focus:border-purple-500">
                                     <option value="">Nenhuma (Todas)</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-xxs font-bold text-purple-300 uppercase mb-1">2ª Banca:</label>
-                                <select id="cfg-banca-prio-2" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-xs focus:outline-none focus:border-purple-500">
+                                <label class="block text-[10px] font-bold text-purple-300 uppercase mb-1 truncate">2ª Banca:</label>
+                                <select id="cfg-banca-prio-2" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-1 text-white font-mono text-[10px] focus:outline-none focus:border-purple-500">
                                     <option value="">Nenhuma</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-xxs font-bold text-purple-300 uppercase mb-1">3ª Banca:</label>
-                                <select id="cfg-banca-prio-3" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-xs focus:outline-none focus:border-purple-500">
+                                <label class="block text-[10px] font-bold text-purple-300 uppercase mb-1 truncate">3ª Banca:</label>
+                                <select id="cfg-banca-prio-3" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-1 text-white font-mono text-[10px] focus:outline-none focus:border-purple-500">
                                     <option value="">Nenhuma</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-xxs font-bold text-purple-300 uppercase mb-1">4ª Banca:</label>
-                                <select id="cfg-banca-prio-4" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-xs focus:outline-none focus:border-purple-500">
+                                <label class="block text-[10px] font-bold text-purple-300 uppercase mb-1 truncate">4ª Banca:</label>
+                                <select id="cfg-banca-prio-4" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-1 text-white font-mono text-[10px] focus:outline-none focus:border-purple-500">
                                     <option value="">Nenhuma</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-xxs font-bold text-purple-300 uppercase mb-1">5ª Banca:</label>
-                                <select id="cfg-banca-prio-5" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-xs focus:outline-none focus:border-purple-500">
+                                <label class="block text-[10px] font-bold text-purple-300 uppercase mb-1 truncate">5ª Banca:</label>
+                                <select id="cfg-banca-prio-5" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-1 text-white font-mono text-[10px] focus:outline-none focus:border-purple-500">
                                     <option value="">Nenhuma</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-xxs font-bold text-gray-400 uppercase mb-1">6ª Banca:</label>
-                                <select id="cfg-banca-prio-6" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-xs focus:outline-none focus:border-purple-500">
+                                <label class="block text-[10px] font-bold text-gray-400 uppercase mb-1 truncate">6ª Banca:</label>
+                                <select id="cfg-banca-prio-6" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-1 text-white font-mono text-[10px] focus:outline-none focus:border-purple-500">
                                     <option value="">Nenhuma</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-xxs font-bold text-gray-400 uppercase mb-1">7ª Banca:</label>
-                                <select id="cfg-banca-prio-7" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-xs focus:outline-none focus:border-purple-500">
+                                <label class="block text-[10px] font-bold text-gray-400 uppercase mb-1 truncate">7ª Banca:</label>
+                                <select id="cfg-banca-prio-7" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-1 text-white font-mono text-[10px] focus:outline-none focus:border-purple-500">
                                     <option value="">Nenhuma</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-xxs font-bold text-gray-400 uppercase mb-1">8ª Banca:</label>
-                                <select id="cfg-banca-prio-8" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-xs focus:outline-none focus:border-purple-500">
+                                <label class="block text-[10px] font-bold text-gray-400 uppercase mb-1 truncate">8ª Banca:</label>
+                                <select id="cfg-banca-prio-8" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-1 text-white font-mono text-[10px] focus:outline-none focus:border-purple-500">
                                     <option value="">Nenhuma</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-xxs font-bold text-gray-400 uppercase mb-1">9ª Banca:</label>
-                                <select id="cfg-banca-prio-9" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-xs focus:outline-none focus:border-purple-500">
+                                <label class="block text-[10px] font-bold text-gray-400 uppercase mb-1 truncate">9ª Banca:</label>
+                                <select id="cfg-banca-prio-9" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-1 text-white font-mono text-[10px] focus:outline-none focus:border-purple-500">
                                     <option value="">Nenhuma</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-xxs font-bold text-gray-400 uppercase mb-1">10ª Banca:</label>
-                                <select id="cfg-banca-prio-10" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-xs focus:outline-none focus:border-purple-500">
+                                <label class="block text-[10px] font-bold text-gray-400 uppercase mb-1 truncate">10ª Banca:</label>
+                                <select id="cfg-banca-prio-10" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-1 text-white font-mono text-[10px] focus:outline-none focus:border-purple-500">
                                     <option value="">Nenhuma</option>
                                 </select>
                             </div>
@@ -6007,12 +6099,12 @@ const initDB = () => {
 
                             let blockHTML = `
                                 <div class="bg-gray-850 border border-gray-750 p-3 rounded-lg space-y-2">
-                                    <div class="flex justify-between items-center text-xs">
-                                        <span class="font-bold text-white flex items-center space-x-1">
-                                            <i data-lucide="folder" class="w-3.5 h-3.5 text-blue-400"></i>
-                                            <span>${mObj.nome}</span>
+                                    <div class="flex justify-between items-center gap-2 text-xs">
+                                        <span class="font-bold text-white flex items-center space-x-1 min-w-0 truncate">
+                                            <i data-lucide="folder" class="w-3.5 h-3.5 text-blue-400 shrink-0"></i>
+                                            <span class="truncate">${mObj.nome}</span>
                                         </span>
-                                        <span class="font-mono font-bold ${textClass}">${mPct}% <span class="text-gray-500 text-xxs font-normal">${mCountsText}</span></span>
+                                        <span class="font-mono font-bold ${textClass} shrink-0 whitespace-nowrap">${mPct}% <span class="text-gray-500 text-xxs font-normal">${mCountsText}</span></span>
                                     </div>
                                     <div class="w-full bg-gray-900 rounded-full h-1.5 overflow-hidden">
                                         <div class="h-1.5 rounded-full ${colorClass}" style="width: ${mPct}%"></div>
@@ -6056,12 +6148,12 @@ const initDB = () => {
                                 else if (assPct >= 60) aTextClass = "text-yellow-500 font-semibold";
 
                                 blockHTML += `
-                                    <div class="flex justify-between items-center text-xxs leading-none">
-                                        <span class="text-gray-300 flex items-center space-x-1">
-                                            <span>➔</span>
-                                            <span>${assFullName}</span>
+                                    <div class="flex justify-between items-center gap-2 text-xxs leading-none">
+                                        <span class="text-gray-300 flex items-center space-x-1 min-w-0 truncate">
+                                            <span class="shrink-0">➔</span>
+                                            <span class="truncate">${assFullName}</span>
                                         </span>
-                                        <span class="font-mono ${aTextClass}">${assPct}% <span class="text-gray-500 text-[10px] font-normal">${assCountsText}</span></span>
+                                        <span class="font-mono ${aTextClass} shrink-0 whitespace-nowrap">${assPct}% <span class="text-gray-500 text-[10px] font-normal">${assCountsText}</span></span>
                                     </div>
                                 `;
                             });
@@ -10044,6 +10136,17 @@ const reabrirResultadoSimulado = (simId) => {
         };
         window.expandirTudoMatrizEditais = expandirTudoMatrizEditais;
 
+        // Ajuste validado (item 6): "Expandir Tudo"/"Recolher Tudo" viraram um único botão
+        // alternável (toggle), em vez de 2 botões separados.
+        let matrizEditaisTudoExpandido = false;
+        const toggleExpandirTudoMatrizEditais = () => {
+            matrizEditaisTudoExpandido = !matrizEditaisTudoExpandido;
+            expandirTudoMatrizEditais(matrizEditaisTudoExpandido);
+            const btnTxt = document.getElementById('btn-txt-toggle-matriz-editais');
+            if (btnTxt) btnTxt.innerText = matrizEditaisTudoExpandido ? 'Recolher Tudo ▴' : 'Expandir Tudo ▾';
+        };
+        window.toggleExpandirTudoMatrizEditais = toggleExpandirTudoMatrizEditais;
+
         const atualizarContadorMatrizConcurso = (concursoId) => {
             const el = document.getElementById(`matriz-count-c-${concursoId}`);
             if (!el) return;
@@ -12078,6 +12181,10 @@ const loadAllData = () => {
                 fallbackLoadAllData();
             }
         };
+        // Ajuste validado (item 9): exposta em window para o listener onSnapshot (que roda
+        // dentro do <script type="module"> do Firebase, com escopo separado) poder chamá-la
+        // quando chegar uma atualização em tempo real de outro dispositivo/aba.
+        window.loadAllData = loadAllData;
 
         // Painel de Cobertura por Matéria: % de questões já respondidas (status != "Nao Feita") em cada
         // matéria de nível 1, para visualizar onde ainda falta repertório de questões.
@@ -13804,7 +13911,7 @@ const loadAllData = () => {
                         const dtOrig = new Date(parseInt(partsOrig[0]), parseInt(partsOrig[1]) - 1, parseInt(partsOrig[2]));
                         const dtHoje = new Date(parseInt(partsHoje[0]), parseInt(partsHoje[1]) - 1, parseInt(partsHoje[2]));
                         const diffDias = Math.round((dtHoje - dtOrig) / 86400000);
-                        elDataOriginal.innerText = `Data prevista original: ${safeFormatDate(revRec.data_agendada)}${diffDias > 0 ? ` (${diffDias} dia${diffDias === 1 ? '' : 's'} atrasada)` : ''}`;
+                        elDataOriginal.innerText = `Data prevista original: ${safeFormatDate(revRec.data_agendada)}`;
                         elDataOriginal.classList.remove('hidden');
                     } else {
                         elDataOriginal.classList.add('hidden');
@@ -14001,13 +14108,13 @@ const loadAllData = () => {
 
                 container.innerHTML += `
                     <div id="card-sessao-q-${q.id}" class="bg-gray-750 border border-gray-700 rounded-xl p-5 md:p-6 space-y-4 shadow-lg transition-all duration-300">
-                        <div class="flex justify-between items-center pb-3 border-b border-gray-700">
-                            <span class="text-sm text-blue-400 font-bold font-mono flex items-center gap-2">
+                        <div class="flex flex-wrap justify-between items-center gap-x-2 gap-y-1 pb-3 border-b border-gray-700">
+                            <span class="text-sm text-blue-400 font-bold font-mono flex flex-wrap items-center gap-2">
                                 <span>Questão #${idx+1}</span>
                                 <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${q.status === 'Correta' ? 'bg-green-950/50 text-green-400 border border-green-950' : q.status === 'Errada' ? 'bg-red-950/50 text-red-400 border border-red-950' : 'bg-gray-900 text-gray-500 border border-gray-800'}">${q.status}</span>
                                 <span class="text-gray-400 text-xs font-sans font-normal">(${q.vezes_feita || 0}x feitas)</span>
                             </span>
-                            <span id="label-sessao-status-${q.id}" class="text-xxs uppercase bg-gray-900 px-2 py-0.5 rounded font-bold font-mono text-gray-400">Pendente</span>
+                            <span id="label-sessao-status-${q.id}" class="text-xxs uppercase bg-gray-900 px-2 py-0.5 rounded font-bold font-mono text-gray-400 shrink-0">Pendente</span>
                         </div>
                         ${badgeHeader}
                         <p class="text-sm md:text-base text-gray-100 font-medium leading-relaxed whitespace-pre-line">${q.enunciado}</p>
@@ -14017,12 +14124,12 @@ const loadAllData = () => {
                             <textarea id="rascunho-q-${q.id}" rows="4" oninput="updateRascunhoResposta(${q.id}, this.value)" class="w-full bg-gray-900 border border-gray-750 rounded text-xs py-1 px-2 text-white focus:outline-none focus:border-blue-500" placeholder="Escreva aqui sua resposta...">${q.resposta || ""}</textarea>
                         </div>
 
-                        <div class="flex items-center justify-between gap-2 pt-1">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                             <button onclick="toggleGabaritoQuestao(${q.id})" class="text-xxs bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 py-1 px-2.5 rounded transition font-bold flex items-center space-x-1">
                                 <i data-lucide="key" class="w-3 h-3"></i>
                                 <span>Mostrar Gabarito</span>
                             </button>
-                            <div class="flex items-center space-x-1.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
                                 <button id="btn-edit-sessao-q-${q.id}" onclick="abrirEditarQuestaoModal(${q.id})" class="text-xxs bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 py-1 px-2.5 rounded transition font-bold flex items-center space-x-1 ${q.ja_computou ? '' : 'opacity-40 pointer-events-none'}" ${q.ja_computou ? '' : 'disabled'} title="Editar dados desta questão (Habilita após responder)">
                                     <i data-lucide="edit-3" class="w-3 h-3 text-yellow-400"></i>
                                     <span>Editar Questão</span>
@@ -14929,8 +15036,8 @@ const loadAllData = () => {
                             </div>
                             <div class="flex flex-wrap gap-2 justify-center sm:justify-end items-center border-t border-gray-800 pt-2.5">
                                 ${ass.id ? `
-                                    <a href="#resumo-${ass.id}" target="_blank" onclick="if(!event.ctrlKey && !event.metaKey && event.button === 0){ event.preventDefault(); carregarSessaoTeoria(${ass.id}); switchTab('revisar-teoria'); }" class="bg-purple-900/40 hover:bg-purple-800/60 border border-purple-700/60 text-purple-300 text-xxs font-bold py-1 px-2.5 rounded shadow transition flex items-center space-x-1" title="Estudar Teoria deste assunto (Clique com botão direito para abrir resumo em nova aba)">
-                                        <i data-lucide="book-open" class="w-3.5 h-3.5 text-purple-400"></i>
+                                    <a href="#resumo-${ass.id}" target="_blank" onclick="if(!event.ctrlKey && !event.metaKey && event.button === 0){ event.preventDefault(); carregarSessaoTeoria(${ass.id}); switchTab('revisar-teoria'); }" class="bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 text-xxs font-bold py-1 px-2.5 rounded shadow transition flex items-center space-x-1" title="Estudar Teoria deste assunto (Clique com botão direito para abrir resumo em nova aba)">
+                                        <i data-lucide="book-open" class="w-3.5 h-3.5 text-yellow-400"></i>
                                         <span>📖 Estudar Assunto</span>
                                     </a>
                                 ` : ''}
@@ -14938,8 +15045,8 @@ const loadAllData = () => {
                                     <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-yellow-400"></i>
                                     <span>💡 Anotar Insight</span>
                                 </button>
-                                <button onclick="adiarErroParaAmanha(${err.id})" class="bg-blue-900/40 hover:bg-blue-800/60 border border-blue-700/60 text-blue-300 text-xxs font-bold py-1 px-2.5 rounded shadow transition flex items-center space-x-1">
-                                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-400"></i>
+                                <button onclick="adiarErroParaAmanha(${err.id})" class="bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 text-xxs font-bold py-1 px-2.5 rounded shadow transition flex items-center space-x-1">
+                                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-yellow-400"></i>
                                     <span>📅 Adiar p/ Amanhã</span>
                                 </button>
                             </div>
@@ -14960,25 +15067,42 @@ const loadAllData = () => {
                 </div>
 
                 <!-- ⏱️ Bloco de Registro de Tempo de Estudo da Sessão (Final da Página) -->
-                <!-- Ajuste validado (item 4): linha compacta única, igual ao padrão já usado em
-                     Revisar Questões, em vez de 3 campos grandes empilhados. -->
-                <div class="bg-gray-800 border border-gray-700 rounded-xl p-3 shadow-lg mt-6 text-left">
-                    <div class="flex flex-wrap items-center gap-3">
-                        <span class="text-xxs font-bold uppercase tracking-wider text-indigo-400 flex items-center space-x-1.5 shrink-0">
-                            <i data-lucide="clock" class="w-4 h-4 text-gray-400"></i>
-                            <span>⏱️ Tempo de Estudo desta Sessão (opcional):</span>
-                        </span>
-                        <input type="date" id="caderno-estudo-data-input" class="w-36 bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-2.5 text-xs text-white focus:outline-none focus:border-indigo-500" title="Data do Estudo (já vem preenchida com hoje, editável)">
-                        <select id="caderno-estudo-categoria-select" class="w-40 bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-2.5 text-xs text-white font-semibold focus:outline-none focus:border-indigo-500" title="Categoria / Matéria de Estudo">
-                            <!-- Populated by populateCadernoEstudoCategoriaSelect -->
-                        </select>
-                        <input type="number" id="caderno-estudo-minutos-input" min="1" placeholder="Minutos" class="w-28 bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-2.5 text-xs text-white font-bold text-indigo-400 focus:outline-none focus:border-indigo-500" title="Duração em minutos">
-                        <button onclick="salvarTempoEConcluirSessaoCadernoErros()" class="ml-auto bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-1.5 px-4 rounded-lg shadow transition flex items-center justify-center space-x-1.5 text-xs shrink-0">
-                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                            <span>Salvar Tempo & Concluir Sessão</span>
-                        </button>
+                <!-- Ajuste validado (item 3): revertido para o formato anterior (campos grandes
+                     empilhados + botão próprio), em vez do formato compacto/automático copiado
+                     de Revisar Questões (que não se aplica aqui, pois este botão também salva
+                     os julgamentos de todas as questões da sessão). -->
+                <div class="bg-gray-800 border border-gray-700 p-5 rounded-xl space-y-4 shadow-xl mt-6 text-left">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-gray-700 pb-3 gap-2">
+                        <div class="flex items-center space-x-2">
+                            <i data-lucide="clock" class="w-5 h-5 text-indigo-400"></i>
+                            <h4 class="text-sm font-bold text-white uppercase tracking-wider font-mono">⏱️ Tempo de Estudo desta Sessão (opcional)</h4>
+                        </div>
                     </div>
-                    <span class="text-xxs text-gray-500 italic block mt-1.5">Ao finalizar, os julgamentos de todas as questões são salvos e o tempo é contabilizado no Dashboard.</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                        <div>
+                            <label class="block text-xxs text-gray-400 font-bold uppercase mb-1">📅 Data do Estudo</label>
+                            <input type="date" id="caderno-estudo-data-input" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-white font-mono text-xs focus:outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xxs text-gray-400 font-bold uppercase mb-1">Categoria / Matéria de Estudo</label>
+                            <select id="caderno-estudo-categoria-select" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-white font-semibold text-xs focus:outline-none focus:border-indigo-500">
+                                <!-- Populated by populateCadernoEstudoCategoriaSelect -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xxs text-gray-400 font-bold uppercase mb-1">Minutos Estudados nesta Sessão</label>
+                            <input type="number" id="caderno-estudo-minutos-input" min="1" placeholder="Ex: 25" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-white font-mono text-xs focus:outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+                    <div class="flex flex-col sm:flex-row justify-between items-center gap-3 pt-2">
+                        <span class="text-xxs text-gray-400 italic">Ao finalizar, os julgamentos de todas as questões são salvos e o tempo é contabilizado no Dashboard.</span>
+                        <div class="flex items-center space-x-2 w-full sm:w-auto">
+                            <button onclick="salvarTempoEConcluirSessaoCadernoErros()" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 px-6 rounded-lg shadow-lg transition flex items-center justify-center space-x-2 text-xs">
+                                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                <span>Salvar Tempo & Concluir Sessão</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             `;
 
@@ -15764,7 +15888,7 @@ const loadAllData = () => {
                             const dtOrig = new Date(parseInt(partsOrig[0]), parseInt(partsOrig[1]) - 1, parseInt(partsOrig[2]));
                             const dtHoje = new Date(parseInt(partsHoje[0]), parseInt(partsHoje[1]) - 1, parseInt(partsHoje[2]));
                             const diffDias = Math.round((dtHoje - dtOrig) / 86400000);
-                            elDataOriginal.innerText = `Data prevista original: ${safeFormatDate(revRec.data_agendada)}${diffDias > 0 ? ` (${diffDias} dia${diffDias === 1 ? '' : 's'} atrasada)` : ''}`;
+                            elDataOriginal.innerText = `Data prevista original: ${safeFormatDate(revRec.data_agendada)}`;
                             elDataOriginal.classList.remove('hidden');
                         } else {
                             elDataOriginal.classList.add('hidden');
@@ -19896,18 +20020,16 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                 const champ = impactCandidatesSel[0];
                                                 impactBoxSel.innerHTML = `
                                                     <p class="text-xs font-bold text-amber-300 line-clamp-2 font-mono" title="${champ.mName} ➔ ${champ.subName}">${champ.mName} ➔ ${champ.subName}</p>
-                                                    <div class="flex items-center justify-between mt-1">
-                                                        <p class="text-xxs text-gray-400">🚀 Potencial: <span class="font-mono font-bold text-green-400">+${champ.potentialGain.toFixed(1)} pts na Nota Final (${champ.errPct}% de erros)</span></p>
-                                                        <div class="flex items-center space-x-1.5 shrink-0 ml-1">
-                                                            <button onclick="gerarRevisaoDiretaGrade(${champ.assId})" class="bg-purple-600 hover:bg-purple-500 text-white py-1 px-2.5 rounded transition flex items-center space-x-1 text-xxs font-bold shadow" title="Fazer Questões deste assunto">
-                                                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                                                                <span>✏️ Fazer Questões</span>
-                                                            </button>
-                                                            <button onclick="carregarSessaoTeoria(${champ.assId})" class="bg-amber-600 hover:bg-amber-500 text-white py-1 px-2.5 rounded transition flex items-center space-x-1 text-xxs font-bold shadow" title="Revisar Teoria de ${champ.subName}">
-                                                                <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
-                                                                <span>📖 Revisar Teoria</span>
-                                                            </button>
-                                                        </div>
+                                                    <p class="text-xxs text-gray-400 mt-1">🚀 Potencial: <span class="font-mono font-bold text-green-400">+${champ.potentialGain.toFixed(1)} pts na Nota Final (${champ.errPct}% de erros)</span></p>
+                                                    <div class="flex items-center flex-wrap gap-1.5 mt-2">
+                                                        <button onclick="gerarRevisaoDiretaGrade(${champ.assId})" class="bg-purple-600 hover:bg-purple-500 text-white py-1 px-2.5 rounded transition flex items-center space-x-1 text-xxs font-bold shadow" title="Fazer Questões deste assunto">
+                                                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                                            <span>✏️ Fazer Questões</span>
+                                                        </button>
+                                                        <button onclick="carregarSessaoTeoria(${champ.assId})" class="bg-amber-600 hover:bg-amber-500 text-white py-1 px-2.5 rounded transition flex items-center space-x-1 text-xxs font-bold shadow" title="Revisar Teoria de ${champ.subName}">
+                                                            <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                                                            <span>📖 Revisar Teoria</span>
+                                                        </button>
                                                     </div>
                                                 `;
                                             }
@@ -20217,9 +20339,8 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                     const champC = impactCandidatesCons[0];
                                                     consImpactBoxEl.innerHTML = `
                                                         <p class="text-xs font-bold text-amber-300 line-clamp-2 font-mono" title="${champC.mName} ➔ ${champC.subName}">${champC.mName} ➔ ${champC.subName}</p>
-                                                        <div class="flex items-center justify-between mt-1">
-                                                            <p class="text-xxs text-gray-400">🚀 Potencial: <span class="font-mono font-bold text-green-400">+${champC.potentialGain.toFixed(1)}% no Aproveitamento Consolidado (${champC.errPct}% de erros)</span></p>
-                                                            <div class="flex items-center space-x-1.5 shrink-0 ml-1">
+                                                        <p class="text-xxs text-gray-400 mt-1">🚀 Potencial: <span class="font-mono font-bold text-green-400">+${champC.potentialGain.toFixed(1)}% no Aproveitamento Consolidado (${champC.errPct}% de erros)</span></p>
+                                                        <div class="flex items-center flex-wrap gap-1.5 mt-2">
                                                             <button onclick="gerarRevisaoDiretaGrade(${champC.assId})" class="bg-purple-600 hover:bg-purple-500 text-white py-1 px-2.5 rounded transition flex items-center space-x-1 text-xxs font-bold shadow" title="Fazer Questões deste assunto">
                                                                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                                                                 <span>✏️ Fazer Questões</span>
@@ -20228,7 +20349,6 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                                 <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
                                                                 <span>📖 Revisar Teoria</span>
                                                             </button>
-                                                            </div>
                                                         </div>
                                                     `;
                                                 }
@@ -23064,8 +23184,8 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                             <div class="bg-gray-900/90 border border-amber-500/30 rounded-xl p-3.5 flex flex-col justify-between space-y-2.5 shadow-md hover:border-amber-500/50 transition">
                                 <div>
                                     <div class="flex items-center justify-between gap-2">
-                                        <span class="font-extrabold text-white text-xs truncate max-w-[170px]" title="${item.materia_nome}">${item.materia_nome}</span>
-                                        <span class="text-xxs font-mono text-amber-300 font-bold bg-amber-950 px-2 py-0.5 rounded border border-amber-800">${item.dias_decorridos}/${item.prazo_dinamico} dias</span>
+                                        <span class="font-extrabold text-white text-xs truncate min-w-0 flex-1" title="${item.materia_nome}">${item.materia_nome}</span>
+                                        <span class="text-xxs font-mono text-amber-300 font-bold bg-amber-950 px-2 py-0.5 rounded border border-amber-800 shrink-0 whitespace-nowrap">${item.dias_decorridos}/${item.prazo_dinamico} dias</span>
                                     </div>
                                     <p class="text-xxs text-gray-400 mt-1">
                                         Subassuntos no Foco: <strong class="text-gray-200 font-mono">${item.subassuntos_foco.length}</strong>
@@ -24004,13 +24124,13 @@ function processVesperaRender(assuntos, materias, concursos, cmList, questoes, c
         });
 
         cardsHtml += `
-            <div class="bg-gray-900/90 border-l-4 border-amber-500 p-3.5 rounded-xl shadow-md my-4 flex items-center justify-between">
-                <h2 class="text-sm font-black text-amber-400 font-mono tracking-wider flex items-center space-x-2">
-                    <i data-lucide="book-open" class="w-4.5 h-4.5 text-gray-400"></i>
-                    <span><span class="grayscale" style="filter:grayscale(1)">📚</span> Matéria: ${mNome}</span>
+            <div class="bg-gray-900/90 border-l-4 border-amber-500 p-3.5 rounded-xl shadow-md my-4 flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-sm font-black text-amber-400 font-mono tracking-wider flex items-center space-x-2 min-w-0">
+                    <i data-lucide="book-open" class="w-4.5 h-4.5 text-gray-400 shrink-0"></i>
+                    <span class="truncate"><span class="grayscale" style="filter:grayscale(1)">📚</span> Matéria: ${mNome}</span>
                 </h2>
-                <span class="text-xxs font-mono bg-amber-950/80 text-amber-300 border border-amber-800/80 px-2.5 py-1 rounded-lg font-bold">
-                    ⚖️ Peso no Edital: ${mWeight.toFixed(1)} q
+                <span class="text-xxs font-mono bg-amber-950/80 text-amber-300 border border-amber-800/80 px-2.5 py-1 rounded-lg font-bold shrink-0 whitespace-nowrap">
+                    ⚖️ Peso no Edital: ${mWeight.toFixed(1)} questões
                 </span>
             </div>
         `;
