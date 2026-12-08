@@ -396,8 +396,22 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             'concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes',
             'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights',
             'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas',
-            'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config'
+            'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config',
+            // Item 11: configurações que antes ficavam só no localStorage (banca prioritária,
+            // intervalos, etc.) agora entram como uma coleção sincronizada de verdade — ver
+            // window.__configLocalSalvar/__configLocalCarregar mais abaixo.
+            'config_usuario'
         ];
+
+        // Item 9: coleções usadas só dentro das próprias telas de Simulado/Discursivas/Insights
+        // (nenhuma rotina do dashboard ou de inicialização as lê incondicionalmente — confirmado
+        // lendo runAllRenderers/executeRunAllRenderersLogic e a migração de schema). Essas carregam
+        // em segundo plano, depois que o essencial (que alimenta o Dashboard, Ciclo de Estudos,
+        // Tarefas e a migração de schema) já liberou a tela. Materias/assuntos/questões/revisões/
+        // caderno_erros/horas_estudo/historico_tentativas/concursos/concurso_materia/concurso_pesos/
+        // tarefas/planejamento_* continuam no carregamento essencial — todos são lidos sem checar
+        // a aba ativa em algum ponto do fluxo de inicialização.
+        const DEFERRED_STORE_NAMES = ['insights', 'simulados', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config'];
 
         // Constrói um objeto "db" compatível com a API do IndexedDB usada no resto do
         // sistema, mas que lê/grava tudo no Firestore (por trás de um cache em memória
@@ -423,18 +437,31 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 return doc(firestoreDb, 'users', uid, storeName, String(id));
             }
 
+            async function fetchStoreIntoCache(storeName) {
+                const snap = await getDocs(collection(firestoreDb, 'users', uid, storeName));
+                const map = new Map();
+                snap.forEach(docSnap => {
+                    const data = docSnap.data();
+                    map.set(data.id, data);
+                });
+                cache[storeName] = map;
+            }
+
             async function loadAll() {
                 // v-redesign: busca todas as coleções em paralelo (antes era sequencial,
                 // uma de cada vez, o que deixava o F5 bem mais lento).
-                await Promise.all(STORE_NAMES.map(async (storeName) => {
-                    const snap = await getDocs(collection(firestoreDb, 'users', uid, storeName));
-                    const map = new Map();
-                    snap.forEach(docSnap => {
-                        const data = docSnap.data();
-                        map.set(data.id, data);
+                // Item 9: só as coleções essenciais (tudo exceto DEFERRED_STORE_NAMES) travam
+                // a liberação da tela; o restante (Simulado, Discursivas, Insights) carrega em
+                // segundo plano logo em seguida — window.__firestoreBackgroundLoadPromise resolve
+                // quando chegar, e as telas de Simulado/Discursivas aguardam essa promise antes
+                // de se inicializar (ver switchTab), pra nunca abrir com dado faltando.
+                const essentialStores = STORE_NAMES.filter(s => !DEFERRED_STORE_NAMES.includes(s));
+                await Promise.all(essentialStores.map(fetchStoreIntoCache));
+
+                window.__firestoreBackgroundLoadPromise = Promise.all(DEFERRED_STORE_NAMES.map(fetchStoreIntoCache))
+                    .catch(err => {
+                        console.error('[Firestore] Erro ao carregar coleções em segundo plano:', err);
                     });
-                    cache[storeName] = map;
-                }));
             }
 
             function scheduleWrite(storeName, id, data) {
@@ -586,7 +613,12 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             }
 
             function estaVazio() {
-                return STORE_NAMES.every(s => cache[s].size === 0);
+                // Item 9: usa só as coleções essenciais (carregadas antes deste ponto) — as
+                // coleções adiadas (DEFERRED_STORE_NAMES) ainda podem estar com o cache vazio
+                // por não terem chegado do Firestore ainda, o que não deve ser lido como "conta
+                // sem dados migrados".
+                const essentialStores = STORE_NAMES.filter(s => !DEFERRED_STORE_NAMES.includes(s));
+                return essentialStores.every(s => cache[s].size === 0);
             }
 
             const shimDb = {
@@ -763,32 +795,51 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
         window.__firebaseSignOut = () => signOut(auth);
 
-        // --- v-redesign: sincroniza as configurações que ficavam só no localStorage
-        // (banca prioritária, concursos foco, intervalos de revisão, etc.) com o
-        // Firestore, pra valerem em qualquer aparelho em que a usuária fizer login,
-        // não só no navegador onde foram ajustadas. Um único documento, um campo por chave. ---
-        function configLocalDocRef(uid) {
-            return doc(firestoreDb, 'users', uid, '_meta', 'config_local');
-        }
+        // Item 11: sincroniza as configurações que ficavam só no localStorage (banca
+        // prioritária, intervalos de revisão, etc.) com o Firestore, pra valerem em
+        // qualquer aparelho em que a usuária fizer login, não só no navegador onde foram
+        // ajustadas.
+        //
+        // Antes isso gravava direto num documento solto fora das coleções sincronizadas
+        // (users/{uid}/_meta/config_local via setDoc/getDoc), fora do alcance das regras
+        // de segurança que liberam leitura/escrita só para as coleções em STORE_NAMES —
+        // a gravação falhava silenciosamente (erro só no console, nunca visível pra
+        // usuária) e por isso as configurações nunca chegavam na nuvem de verdade.
+        // Agora usa a mesma coleção sincronizada (config_usuario) e o mesmo shim de
+        // get/put que já funciona para o resto do sistema (concursos, questões, etc.),
+        // um único registro (id fixo) com um campo por chave.
+        const CONFIG_USUARIO_ID = 1;
 
         window.__configLocalCarregar = async function () {
-            const uid = window.__firebaseUser && window.__firebaseUser.uid;
-            if (!uid) return {};
-            try {
-                const snap = await getDoc(configLocalDocRef(uid));
-                return snap.exists() ? (snap.data() || {}) : {};
-            } catch (err) {
-                console.error('[config_local] Erro ao carregar configurações da nuvem:', err);
-                return {};
-            }
+            const shimDb = window.__firestoreShimDb;
+            if (!shimDb || !shimDb.objectStoreNames.contains('config_usuario')) return {};
+            return new Promise((resolve) => {
+                try {
+                    const tx = shimDb.transaction(['config_usuario'], 'readonly');
+                    tx.objectStore('config_usuario').get(CONFIG_USUARIO_ID).onsuccess = (e) => {
+                        resolve(e.target.result || {});
+                    };
+                } catch (err) {
+                    console.error('[config_usuario] Erro ao carregar configurações da nuvem:', err);
+                    resolve({});
+                }
+            });
         };
 
         window.__configLocalSalvar = function (key, value) {
-            const uid = window.__firebaseUser && window.__firebaseUser.uid;
-            if (!uid) return;
-            setDoc(configLocalDocRef(uid), { [key]: value }, { merge: true }).catch(err => {
-                console.error('[config_local] Erro ao sincronizar configuração', key, err);
-            });
+            const shimDb = window.__firestoreShimDb;
+            if (!shimDb || !shimDb.objectStoreNames.contains('config_usuario')) return;
+            try {
+                const tx = shimDb.transaction(['config_usuario'], 'readwrite');
+                const store = tx.objectStore('config_usuario');
+                store.get(CONFIG_USUARIO_ID).onsuccess = (e) => {
+                    const rec = e.target.result || { id: CONFIG_USUARIO_ID };
+                    rec[key] = value;
+                    store.put(rec);
+                };
+            } catch (err) {
+                console.error('[config_usuario] Erro ao sincronizar configuração', key, err);
+            }
         };
 
         // Reparo manual: reenvia TODOS os dados locais (deste dispositivo) para a
@@ -867,9 +918,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 <i data-lucide="graduation-cap" class="w-6 h-6"></i>
             </div>
             <h1 class="text-xl font-black tracking-wider text-blue-400">GABARITEI</h1>
-            <span id="header-date" class="text-sm text-gray-400 font-mono border-l border-gray-700 pl-3 hidden sm:inline"></span>
-            <span id="header-focus-badge" class="text-xs bg-blue-950 text-blue-300 py-1 px-2.5 rounded font-mono font-semibold border border-blue-900 ml-2 hidden sm:inline-block"></span>
         </div>
+        <!-- Ajuste validado (item 10): badge de foco removido daqui (duplicava a linha
+             "Concursos em foco" do Painel Geral); Data Local movida para o lado direito. -->
+        <span id="header-date" class="text-sm text-gray-400 font-mono hidden sm:inline"></span>
     </header>
 
     <div class="flex flex-1 flex-col md:flex-row min-w-0 w-full max-w-full overflow-x-hidden">
@@ -888,28 +940,28 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <span>Ciclo de Estudos</span>
                 </button>
                 <button onclick="switchTab('tarefas')" id="btn-tarefas" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
-                    <i data-lucide="check-square" class="w-5 h-5"></i>
-                    <span>Lista de Tarefas</span>
-                    <span id="badge-tarefas" class="hidden absolute right-3 bg-blue-600 text-white text-xxs font-bold px-1.5 py-0.5 rounded-full">0</span>
+                    <i data-lucide="check-square" class="w-5 h-5 shrink-0"></i>
+                    <span class="truncate min-w-0 flex-1">Lista de Tarefas</span>
+                    <span id="badge-tarefas" class="hidden ml-auto shrink-0 bg-blue-600 text-white text-xxs font-bold px-1.5 py-0.5 rounded-full">0</span>
                 </button>
                 <button onclick="switchTab('revisao-dia')" id="btn-revisao-dia" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
-                    <i data-lucide="help-circle" class="w-5 h-5"></i>
-                    <span>Revisar Questões</span>
-                    <span id="badge-revisao" class="hidden absolute right-3 bg-red-600 text-white text-xxs font-bold px-1.5 py-0.5 rounded-full">0</span>
+                    <i data-lucide="help-circle" class="w-5 h-5 shrink-0"></i>
+                    <span class="truncate min-w-0 flex-1">Revisar Questões</span>
+                    <span id="badge-revisao" class="hidden ml-auto shrink-0 bg-red-600 text-white text-xxs font-bold px-1.5 py-0.5 rounded-full">0</span>
                 </button>
                 <button onclick="switchTab('questoes-aleatorias')" id="btn-questoes-aleatorias" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
                     <i data-lucide="dices" class="w-5 h-5"></i>
                     <span>Questões Aleatórias</span>
                 </button>
                 <button onclick="switchTab('caderno-erros')" id="btn-caderno-erros" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
-                    <i data-lucide="alert-octagon" class="w-5 h-5"></i>
-                    <span>Caderno de Erros</span>
-                    <span id="badge-erros" class="hidden absolute right-3 bg-yellow-600 text-white text-xxs font-bold px-1.5 py-0.5 rounded-full">0</span>
+                    <i data-lucide="alert-octagon" class="w-5 h-5 shrink-0"></i>
+                    <span class="truncate min-w-0 flex-1">Caderno de Erros</span>
+                    <span id="badge-erros" class="hidden ml-auto shrink-0 bg-yellow-600 text-white text-xxs font-bold px-1.5 py-0.5 rounded-full">0</span>
                 </button>
                 <button onclick="switchTab('revisar-teoria')" id="btn-revisar-teoria" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
-                    <i data-lucide="book-open" class="w-5 h-5"></i>
-                    <span>Revisar Teoria</span>
-                    <span id="badge-revisar-teoria" class="hidden absolute right-3 bg-green-600 text-white text-xxs font-bold px-1.5 py-0.5 rounded-full">0</span>
+                    <i data-lucide="book-open" class="w-5 h-5 shrink-0"></i>
+                    <span class="truncate min-w-0 flex-1">Revisar Teoria</span>
+                    <span id="badge-revisar-teoria" class="hidden ml-auto shrink-0 bg-green-600 text-white text-xxs font-bold px-1.5 py-0.5 rounded-full">0</span>
                 </button>
                 <button onclick="switchTab('discursivas')" id="btn-discursivas" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
                     <i data-lucide="pen-line" class="w-5 h-5"></i>
@@ -2071,43 +2123,49 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 </div>
 
                 <div id="revisao-assunto-conteudo" class="hidden space-y-6">
-                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-3">
+                        <!-- v-redesign Item 1: linha de contexto (sem botões) -->
                         <div>
-                            <span id="revisao-materia-badge" class="bg-blue-950 text-blue-300 border border-blue-800 text-xs font-bold px-2.5 py-1 rounded-full uppercase font-mono">MATÉRIA</span>
-                            <h3 id="revisao-assunto-titulo" class="text-xl font-bold text-white mt-1">Título do Assunto</h3>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span id="revisao-materia-badge" class="bg-blue-950 text-blue-300 border border-blue-800 text-xs font-bold px-2.5 py-1 rounded-full uppercase font-mono">MATÉRIA</span>
+                                <span id="revisao-assunto-nivel" class="text-xs bg-gray-750 border border-gray-600 text-gray-300 py-1 px-2.5 rounded font-mono font-bold">NÍVEL 1</span>
+                            </div>
+                            <h3 id="revisao-assunto-titulo" class="text-xl font-bold text-white mt-1.5">Título do Assunto</h3>
                             <p id="revisao-assunto-hierarquia" class="text-xs text-gray-400 mt-0.5">Hierarquia</p>
                             <p id="revisao-assunto-data-original" class="text-xs text-gray-400 mt-0.5 hidden"></p>
                         </div>
-                        <!-- v-redesign: ordem dos botões: Ler resumo → Véspera → Caderno NotebookLM → Adiar para amanhã -->
-                        <div class="flex items-center space-x-3 flex-wrap gap-2">
-                            <a id="btn-ler-resumo-revisao" href="#" onclick="event.preventDefault(); abrirResumoTelaCheiaRevisao();" class="flex items-center space-x-1.5 bg-blue-700 hover:bg-blue-600 text-white font-bold py-1.5 px-3 rounded-lg shadow-md transition text-xs">
-                                <i data-lucide="book-open" class="w-4 h-4"></i>
-                                <span>Ler Resumo do Assunto</span>
-                            </a>
-                            <button id="btn-revisao-dia-vespera" onclick="abrirResumoVesperaDoAssuntoAtual('revisao-dia')" class="flex items-center space-x-1.5 bg-amber-600 hover:bg-amber-500 text-white font-bold py-1.5 px-3 rounded-lg shadow-md transition text-xs">
-                                <i data-lucide="zap" class="w-4 h-4"></i>
-                                <span>⚡ Resumo de Véspera</span>
-                            </button>
-                            <a id="btn-notebooklm-revisao" href="#" target="_blank" rel="noopener noreferrer" class="hidden flex items-center space-x-1.5 bg-purple-700 hover:bg-purple-600 text-white font-bold py-1.5 px-3 rounded-lg shadow-md transition text-xs" title="Abrir Caderno NotebookLM desta Matéria em Nova Guia">
-                                <i data-lucide="book-marked" class="w-4 h-4"></i>
-                                <span>📓 Caderno NotebookLM 🔗</span>
-                            </a>
-                            <button onclick="adiarRevisaoAssuntoAmanha()" class="flex items-center space-x-1.5 bg-yellow-700 hover:bg-yellow-600 text-white font-bold py-1.5 px-3 rounded-lg shadow-md transition text-xs" title="Adiar a revisão deste assunto para amanhã">
+
+                        <!-- v-redesign Item 1: linha de ações: botões de referência (estilo leve) → Véspera (destaque dourado) ... Adiar (isolado à direita) -->
+                        <div class="flex items-center flex-wrap gap-2 pt-3 border-t border-gray-700/50">
+                            <div class="flex items-center flex-wrap gap-2 flex-1">
+                                <a id="btn-ler-resumo-revisao" href="#" onclick="event.preventDefault(); abrirResumoTelaCheiaRevisao();" class="flex items-center space-x-1.5 bg-gray-750 hover:bg-gray-700 border border-gray-600 text-gray-200 font-bold py-1.5 px-3 rounded-lg transition text-xs">
+                                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                                    <span>Ler Resumo do Assunto</span>
+                                </a>
+                                <button id="btn-revisao-dia-vespera" onclick="abrirResumoVesperaDoAssuntoAtual('revisao-dia')" class="flex items-center space-x-1.5 bg-amber-600 hover:bg-amber-500 text-white font-bold py-1.5 px-3 rounded-lg shadow-md transition text-xs">
+                                    <i data-lucide="zap" class="w-4 h-4"></i>
+                                    <span>⚡ Resumo de Véspera</span>
+                                </button>
+                                <a id="btn-notebooklm-revisao" href="#" target="_blank" rel="noopener noreferrer" class="hidden flex items-center space-x-1.5 bg-gray-750 hover:bg-gray-700 border border-gray-600 text-gray-200 font-bold py-1.5 px-3 rounded-lg transition text-xs" title="Abrir Caderno NotebookLM desta Matéria em Nova Guia">
+                                    <i data-lucide="book-marked" class="w-4 h-4"></i>
+                                    <span>📓 Caderno NotebookLM 🔗</span>
+                                </a>
+                            </div>
+                            <button onclick="adiarRevisaoAssuntoAmanha()" class="flex items-center space-x-1.5 bg-yellow-700 hover:bg-yellow-600 text-white font-bold py-1.5 px-3 rounded-lg shadow-md transition text-xs shrink-0" title="Adiar a revisão deste assunto para amanhã">
                                 <i data-lucide="calendar" class="w-4 h-4"></i>
                                 <span>Adiar para Amanhã</span>
                             </button>
-                            <span id="revisao-assunto-nivel" class="text-xs bg-gray-750 border border-gray-600 text-gray-300 py-1.5 px-3 rounded font-mono font-bold">NÍVEL 1</span>
                         </div>
-                    </div>
 
-                    <!-- QUICK CONSULT LINKS BAR (DEDICATED PANEL) -->
-                    <div id="revisao-quick-links-panel" class="bg-gray-800/80 border border-gray-750 rounded-xl p-4 shadow-lg flex flex-col sm:flex-row items-start sm:items-center gap-3 hidden">
-                        <span class="text-xs text-gray-400 font-bold font-mono uppercase tracking-wider flex items-center space-x-1.5 shrink-0">
-                            <i data-lucide="external-link" class="w-4 h-4 text-green-400"></i>
-                            <span>🔗 Links de Aula / Drive:</span>
-                        </span>
-                        <div id="revisao-quick-links-container" class="flex flex-wrap gap-2">
-                            <!-- Dynamic quick links buttons -->
+                        <!-- v-redesign Item 1: "Links de Aula/Drive" rebaixado para rodapé fino dentro do mesmo cabeçalho -->
+                        <div id="revisao-quick-links-panel" class="hidden flex flex-wrap items-center gap-2 pt-3 border-t border-gray-700/50">
+                            <span class="text-xxs text-gray-400 font-bold font-mono uppercase tracking-wider flex items-center space-x-1 shrink-0">
+                                <i data-lucide="external-link" class="w-3.5 h-3.5 text-green-400"></i>
+                                <span>🔗 Links de Aula / Drive:</span>
+                            </span>
+                            <div id="revisao-quick-links-container" class="flex flex-wrap gap-2">
+                                <!-- Dynamic quick links buttons -->
+                            </div>
                         </div>
                     </div>
 
@@ -3245,6 +3303,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                         <th class="p-2.5 w-[80px]">Status</th>
                                         <th class="p-2.5 w-[90px]">Próx. Rev.</th>
                                         <th class="p-2.5 w-[120px]">Observações</th>
+                                        <th class="p-2.5 w-[70px] text-center">Ações</th>
                                     </tr>
                                 </thead>
                                 <tbody id="table-todos-erros" class="divide-y divide-gray-750 font-mono">
@@ -6470,25 +6529,16 @@ const initDB = () => {
             });
 
             // Expand specificAssuntoIds for hierarchical subassuntos
+            // Ajuste validado (item 12): removido o laço que marcava um assunto como
+            // "especificamente vinculado" só por compartilhar matéria com outro assunto
+            // linkado (`materiaHasAssLinks.has(mVal)`) — isso vazava assuntos-irmão não
+            // linkados individualmente para o pool. Agora só conta o próprio assunto
+            // (linkedAIds) ou um filho hierárquico direto de um assunto linkado (parent_id),
+            // mesmo princípio já usado corretamente em isAssuntoInConcurso (Diagnóstico de Prova).
             (allAssuntos || []).forEach(a => {
                 const aId = Number(a.id);
                 if (linkedAIds.has(aId)) {
                     specificAssuntoIds.add(aId);
-                }
-
-                const aMatIds = [a.materia_id, a.materia_l1_id, a.materia_l2_id, a.materia_l3_id, a.materia_l4_id]
-                    .filter(id => id !== null && id !== undefined && id !== "")
-                    .map(id => Number(id));
-
-                for (let mVal of aMatIds) {
-                    if (linkedAIds.has(mVal)) {
-                        specificAssuntoIds.add(aId);
-                        break;
-                    }
-                    if (materiaHasAssLinks.has(mVal)) {
-                        specificAssuntoIds.add(aId);
-                        break;
-                    }
                 }
 
                 if (a.parent_id && linkedAIds.has(Number(a.parent_id))) {
@@ -9671,7 +9721,7 @@ const reabrirResultadoSimulado = (simId) => {
         };
         window.toggleSidebarMobile = toggleSidebarMobile;
 
-        const switchTab = (tabName) => {
+        const switchTab = async (tabName) => {
             window.switchTab = switchTab;
             // No celular, o menu lateral abre por cima do conteúdo (ver toggleSidebarMobile).
             // Ao escolher uma aba, fecha o menu automaticamente para já mostrar o conteúdo.
@@ -9698,6 +9748,12 @@ const reabrirResultadoSimulado = (simId) => {
             if (tabName === 'revisao-vespera') { if (typeof renderRevisaoVesperaTab === 'function') renderRevisaoVesperaTab(); }
             if (tabName === 'questoes-aleatorias') { if (typeof iniciarTelaQuestoesAleatorias === 'function') iniciarTelaQuestoesAleatorias(); }
             if (tabName === 'diagnostico-prova') { renderDiagnosticoProva(); }
+            // Item 9: Simulado e Discursivas dependem de coleções que agora carregam em segundo
+            // plano (ver DEFERRED_STORE_NAMES/loadAll); espera terminar antes de inicializar a
+            // tela, pra nunca abrir incompleta logo após o login.
+            if ((tabName === 'simulado' || tabName === 'discursivas') && window.__firestoreBackgroundLoadPromise) {
+                try { await window.__firestoreBackgroundLoadPromise; } catch (errBg) { /* já logado em loadAll */ }
+            }
             if (tabName === 'simulado') { carregarTelaSimulado(); }
             if (tabName === 'ciclo-estudos') { renderCicloEstudos(); }
             if (tabName === 'configuracoes') {
@@ -10711,18 +10767,34 @@ tbodyHtml += `
         // antigo tema.concurso_id (que deixou de existir).
         function temaDiscursivaEstaEmFoco(tema, focoIds) {
             if (!focoIds || focoIds.length === 0) return false;
-            const materiaIds = new Set();
-            (tema.assunto_ids || []).forEach(aid => {
-                const assunto = discursivasCache.assuntos.find(a => Number(a.id) === Number(aid));
-                if (!assunto) return;
+            const assuntoIds = (tema.assunto_ids || []).map(aid => Number(aid)).filter(id => !isNaN(id));
+            if (assuntoIds.length === 0) return false;
+
+            // Ajuste validado (item 13): antes só checava se a MATÉRIA do assunto tinha
+            // qualquer vínculo com o concurso — agora exige que o assunto específico do
+            // tema esteja vinculado, quando a matéria tiver vínculos específicos de
+            // assunto para aquele concurso (mesma prioridade de isAssuntoInConcurso, usada
+            // em Diagnóstico de Prova). Só cai para "matéria inteira" quando não há
+            // nenhum vínculo específico de assunto cadastrado para aquele par matéria/concurso.
+            return assuntoIds.some(aId => {
+                const assunto = discursivasCache.assuntos.find(a => Number(a.id) === aId);
+                if (!assunto) return false;
                 const mId = assunto.materia_id || assunto.materia_l1_id;
-                if (mId !== null && mId !== undefined && mId !== '') materiaIds.add(Number(mId));
-            });
-            if (materiaIds.size === 0) return false;
-            return (globalConcursoMateriaCache || []).some(link => {
-                const linkMatId = parseInt(link.materia_id);
-                const linkConcId = parseInt(link.concurso_id);
-                return materiaIds.has(linkMatId) && focoIds.includes(linkConcId);
+                if (mId === null || mId === undefined || mId === '') return false;
+                const mIdNum = Number(mId);
+
+                return focoIds.some(concId => {
+                    const concIdNum = Number(concId);
+                    const linksForPair = (globalConcursoMateriaCache || []).filter(link =>
+                        Number(link.concurso_id) === concIdNum && Number(link.materia_id) === mIdNum
+                    );
+                    if (linksForPair.length === 0) return false;
+                    const specificLinks = linksForPair.filter(link => link.assunto_id !== undefined && link.assunto_id !== null && link.assunto_id !== '');
+                    if (specificLinks.length > 0) {
+                        return specificLinks.some(link => Number(link.assunto_id) === aId);
+                    }
+                    return true; // vínculo de matéria inteira (sem assuntos específicos cadastrados)
+                });
             });
         }
 
@@ -14394,6 +14466,24 @@ const loadAllData = () => {
             julgarCardSessao(erroId, 'adiado');
         };
 
+        // Ajuste validado (item 6): remove só o registro do caderno de erros (object
+        // store caderno_erros), sem apagar a questão do banco de questões.
+        const excluirRegistroCadernoErros = (erroId) => {
+            if (!db) return;
+            if (!confirm("Excluir este registro do Caderno de Erros? A questão em si NÃO será apagada do banco de questões — só sai da lista de erros.")) return;
+            const tx = db.transaction(['caderno_erros'], 'readwrite');
+            tx.objectStore('caderno_erros').delete(erroId);
+            tx.oncomplete = () => {
+                if (typeof showToast === 'function') showToast("Registro removido do Caderno de Erros.", "success");
+                if (typeof renderTodosErros === 'function') renderTodosErros();
+                if (typeof renderErrosHoje === 'function') renderErrosHoje();
+            };
+            tx.onerror = () => {
+                if (typeof showToast === 'function') showToast("Erro ao excluir o registro. Tente novamente.", "error");
+            };
+        };
+        window.excluirRegistroCadernoErros = excluirRegistroCadernoErros;
+
         const julgarErroSessaoComObs = (erroId) => {
             const input = document.getElementById(`obs-erro-revisar-${erroId}`);
             let addedObs = "";
@@ -14744,13 +14834,13 @@ const loadAllData = () => {
                                 </div>
                             </div>
                             
-                            <!-- Active Recall Hide-and-Reveal Panel -->
-                            <div id="feedback-oculto-err-${err.id}" class="bg-gray-900 border border-gray-750 rounded-lg p-5 flex flex-col justify-center items-center text-center space-y-2.5 min-h-[180px] w-full">
-                                <i data-lucide="eye-off" class="w-7 h-7 text-yellow-500 animate-pulse"></i>
-                                <p class="font-bold text-yellow-500 text-xxs uppercase tracking-widest font-mono">Autoexplicação Ativa (Active Recall)</p>
-                                <p class="text-xxs text-gray-450 max-w-[260px] leading-relaxed">Force sua mente a rascunhar os motivos do erro e a regra correta no rascunho acima antes de revelar!</p>
-                                <button onclick="document.getElementById('feedback-oculto-err-${err.id}').classList.add('hidden'); document.getElementById('feedback-revelado-err-${err.id}').classList.remove('hidden'); document.getElementById('gabarito-revelar-err-${err.id}').classList.remove('hidden'); if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();" class="bg-yellow-600/90 hover:bg-yellow-600 text-yellow-100 hover:text-white font-bold py-1.5 px-4 rounded text-xxs transition flex items-center space-x-1.5 shadow-md mt-1">
-                                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                            <!-- Active Recall Hide-and-Reveal Panel (Ajuste validado - item 3: caixa mais
+                                 discreta/compacta, para não competir visualmente com a questão) -->
+                            <div id="feedback-oculto-err-${err.id}" class="bg-gray-900 border border-gray-750 rounded-lg p-3 flex flex-col justify-center items-center text-center space-y-1.5 min-h-[100px] w-full">
+                                <i data-lucide="eye-off" class="w-5 h-5 text-yellow-500/80"></i>
+                                <p class="font-bold text-yellow-500/90 text-xxs uppercase tracking-wide font-mono">Autoexplicação Ativa</p>
+                                <button onclick="document.getElementById('feedback-oculto-err-${err.id}').classList.add('hidden'); document.getElementById('feedback-revelado-err-${err.id}').classList.remove('hidden'); document.getElementById('gabarito-revelar-err-${err.id}').classList.remove('hidden'); if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();" class="bg-yellow-600/90 hover:bg-yellow-600 text-yellow-100 hover:text-white font-bold py-1 px-3 rounded text-xxs transition flex items-center space-x-1.5 shadow-md">
+                                    <i data-lucide="eye" class="w-3 h-3"></i>
                                     <span>Revelar Gabarito & Comentários</span>
                                 </button>
                             </div>
@@ -14820,31 +14910,37 @@ const loadAllData = () => {
                             </div>
                         </div>
 
-                        <!-- Interactive Action Bar (Cleaned, without duplicate Edit Question) -->
-                        <div class="bg-gray-900 border border-gray-750 p-3 rounded-lg flex flex-col sm:flex-row justify-between items-center gap-3">
-                            <span class="text-xs text-gray-300 font-semibold">Como foi o seu desempenho nesta revisão?</span>
-                            <div id="julgamento-btn-box-${err.id}" class="flex flex-wrap gap-2 justify-end items-center">
+                        <!-- Interactive Action Bar (Ajuste validado - item 3: ação principal (Acertei/Errei) em
+                             destaque, lado a lado; ações secundárias (Estudar Assunto/Anotar Insight/Adiar)
+                             menores, abaixo — corrige também a quebra feia em zoom alto. -->
+                        <div class="bg-gray-900 border border-gray-750 p-3 rounded-lg space-y-2.5">
+                            <div class="flex flex-col sm:flex-row items-center gap-2.5">
+                                <span class="text-xs text-gray-300 font-semibold shrink-0">Como foi o seu desempenho nesta revisão?</span>
+                                <div id="julgamento-btn-box-${err.id}" class="flex gap-2.5 w-full sm:w-auto sm:ml-auto">
+                                    <button onclick="julgarErroSessao(${err.id}, true)" class="flex-1 sm:flex-none bg-green-700 hover:bg-green-600 text-white text-sm font-bold py-2.5 px-5 rounded-lg shadow transition flex items-center justify-center space-x-1.5">
+                                        <i data-lucide="check" class="w-4 h-4"></i>
+                                        <span>Acertei Desta Vez</span>
+                                    </button>
+                                    <button onclick="document.getElementById('form-reincidencia-${err.id}').classList.toggle('hidden'); if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();" class="flex-1 sm:flex-none bg-red-700 hover:bg-red-600 text-white text-sm font-bold py-2.5 px-5 rounded-lg shadow transition flex items-center justify-center space-x-1.5">
+                                        <i data-lucide="x" class="w-4 h-4"></i>
+                                        <span>Errei Novamente</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-2 justify-center sm:justify-end items-center border-t border-gray-800 pt-2.5">
                                 ${ass.id ? `
-                                    <a href="#resumo-${ass.id}" target="_blank" onclick="if(!event.ctrlKey && !event.metaKey && event.button === 0){ event.preventDefault(); carregarSessaoTeoria(${ass.id}); switchTab('revisar-teoria'); }" class="bg-purple-900/40 hover:bg-purple-800/60 border border-purple-700/60 text-purple-300 text-xs font-bold py-2 px-3 rounded shadow transition flex items-center space-x-1" title="Estudar Teoria deste assunto (Clique com botão direito para abrir resumo em nova aba)">
-                                        <i data-lucide="book-open" class="w-4 h-4 text-purple-400"></i>
+                                    <a href="#resumo-${ass.id}" target="_blank" onclick="if(!event.ctrlKey && !event.metaKey && event.button === 0){ event.preventDefault(); carregarSessaoTeoria(${ass.id}); switchTab('revisar-teoria'); }" class="bg-purple-900/40 hover:bg-purple-800/60 border border-purple-700/60 text-purple-300 text-xxs font-bold py-1 px-2.5 rounded shadow transition flex items-center space-x-1" title="Estudar Teoria deste assunto (Clique com botão direito para abrir resumo em nova aba)">
+                                        <i data-lucide="book-open" class="w-3.5 h-3.5 text-purple-400"></i>
                                         <span>📖 Estudar Assunto</span>
                                     </a>
                                 ` : ''}
-                                <button onclick="abrirModalAnotarInsight(${q.id}, 'erros', ${ass.id || 'null'})" class="bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 text-xs font-bold py-2 px-3 rounded shadow transition flex items-center space-x-1">
-                                    <i data-lucide="lightbulb" class="w-4 h-4 text-yellow-400"></i>
+                                <button onclick="abrirModalAnotarInsight(${q.id}, 'erros', ${ass.id || 'null'})" class="bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 text-xxs font-bold py-1 px-2.5 rounded shadow transition flex items-center space-x-1">
+                                    <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-yellow-400"></i>
                                     <span>💡 Anotar Insight</span>
                                 </button>
-                                <button onclick="adiarErroParaAmanha(${err.id})" class="bg-blue-900/40 hover:bg-blue-800/60 border border-blue-700/60 text-blue-300 text-xs font-bold py-2 px-3 rounded shadow transition flex items-center space-x-1">
-                                    <i data-lucide="calendar" class="w-4 h-4 text-blue-400"></i>
+                                <button onclick="adiarErroParaAmanha(${err.id})" class="bg-blue-900/40 hover:bg-blue-800/60 border border-blue-700/60 text-blue-300 text-xxs font-bold py-1 px-2.5 rounded shadow transition flex items-center space-x-1">
+                                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-400"></i>
                                     <span>📅 Adiar p/ Amanhã</span>
-                                </button>
-                                <button onclick="julgarErroSessao(${err.id}, true)" class="bg-green-700 hover:bg-green-600 text-white text-xs font-bold py-2 px-4 rounded shadow transition flex items-center space-x-1">
-                                    <i data-lucide="check" class="w-4 h-4"></i>
-                                    <span>Acertei Desta Vez</span>
-                                </button>
-                                <button onclick="document.getElementById('form-reincidencia-${err.id}').classList.toggle('hidden'); if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();" class="bg-red-900 hover:bg-red-800 text-white text-xs font-bold py-2 px-4 rounded shadow transition flex items-center space-x-1">
-                                    <i data-lucide="x" class="w-4 h-4"></i>
-                                    <span>Errei Novamente</span>
                                 </button>
                             </div>
                         </div>
@@ -14864,39 +14960,25 @@ const loadAllData = () => {
                 </div>
 
                 <!-- ⏱️ Bloco de Registro de Tempo de Estudo da Sessão (Final da Página) -->
-                <div class="bg-gray-800 border border-gray-700 p-5 rounded-xl space-y-4 shadow-xl mt-6 text-left">
-                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-gray-700 pb-3 gap-2">
-                        <div class="flex items-center space-x-2">
-                            <i data-lucide="clock" class="w-5 h-5 text-blue-400"></i>
-                            <h4 class="text-sm font-bold text-white uppercase tracking-wider font-mono">⏱️ Encerrar Sessão & Registrar Tempo de Estudo</h4>
-                        </div>
-                        <span class="text-xxs bg-blue-950 text-blue-300 px-2.5 py-0.5 rounded-full font-mono border border-blue-800 font-bold">Lote Fechado</span>
+                <!-- Ajuste validado (item 4): linha compacta única, igual ao padrão já usado em
+                     Revisar Questões, em vez de 3 campos grandes empilhados. -->
+                <div class="bg-gray-800 border border-gray-700 rounded-xl p-3 shadow-lg mt-6 text-left">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="text-xxs font-bold uppercase tracking-wider text-indigo-400 flex items-center space-x-1.5 shrink-0">
+                            <i data-lucide="clock" class="w-4 h-4 text-gray-400"></i>
+                            <span>⏱️ Tempo de Estudo desta Sessão (opcional):</span>
+                        </span>
+                        <input type="date" id="caderno-estudo-data-input" class="w-36 bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-2.5 text-xs text-white focus:outline-none focus:border-indigo-500" title="Data do Estudo (já vem preenchida com hoje, editável)">
+                        <select id="caderno-estudo-categoria-select" class="w-40 bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-2.5 text-xs text-white font-semibold focus:outline-none focus:border-indigo-500" title="Categoria / Matéria de Estudo">
+                            <!-- Populated by populateCadernoEstudoCategoriaSelect -->
+                        </select>
+                        <input type="number" id="caderno-estudo-minutos-input" min="1" placeholder="Minutos" class="w-28 bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-2.5 text-xs text-white font-bold text-indigo-400 focus:outline-none focus:border-indigo-500" title="Duração em minutos">
+                        <button onclick="salvarTempoEConcluirSessaoCadernoErros()" class="ml-auto bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-1.5 px-4 rounded-lg shadow transition flex items-center justify-center space-x-1.5 text-xs shrink-0">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                            <span>Salvar Tempo & Concluir Sessão</span>
+                        </button>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                        <div>
-                            <label class="block text-xxs text-gray-400 font-bold uppercase mb-1">📅 Data do Estudo</label>
-                            <input type="date" id="caderno-estudo-data-input" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-white font-mono text-xs focus:outline-none focus:border-indigo-500">
-                        </div>
-                        <div>
-                            <label class="block text-xxs text-gray-400 font-bold uppercase mb-1">Categoria / Matéria de Estudo</label>
-                            <select id="caderno-estudo-categoria-select" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-white font-semibold text-xs focus:outline-none focus:border-indigo-500">
-                                <!-- Populated by populateCadernoEstudoCategoriaSelect -->
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xxs text-gray-400 font-bold uppercase mb-1">Minutos Estudados nesta Sessão</label>
-                            <input type="number" id="caderno-estudo-minutos-input" min="1" placeholder="Ex: 25" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-white font-mono text-xs focus:outline-none focus:border-indigo-500">
-                        </div>
-                    </div>
-                    <div class="flex flex-col sm:flex-row justify-between items-center gap-3 pt-2">
-                        <span class="text-xxs text-gray-400 italic">Ao finalizar, os julgamentos de todas as questões são salvos e o tempo é contabilizado no Dashboard.</span>
-                        <div class="flex items-center space-x-2 w-full sm:w-auto">
-                            <button onclick="salvarTempoEConcluirSessaoCadernoErros()" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 px-6 rounded-lg shadow-lg transition flex items-center justify-center space-x-2 text-xs">
-                                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                                <span>Salvar Tempo & Concluir Sessão</span>
-                            </button>
-                        </div>
-                    </div>
+                    <span class="text-xxs text-gray-500 italic block mt-1.5">Ao finalizar, os julgamentos de todas as questões são salvos e o tempo é contabilizado no Dashboard.</span>
                 </div>
             `;
 
@@ -14918,32 +15000,66 @@ const loadAllData = () => {
             let indexAssunto = {};
             let indexQuestao = {};
 
-            const transaction = db.transaction(['materias', 'assuntos', 'questoes', 'caderno_erros'], 'readonly');
+            // Ajuste validado (item 14): adicionadas concursos/concurso_materia/concurso_pesos
+            // para filtrar a fila por concurso(s) em foco, do mesmo jeito que as outras telas.
+            const transaction = db.transaction(['materias', 'assuntos', 'questoes', 'caderno_erros', 'concursos', 'concurso_materia', 'concurso_pesos'], 'readonly');
             const matStore = transaction.objectStore('materias');
             const assStore = transaction.objectStore('assuntos');
             const questStore = transaction.objectStore('questoes');
             const errStore = transaction.objectStore('caderno_erros');
+            const concStore = transaction.objectStore('concursos');
+            const cmStore = transaction.objectStore('concurso_materia');
+            const cpStore = transaction.objectStore('concurso_pesos');
 
             let materiasData = [];
             let assuntosData = [];
             let questoesData = [];
             let errosData = [];
+            let concursosData = [];
+            let concursoMateriaData = [];
+            let concursoPesosData = [];
 
             let requestsCompleted = 0;
             const checkAndRender = () => {
                 requestsCompleted++;
-                if (requestsCompleted === 4) {
+                if (requestsCompleted === 7) {
                     materiasData.forEach(m => { indexMateria[m.id] = m.nome; });
                     assuntosData.forEach(a => { indexAssunto[a.id] = a; });
                     questoesData.forEach(q => { indexQuestao[q.id] = q; });
+
+                    // Monta o conjunto de assuntos permitidos pelo(s) concurso(s) em foco (mesma
+                    // lógica já usada em Simulado/Discursivas/Questões Aleatórias). Se não houver
+                    // concurso em foco selecionado, não filtra (mantém comportamento anterior).
+                    const focoIds = (typeof getConcursosFocoIdsAtivos === 'function') ? getConcursosFocoIdsAtivos(concursosData) : [];
+                    let assuntoIdsFocoPermitidos = null;
+                    if (focoIds.length > 0 && typeof getConcursoLinkedSubjects === 'function') {
+                        assuntoIdsFocoPermitidos = new Set();
+                        const materiaIdsFocoFull = new Set();
+                        focoIds.forEach(concId => {
+                            const filtro = getConcursoLinkedSubjects(concId, concursoPesosData, concursoMateriaData, assuntosData, materiasData);
+                            if (!filtro || filtro.isEmpty) return;
+                            filtro.fullMateriaIds.forEach(id => materiaIdsFocoFull.add(id));
+                            filtro.specificAssuntoIds.forEach(id => assuntoIdsFocoPermitidos.add(id));
+                        });
+                        assuntosData.forEach(a => {
+                            if (assuntoIdsFocoPermitidos.has(Number(a.id))) return;
+                            const aMatIds = [a.materia_id, a.materia_l1_id, a.materia_l2_id, a.materia_l3_id, a.materia_l4_id]
+                                .filter(id => id !== null && id !== undefined && id !== "")
+                                .map(id => Number(id));
+                            if (aMatIds.some(mId => materiaIdsFocoFull.has(mId))) assuntoIdsFocoPermitidos.add(Number(a.id));
+                        });
+                    }
 
                     let errosPendentes = [];
                     errosData.forEach(err => {
                         if (err.status === 'Ativo' && err.proxima_revisao && typeof err.proxima_revisao === 'string' && err.proxima_revisao <= todayStr) {
                             const q = indexQuestao[err.questao_id] || {};
                             const ass = indexAssunto[q.assunto_id] || {};
+
+                            if (assuntoIdsFocoPermitidos && !assuntoIdsFocoPermitidos.has(Number(ass.id))) return;
+
                             const mNome = indexMateria[ass.materia_id] || "Desconhecida";
-                            
+
                             const rootMatId = typeof getRootMateriaGeralId === 'function' ? getRootMateriaGeralId(ass.materia_id, materiasData) : ass.materia_id;
                             const rootMat = materiasData.find(m => Number(m.id) === Number(rootMatId));
                             const nbLink = rootMat ? (rootMat.notebook_link || rootMat.caderno_link || '') : '';
@@ -15001,6 +15117,9 @@ const loadAllData = () => {
             assStore.getAll().onsuccess = (e) => { assuntosData = e.target.result || []; checkAndRender(); };
             questStore.getAll().onsuccess = (e) => { questoesData = e.target.result || []; checkAndRender(); };
             errStore.getAll().onsuccess = (e) => { errosData = e.target.result || []; checkAndRender(); };
+            concStore.getAll().onsuccess = (e) => { concursosData = e.target.result || []; checkAndRender(); };
+            cmStore.getAll().onsuccess = (e) => { concursoMateriaData = e.target.result || []; checkAndRender(); };
+            cpStore.getAll().onsuccess = (e) => { concursoPesosData = e.target.result || []; checkAndRender(); };
         };
 // RENDER COMPLETELY DETAILED ERRORS LIST (TABLE)
         const renderTodosErros = () => {
@@ -15084,7 +15203,7 @@ const loadAllData = () => {
                     });
 
                     if (errosFiltrados.length === 0) {
-                        tbody.innerHTML = `<tr><td colspan="12" class="p-4 text-center text-gray-500 italic">${errosData.length === 0 ? 'Nenhum registro cadastrado no seu caderno de erros ainda.' : 'Nenhum registro atende aos filtros selecionados.'}</td></tr>`;
+                        tbody.innerHTML = `<tr><td colspan="13" class="p-4 text-center text-gray-500 italic">${errosData.length === 0 ? 'Nenhum registro cadastrado no seu caderno de erros ainda.' : 'Nenhum registro atende aos filtros selecionados.'}</td></tr>`;
                     } else {
                         // Monta todas as linhas num array e insere tudo de uma vez só (muito mais leve
                         // no celular do que ir fazendo tbody.innerHTML += ... a cada item do laço).
@@ -15119,11 +15238,17 @@ const loadAllData = () => {
                                     </td>
                                     <td class="p-2 font-mono whitespace-nowrap text-gray-300">${safeFormatDate(err.proxima_revisao)}</td>
                                     <td class="p-2 truncate max-w-[100px]" title="${err.observacoes || ''}">${err.observacoes || ""}</td>
+                                    <td class="p-2 text-center">
+                                        <button onclick="excluirRegistroCadernoErros(${err.id})" class="text-gray-500 hover:text-red-400 transition p-1 rounded hover:bg-red-950/40" title="Excluir do Caderno de Erros (não apaga a questão)">
+                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                        </button>
+                                    </td>
                                 </tr>
                             `;
                         });
                         tbody.innerHTML = linhasHtml.join('');
                     }
+                    if (typeof lucide !== "undefined" && lucide.createIcons) lucide.createIcons();
                 }
             };
 
@@ -15311,10 +15436,11 @@ const loadAllData = () => {
                         htmlContainer.innerHTML = `<div class="text-gray-500 italic p-6 text-center">Nenhum resumo em HTML cadastrado para este assunto.</div>`;
                     }
 
-                    // Download PDF or Open Link button (Unified support for multiple URLs)
+                    // Ajuste validado (item 5): botão verde grande de aula removido daqui (duplicava
+                    // a linha discreta "bib-links-aula-botoes-row" logo abaixo, junto do resumo).
                     const pdfContainer = document.getElementById('btn-container-biblioteca-pdf');
                     if (pdfContainer) {
-                        pdfContainer.innerHTML = renderPDFLinks(ass.pdf_data, ass.pdf_name);
+                        pdfContainer.innerHTML = "";
                     }
 
                     // Populate links list in the right-hand panel vertically as clickable rows
@@ -15848,11 +15974,15 @@ const loadAllData = () => {
                 <html>
                     <head>
                         <title>${document.getElementById('modal-assunto-titulo').innerText}</title>
+                        <link rel="preconnect" href="https://fonts.googleapis.com">
+                        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+                        <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
                         <style>
         .katex-mathml {
             display: none !important;
         }
-                            body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 40px; color: #333; line-height: 1.6; height: auto !important; min-height: 0 !important; }
+                            /* Ajuste validado (item 8): mesma pilha de fonte (Open Sans) usada no resto do sistema. */
+                            body { font-family: 'Open Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; padding: 40px; color: #333; line-height: 1.6; height: auto !important; min-height: 0 !important; }
                             h1, h2, h3 { color: #1e3a8a; }
                             table { width: 100%; border-collapse: collapse; margin: 20px 0; }
                             th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
@@ -17352,7 +17482,7 @@ const loadAllData = () => {
 
         const exportBackup = () => {
             const backupData = {};
-            const fullStoresList = ['concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes', 'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config'];
+            const fullStoresList = ['concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes', 'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config', 'config_usuario'];
             const storesList = fullStoresList.filter(s => db.objectStoreNames.contains(s));
             let completed = 0;
 
@@ -17391,7 +17521,7 @@ const loadAllData = () => {
             reader.onload = (e) => {
                 try {
                     const backupData = JSON.parse(e.target.result);
-                    const fullStoresList = ['concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes', 'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config'];
+                    const fullStoresList = ['concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes', 'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config', 'config_usuario'];
                     const storesList = fullStoresList.filter(s => db.objectStoreNames.contains(s));
                     
                     // Clear and rewrite everything
@@ -17463,7 +17593,7 @@ const loadAllData = () => {
         const _coletarDadosParaBackup = () => {
             return new Promise((resolve, reject) => {
                 const backupData = {};
-                const fullStoresList = ['concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes', 'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config'];
+                const fullStoresList = ['concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes', 'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config', 'config_usuario'];
                 const storesList = fullStoresList.filter(s => db.objectStoreNames.contains(s));
                 if (storesList.length === 0) { reject(new Error("Nenhuma tabela encontrada para exportar.")); return; }
                 let completed = 0;
@@ -17485,7 +17615,7 @@ const loadAllData = () => {
 
         const _restaurarDadosDoBackup = (backupData) => {
             return new Promise((resolve, reject) => {
-                const fullStoresList = ['concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes', 'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config'];
+                const fullStoresList = ['concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes', 'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config', 'config_usuario'];
                 const storesList = fullStoresList.filter(s => db.objectStoreNames.contains(s));
                 const transaction = db.transaction(storesList, 'readwrite');
                 storesList.forEach(storeName => {
@@ -19718,7 +19848,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                                                         subRowsHtml += `
                                                             <div class="flex items-center justify-between text-xs py-1.5 px-2.5 hover:bg-gray-800/80 rounded-lg transition border border-transparent hover:border-gray-750">
-                                                                <span class="text-gray-300 font-medium truncate max-w-[420px]">↳ ${subName}</span>
+                                                                <span class="text-gray-300 font-medium truncate max-w-[420px]" title="${subName}">↳ ${subName}</span>
                                                                 <div class="flex items-center space-x-2 shrink-0 ml-2">
                                                                     <span class="font-mono text-xs">Desempenho: ${subTag}</span>
                                                                     ${actionsToolbar}
@@ -19765,13 +19895,19 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                 });
                                                 const champ = impactCandidatesSel[0];
                                                 impactBoxSel.innerHTML = `
-                                                    <p class="text-xs font-bold text-amber-300 truncate font-mono" title="${champ.mName} ➔ ${champ.subName}">${champ.mName} ➔ ${champ.subName}</p>
+                                                    <p class="text-xs font-bold text-amber-300 line-clamp-2 font-mono" title="${champ.mName} ➔ ${champ.subName}">${champ.mName} ➔ ${champ.subName}</p>
                                                     <div class="flex items-center justify-between mt-1">
                                                         <p class="text-xxs text-gray-400">🚀 Potencial: <span class="font-mono font-bold text-green-400">+${champ.potentialGain.toFixed(1)} pts na Nota Final (${champ.errPct}% de erros)</span></p>
-                                                        <button onclick="carregarSessaoTeoria(${champ.assId})" class="bg-amber-600 hover:bg-amber-500 text-white py-1 px-2.5 rounded transition flex items-center space-x-1 text-xxs font-bold shadow shrink-0 ml-1" title="Revisar Teoria de ${champ.subName}">
-                                                            <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
-                                                            <span>📖 Revisar Teoria</span>
-                                                        </button>
+                                                        <div class="flex items-center space-x-1.5 shrink-0 ml-1">
+                                                            <button onclick="gerarRevisaoDiretaGrade(${champ.assId})" class="bg-purple-600 hover:bg-purple-500 text-white py-1 px-2.5 rounded transition flex items-center space-x-1 text-xxs font-bold shadow" title="Fazer Questões deste assunto">
+                                                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                                                <span>✏️ Fazer Questões</span>
+                                                            </button>
+                                                            <button onclick="carregarSessaoTeoria(${champ.assId})" class="bg-amber-600 hover:bg-amber-500 text-white py-1 px-2.5 rounded transition flex items-center space-x-1 text-xxs font-bold shadow" title="Revisar Teoria de ${champ.subName}">
+                                                                <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                                                                <span>📖 Revisar Teoria</span>
+                                                            </button>
+                                                        </div>
                                                     </div>
                                                 `;
                                             }
@@ -20006,7 +20142,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                                                             subRowsConsHtml += `
                                                                 <div class="flex items-center justify-between text-xs py-1.5 px-2.5 hover:bg-gray-800/80 rounded-lg transition border border-transparent hover:border-gray-750">
-                                                                    <span class="text-gray-300 font-medium truncate max-w-[450px]">↳ ${subName}</span>
+                                                                    <span class="text-gray-300 font-medium truncate max-w-[450px]" title="${subName}">↳ ${subName}</span>
                                                                     <div class="flex items-center space-x-3 shrink-0 ml-2">
                                                                         <span class="font-mono text-xs">Desempenho: ${subTag}</span>
                                                                         ${actionsToolbarCons}
@@ -20080,13 +20216,19 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                     });
                                                     const champC = impactCandidatesCons[0];
                                                     consImpactBoxEl.innerHTML = `
-                                                        <p class="text-xs font-bold text-amber-300 truncate font-mono" title="${champC.mName} ➔ ${champC.subName}">${champC.mName} ➔ ${champC.subName}</p>
+                                                        <p class="text-xs font-bold text-amber-300 line-clamp-2 font-mono" title="${champC.mName} ➔ ${champC.subName}">${champC.mName} ➔ ${champC.subName}</p>
                                                         <div class="flex items-center justify-between mt-1">
                                                             <p class="text-xxs text-gray-400">🚀 Potencial: <span class="font-mono font-bold text-green-400">+${champC.potentialGain.toFixed(1)}% no Aproveitamento Consolidado (${champC.errPct}% de erros)</span></p>
-                                                            <button onclick="carregarSessaoTeoria(${champC.assId})" class="bg-amber-600 hover:bg-amber-500 text-white py-1 px-2.5 rounded transition flex items-center space-x-1 text-xxs font-bold shadow shrink-0 ml-1" title="Revisar Teoria de ${champC.subName}">
+                                                            <div class="flex items-center space-x-1.5 shrink-0 ml-1">
+                                                            <button onclick="gerarRevisaoDiretaGrade(${champC.assId})" class="bg-purple-600 hover:bg-purple-500 text-white py-1 px-2.5 rounded transition flex items-center space-x-1 text-xxs font-bold shadow" title="Fazer Questões deste assunto">
+                                                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                                                <span>✏️ Fazer Questões</span>
+                                                            </button>
+                                                            <button onclick="carregarSessaoTeoria(${champC.assId})" class="bg-amber-600 hover:bg-amber-500 text-white py-1 px-2.5 rounded transition flex items-center space-x-1 text-xxs font-bold shadow" title="Revisar Teoria de ${champC.subName}">
                                                                 <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
                                                                 <span>📖 Revisar Teoria</span>
                                                             </button>
+                                                            </div>
                                                         </div>
                                                     `;
                                                 }
@@ -20101,13 +20243,16 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                             if (concursos.length === 0) {
                                                 tbodyComparativa.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-500 italic">Nenhum concurso cadastrado.</td></tr>`;
                                             } else {
-                                                concursos.forEach(c => {
+                                                // Ajuste validado (item 17): ordenar pela coluna "% de Prontidão", da maior pra menor.
+                                                const comparativaRows = concursos.map(c => {
                                                     const cId = Number(c.id);
                                                     const diagComp = getConcursoDiagnostics(cId, concursoMateriasMap, pesosMap, matMap, allAssuntos, questByAssunto, latestAttemptByQuestaoId, indexMateria, linkedAssuntoIds, linkedMateriaIds, materiaHasAssLinks, currentVisaoDiagnostico);
+                                                    return { c, cId, cMax: diagComp.grandTotalMaxScore, cEst: diagComp.grandTotalScoreEstimated, cPct: diagComp.overallPct };
+                                                });
+                                                comparativaRows.sort((a, b) => b.cPct - a.cPct);
 
-                                                    const cMax = diagComp.grandTotalMaxScore;
-                                                    const cEst = diagComp.grandTotalScoreEstimated;
-                                                    const cPct = diagComp.overallPct;
+                                                comparativaRows.forEach(row => {
+                                                    const { c, cId, cMax, cEst, cPct } = row;
 
                                                     const isFocus = activeFocusIds.includes(cId);
                                                     const focusBadge = isFocus ? `<span class="ml-2 bg-red-900/60 text-red-300 border border-red-700 text-xxs px-1.5 py-0.5 rounded font-bold font-mono">🎯 FOCO</span>` : "";
@@ -23260,12 +23405,16 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 <head>
     <meta charset="UTF-8">
     <title>${fullName} - Teoria</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"><\/script>
     <style>
         .katex-mathml {
             display: none !important;
         }
-        body { background-color: #0b0f19; color: #e5e7eb; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 32px 20px; margin: 0; }
+        /* Ajuste validado (item 8): mesma pilha de fonte (Open Sans) usada no resto do sistema. */
+        body { background-color: #0b0f19; color: #e5e7eb; font-family: 'Open Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; padding: 32px 20px; margin: 0; }
         .container { max-width: 960px; margin: 0 auto; }
         .header { border-bottom: 2px solid #374151; padding-bottom: 16px; margin-bottom: 24px; }
         .title { color: #c084fc; font-size: 22px; font-weight: 800; margin: 0 0 6px 0; }
@@ -23468,7 +23617,8 @@ function abrirResumoVesperaDoAssuntoAtual(origem) {
 
 function renderRevisaoVesperaTab() {
     if (!db) return;
-    const storesToOpen = ['assuntos', 'materias', 'concursos', 'questoes'];
+    // Item 7: caderno_erros entra na carga para alimentar o bloco de questões por assunto.
+    const storesToOpen = ['assuntos', 'materias', 'concursos', 'questoes', 'caderno_erros'];
     if (db.objectStoreNames.contains('concurso_materia')) storesToOpen.push('concurso_materia');
     if (db.objectStoreNames.contains('concurso_pesos')) storesToOpen.push('concurso_pesos');
 
@@ -23479,6 +23629,7 @@ function renderRevisaoVesperaTab() {
     const cmStore = db.objectStoreNames.contains('concurso_materia') ? tx.objectStore('concurso_materia') : null;
     const cpStore = db.objectStoreNames.contains('concurso_pesos') ? tx.objectStore('concurso_pesos') : null;
     const qStore = tx.objectStore('questoes');
+    const errStore = tx.objectStore('caderno_erros');
 
     let fetchedAssuntos = [];
     let fetchedMaterias = [];
@@ -23486,11 +23637,12 @@ function renderRevisaoVesperaTab() {
     let fetchedCM = [];
     let fetchedCP = [];
     let fetchedQuestoes = [];
+    let fetchedErros = [];
 
     let loadedCount = 0;
     const checkDone = () => {
         loadedCount++;
-        if (loadedCount === 6) processVesperaRender(fetchedAssuntos, fetchedMaterias, fetchedConcursos, fetchedCM, fetchedQuestoes, fetchedCP);
+        if (loadedCount === 7) processVesperaRender(fetchedAssuntos, fetchedMaterias, fetchedConcursos, fetchedCM, fetchedQuestoes, fetchedCP, fetchedErros);
     };
 
     assStore.getAll().onsuccess = (e) => { fetchedAssuntos = e.target.result || []; checkDone(); };
@@ -23499,6 +23651,7 @@ function renderRevisaoVesperaTab() {
     if (cmStore) { cmStore.getAll().onsuccess = (e) => { fetchedCM = e.target.result || []; checkDone(); }; } else { checkDone(); }
     if (cpStore) { cpStore.getAll().onsuccess = (e) => { fetchedCP = e.target.result || []; checkDone(); }; } else { checkDone(); }
     qStore.getAll().onsuccess = (e) => { fetchedQuestoes = e.target.result || []; checkDone(); };
+    errStore.getAll().onsuccess = (e) => { fetchedErros = e.target.result || []; checkDone(); };
 }
 
 
@@ -23607,8 +23760,12 @@ window.abrirResumoHtmlVesperaNovaAba = function(assuntoId) {
                 <head>
                     <meta charset="utf-8">
                     <title>${titulo}</title>
+                    <link rel="preconnect" href="https://fonts.googleapis.com">
+                    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+                    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
                     <style>
-                        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 40px; color: #333; line-height: 1.6; }
+                        /* Ajuste validado (item 8): mesma pilha de fonte (Open Sans) usada no resto do sistema. */
+                        body { font-family: 'Open Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; padding: 40px; color: #333; line-height: 1.6; }
                         h1, h2, h3 { color: #1e3a8a; }
                         table { width: 100%; border-collapse: collapse; margin: 20px 0; }
                         th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
@@ -23626,7 +23783,7 @@ window.abrirResumoHtmlVesperaNovaAba = function(assuntoId) {
     };
 };
 
-function processVesperaRender(assuntos, materias, concursos, cmList, questoes, cpList = []) {
+function processVesperaRender(assuntos, materias, concursos, cmList, questoes, cpList = [], errosList = []) {
     const selectConc = document.getElementById('select-concurso-foco-vespera');
     const selectBancaHeader = document.getElementById('select-banca-foco-vespera');
     const selectConcBiblioteca = document.getElementById('select-concurso-biblioteca-vespera');
@@ -23807,6 +23964,21 @@ function processVesperaRender(assuntos, materias, concursos, cmList, questoes, c
         return wMax > 0 ? wMax : 1.0;
     };
 
+    // Item 7: Banca Foco selecionada (escopa o pool de questões) + ordem de prioridade
+    // das bancas secundárias (config_banca_prio_1..10, a mesma config usada em Simulado/
+    // Questões Aleatórias/Discursivas).
+    const bancaFocoVespera = selectBancaHeader ? (selectBancaHeader.value || '') : (localStorage.getItem('gabaritei_vespera_banca_foco') || '');
+    const prioBancasOrdenadasVespera = [];
+    for (let i = 1; i <= 10; i++) {
+        const val = (localStorage.getItem(`config_banca_prio_${i}`) || '').trim().toUpperCase();
+        if (val) prioBancasOrdenadasVespera.push(val);
+    }
+    window._vesperaErroAtivoQIds = new Set(
+        (errosList || [])
+            .filter(e => e.status === 'Ativo' && e.questao_id !== undefined && e.questao_id !== null)
+            .map(e => Number(e.questao_id))
+    );
+
     // Sorted Materia Groups by Weight Descending
     const sortedMateriaIds = Object.keys(assuntosByMateria).sort((mA, mB) => {
         const wA = getMateriaWeight(mA);
@@ -23855,6 +24027,22 @@ function processVesperaRender(assuntos, materias, concursos, cmList, questoes, c
                 ? a.resumo_vespera
                 : `<p class="text-gray-500 italic">Nenhum resumo de véspera cadastrado ainda. Clique em <strong>⚡ Revisão de Véspera</strong> para adicionar macetes, prazos e decorebas!</p>`;
 
+            // Item 7: bloco de questões de prática por assunto (2 + "adicionar mais uma"),
+            // priorizadas pela Banca Foco selecionada.
+            const extraCountVespera = (window._vesperaExtraQuestionsCount && window._vesperaExtraQuestionsCount[a.id]) || 0;
+            const targetQCountVespera = 2 + extraCountVespera;
+            const targetQuestionsVespera = getQuestoesVesperaParaAssunto(a.id, questoes, errosList, bancaFocoVespera, prioBancasOrdenadasVespera, targetQCountVespera);
+            window._vesperaLockedQuestionIds = window._vesperaLockedQuestionIds || {};
+            if (targetQuestionsVespera.length > 0) {
+                window._vesperaLockedQuestionIds[a.id] = targetQuestionsVespera.map(q => q.id);
+            }
+            let questionsBlockHtmlVespera;
+            if (targetQuestionsVespera.length > 0) {
+                questionsBlockHtmlVespera = targetQuestionsVespera.map(q => renderQuestaoVesperaCard(q, a.id)).join('');
+            } else {
+                questionsBlockHtmlVespera = `<p class="text-gray-500 italic text-xs">Nenhuma questão cadastrada para este assunto ainda.</p>`;
+            }
+
             cardsHtml += `
                 <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-start justify-between border-b border-gray-750 pb-3 gap-2">
@@ -23883,6 +24071,20 @@ function processVesperaRender(assuntos, materias, concursos, cmList, questoes, c
                     <div class="bg-gray-900/80 p-4 rounded-xl border border-gray-750 text-xs text-gray-200 leading-relaxed custom-scrollbar max-h-[300px] overflow-y-auto" style="resize: vertical;">
                         ${resumoVesperaText}
                     </div>
+
+                    <div class="space-y-3 border-t border-gray-750 pt-4">
+                        <h4 class="text-xxs font-bold uppercase tracking-wider text-purple-400 flex items-center space-x-1.5">
+                            <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
+                            <span>🎯 Questões de Prática</span>
+                        </h4>
+                        ${questionsBlockHtmlVespera}
+                        <div class="flex justify-center pt-1">
+                            <button onclick="adicionarMaisUmaQuestaoVespera(${a.id})" class="text-xxs text-amber-300 hover:text-amber-200 font-semibold bg-amber-950/80 hover:bg-amber-900 border border-amber-800 px-3 py-1.5 rounded-lg transition flex items-center space-x-1 shadow">
+                                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                                <span>Adicionar +1 Questão</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             `;
         });
@@ -23890,6 +24092,282 @@ function processVesperaRender(assuntos, materias, concursos, cmList, questoes, c
 
     container.innerHTML = cardsHtml;
     if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+// Item 7: restaura o bloco de questões de prática por assunto na Revisão de Véspera
+// (regressão da reescrita "trilha única rolante" — as funções abaixo foram removidas por
+// engano). Prioridade (escopada primeiro pela Banca Foco selecionada):
+//   1) Caderno de Erros ativo da banca foco
+//   2) Inéditas (nunca respondidas) da banca foco
+//   3) Acertadas da banca foco
+//   4) Caderno de Erros de outras bancas, na ordem de config_banca_prio_1..10
+// Sem Banca Foco selecionada, os tiers 1-3 não restringem por banca (comportamento igual
+// ao resto do sistema, onde a Banca Foco é opcional).
+window._vesperaExtraQuestionsCount = window._vesperaExtraQuestionsCount || {};
+window._vesperaLockedQuestionIds = window._vesperaLockedQuestionIds || {};
+window._vesperaRespondidasMap = window._vesperaRespondidasMap || {};
+
+function getQuestoesVesperaParaAssunto(assuntoId, questoesList, errosList, bancaFoco, prioBancasOrdenadas, countNeeded = 2) {
+    // Mantém a mesma seleção ao re-renderizar (ex.: ao clicar "+1 Questão"), em vez de
+    // sortear outras questões a cada render.
+    if (window._vesperaLockedQuestionIds && window._vesperaLockedQuestionIds[assuntoId]) {
+        const lockedIds = window._vesperaLockedQuestionIds[assuntoId];
+        const lockedQuestoes = lockedIds
+            .map(lId => questoesList.find(q => Number(q.id) === Number(lId)))
+            .filter(Boolean);
+        if (lockedQuestoes.length >= countNeeded) {
+            return lockedQuestoes.slice(0, countNeeded);
+        }
+    }
+
+    const assQuestions = questoesList.filter(q => Number(q.assunto_id) === Number(assuntoId));
+
+    const erroAtivoQIds = new Set(
+        (errosList || [])
+            .filter(e => e.status === 'Ativo' && e.questao_id !== undefined && e.questao_id !== null)
+            .map(e => Number(e.questao_id))
+    );
+
+    const bancaFocoU = (bancaFoco || '').trim().toUpperCase();
+    const isBancaFocoMatch = (q) => {
+        if (!bancaFocoU) return true; // sem banca foco selecionada: não restringe
+        const qB = (q.banca || '').trim().toUpperCase();
+        return qB === bancaFocoU || qB.includes(bancaFocoU) || bancaFocoU.includes(qB);
+    };
+    const isAcertada = (q) => q.status === 'Correta' || q.status === 'Certa';
+    const isErro = (q) => erroAtivoQIds.has(Number(q.id));
+
+    // Tier 1: Caderno de Erros ativo da banca foco
+    const t1 = assQuestions.filter(q => isErro(q) && isBancaFocoMatch(q));
+    // Tier 2: Inéditas (nunca respondidas) da banca foco
+    const t2 = assQuestions.filter(q => isBancaFocoMatch(q) && !isErro(q) && !isAcertada(q));
+    // Tier 3: Acertadas da banca foco
+    const t3 = assQuestions.filter(q => isBancaFocoMatch(q) && isAcertada(q) && !isErro(q));
+
+    // Tier 4: Caderno de Erros de outras bancas, na ordem de prioridade configurada
+    // (config_banca_prio_1..10); bancas de erro ativo fora da lista entram por último.
+    let t4 = [];
+    if (bancaFocoU) {
+        const errosOutrasBancas = assQuestions.filter(q => isErro(q) && !isBancaFocoMatch(q));
+        if (prioBancasOrdenadas && prioBancasOrdenadas.length > 0) {
+            const jaIncluidos = new Set();
+            prioBancasOrdenadas.forEach(bancaPrio => {
+                errosOutrasBancas.forEach(q => {
+                    if (jaIncluidos.has(q.id)) return;
+                    if ((q.banca || '').trim().toUpperCase() === bancaPrio) {
+                        t4.push(q);
+                        jaIncluidos.add(q.id);
+                    }
+                });
+            });
+            errosOutrasBancas.forEach(q => { if (!jaIncluidos.has(q.id)) t4.push(q); });
+        } else {
+            t4 = errosOutrasBancas;
+        }
+    }
+
+    const sortByPrimaryId = (arr) => arr.slice().sort((a, b) => (parseInt(a.id) || 0) - (parseInt(b.id) || 0));
+
+    const pool = [...sortByPrimaryId(t1), ...sortByPrimaryId(t2), ...sortByPrimaryId(t3), ...t4];
+
+    const uniquePool = [];
+    const seen = new Set();
+    pool.forEach(q => {
+        if (!seen.has(q.id)) {
+            seen.add(q.id);
+            uniquePool.push(q);
+        }
+    });
+
+    return uniquePool.slice(0, countNeeded);
+}
+
+function adicionarMaisUmaQuestaoVespera(assuntoId) {
+    window._vesperaExtraQuestionsCount[assuntoId] = (window._vesperaExtraQuestionsCount[assuntoId] || 0) + 1;
+    renderRevisaoVesperaTab();
+}
+
+function renderQuestaoVesperaCard(q, assuntoId) {
+    const bancaStr = q.banca || 'Banca N/I';
+    const cargoStr = q.cargo || 'Cargo N/I';
+    const anoStr = q.ano || 'Ano N/I';
+
+    const isErroAtivo = window._vesperaErroAtivoQIds instanceof Set && window._vesperaErroAtivoQIds.has(Number(q.id));
+    const statusBadge = (q.status === 'Correta' || q.status === 'Certa')
+        ? `<span class="bg-green-950 text-green-300 text-xxs font-bold px-2 py-0.5 rounded border border-green-800">🟢 Acertada</span>`
+        : (q.status === 'Errada' || isErroAtivo)
+            ? `<span class="bg-red-950 text-red-300 text-xxs font-bold px-2 py-0.5 rounded border border-red-800">🔴 Caderno de Erros</span>`
+            : `<span class="bg-blue-950 text-blue-300 text-xxs font-bold px-2 py-0.5 rounded border border-blue-800">⚪ Inédita / Prática</span>`;
+
+    const enunciadoText = q.enunciado || q.texto || q.pergunta || 'Enunciado não cadastrado.';
+    const gabaritoText = q.gabarito || q.resposta_correta || 'Não informado';
+    const comentarioText = q.comentarios || q.comentario || q.fundamentacao || q.explicacao || q.resolucao || 'Gabarito oficial confirmado.';
+
+    const isAnsweredInSession = window._vesperaRespondidasMap && window._vesperaRespondidasMap[q.id];
+    const sessionAcerto = isAnsweredInSession ? window._vesperaRespondidasMap[q.id].isAcerto : null;
+
+    let bannerHtml = "";
+    if (isAnsweredInSession) {
+        bannerHtml = sessionAcerto
+            ? `<div class="p-2.5 rounded-lg border bg-green-950/90 border-green-700 text-green-300 font-mono text-xs font-bold flex items-center justify-between mb-2">
+                <span>✅ Respondida na Véspera: ACERTOU!</span>
+                <span class="text-xxs opacity-80">${window._vesperaRespondidasMap[q.id].hora || ''}</span>
+               </div>`
+            : `<div class="p-2.5 rounded-lg border bg-red-950/90 border-red-700 text-red-300 font-mono text-xs font-bold flex items-center justify-between mb-2">
+                <span>❌ Respondida na Véspera: ERROU!</span>
+                <span class="text-xxs opacity-80">${window._vesperaRespondidasMap[q.id].hora || ''}</span>
+               </div>`;
+    }
+
+    return `
+        <div id="q-vespera-card-${q.id}" class="bg-gray-900 border border-gray-750 p-4 rounded-xl space-y-3 text-xs">
+            ${bannerHtml}
+            <div class="flex items-center justify-between pb-2 border-b border-gray-800 text-xs">
+                <div class="flex items-center space-x-2 font-semibold">
+                    <span class="text-amber-400 font-bold">${bancaStr}</span>
+                    <span class="text-gray-600">•</span>
+                    <span class="text-gray-300">${cargoStr}</span>
+                    <span class="text-gray-600">•</span>
+                    <span class="text-gray-400 font-mono">${anoStr}</span>
+                </div>
+                <div>${statusBadge}</div>
+            </div>
+
+            <div class="text-gray-200 leading-relaxed font-sans text-xs whitespace-pre-line">
+                ${(function(txt){
+                    if(!txt) return 'Enunciado não cadastrado.';
+                    if(!txt.includes('\n') && /[a-e]\)/i.test(txt)){
+                        return txt.replace(/\s+([a-e]\))/gi, '\n$1');
+                    }
+                    return txt;
+                })(enunciadoText)}
+            </div>
+
+            <div class="pt-1">
+                <textarea id="q-vespera-scratchpad-${q.id}" placeholder="📝 Rascunho temporário (use este espaço para esquematizar seu raciocínio)..." class="w-full bg-gray-950 border border-gray-800 text-gray-300 font-sans text-xs p-2.5 rounded-lg focus:outline-none focus:border-amber-500/50 min-h-[60px]" style="resize: vertical;"></textarea>
+            </div>
+
+            <div class="pt-1 flex items-center justify-between">
+                <button id="btn-show-gab-vespera-${q.id}" onclick="revelarGabaritoComentarioVespera(${q.id})" class="${isAnsweredInSession ? 'hidden' : ''} px-3 py-1.5 bg-amber-950/80 hover:bg-amber-900 text-amber-300 border border-amber-700/80 text-xxs font-bold rounded-lg transition flex items-center space-x-1.5 shadow">
+                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                    <span>👁️ Ver Gabarito & Comentário</span>
+                </button>
+            </div>
+
+            <div id="q-vespera-feedback-box-${q.id}" class="${isAnsweredInSession ? '' : 'hidden'} bg-gray-950 p-3.5 rounded-xl border border-amber-500/30 space-y-3">
+                <div class="space-y-1">
+                    <span class="text-xxs font-bold uppercase tracking-wider text-amber-400 block">📌 Gabarito Oficial:</span>
+                    <span class="text-xs font-mono font-bold text-white bg-gray-900 px-2 py-0.5 rounded border border-gray-800 inline-block">${gabaritoText}</span>
+                </div>
+
+                <div class="space-y-1 border-t border-gray-800 pt-2">
+                    <span class="text-xxs font-bold uppercase tracking-wider text-blue-400 block">💡 Comentário do Professor:</span>
+                    <p class="text-xs text-gray-300 leading-relaxed font-sans whitespace-pre-line">${comentarioText}</p>
+                </div>
+
+                <div id="q-vespera-actions-${q.id}" class="border-t border-gray-800 pt-3 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center space-x-3">
+                        <span class="text-xxs text-gray-400 font-bold uppercase">Sua Resposta:</span>
+                        <button ${isAnsweredInSession ? 'disabled' : ''} id="btn-acertou-q-vespera-${q.id}" onclick="registrarRespostaVesperaAuto(${q.id}, true, ${assuntoId})" class="px-3 py-1.5 ${isAnsweredInSession ? 'opacity-50 cursor-not-allowed bg-green-950 text-green-400' : 'bg-green-950/80 hover:bg-green-900 text-green-300'} border border-green-700 text-xs font-bold rounded-lg transition flex items-center space-x-1 shadow">
+                            <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                            <span>✅ Acertei</span>
+                        </button>
+                        <button ${isAnsweredInSession ? 'disabled' : ''} id="btn-errou-q-vespera-${q.id}" onclick="registrarRespostaVesperaAuto(${q.id}, false, ${assuntoId})" class="px-3 py-1.5 ${isAnsweredInSession ? 'opacity-50 cursor-not-allowed bg-red-950 text-red-400' : 'bg-red-950/80 hover:bg-red-900 text-red-300'} border border-red-700 text-xs font-bold rounded-lg transition flex items-center space-x-1 shadow">
+                            <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+                            <span>❌ Errei</span>
+                        </button>
+                    </div>
+                    <button id="btn-edit-q-vespera-${q.id}" ${isAnsweredInSession ? '' : 'disabled title="Responda a questão primeiro para liberar a edição"'} onclick="window.abrirModalEditarQuestaoVespera(${q.id})" class="px-3 py-1.5 ${isAnsweredInSession ? 'bg-blue-900/80 hover:bg-blue-800 text-blue-300 border border-blue-700 cursor-pointer' : 'bg-gray-800 text-gray-500 border border-gray-700 opacity-50 cursor-not-allowed'} text-xs font-bold rounded-lg transition flex items-center space-x-1 shadow font-semibold">
+                        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                        <span>✏️ Editar Questão</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+window.abrirModalEditarQuestaoVespera = function(qId) {
+    if (typeof window.abrirEditarQuestaoModal === 'function') {
+        window.abrirEditarQuestaoModal(qId);
+    } else if (typeof abrirEditarQuestaoModal === 'function') {
+        abrirEditarQuestaoModal(qId);
+    } else {
+        if (typeof showToast === 'function') showToast("Abrindo edição da questão #" + qId, "info");
+    }
+};
+
+function revelarGabaritoComentarioVespera(qId) {
+    const box = document.getElementById(`q-vespera-feedback-box-${qId}`);
+    const btn = document.getElementById(`btn-show-gab-vespera-${qId}`);
+    if (box) {
+        box.classList.remove('hidden');
+        if (typeof window.renderizarFormulasLaTeX === 'function') {
+            window.renderizarFormulasLaTeX(`q-vespera-feedback-box-${qId}`);
+        }
+    }
+    if (btn) btn.classList.add('hidden');
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+function registrarRespostaVesperaAuto(qId, isAcerto, assuntoId) {
+    if (!db) return;
+    const tx = db.transaction(['questoes', 'historico_tentativas'], 'readwrite');
+    const qStore = tx.objectStore('questoes');
+    const hStore = tx.objectStore('historico_tentativas');
+
+    qStore.get(qId).onsuccess = (e) => {
+        const q = e.target.result;
+        if (q) {
+            q.status = isAcerto ? 'Correta' : 'Errada';
+            q.acertou = isAcerto;
+            q.vezes_feita = (q.vezes_feita || 0) + 1;
+            qStore.put(q);
+
+            hStore.add({
+                questao_id: qId,
+                assunto_id: assuntoId,
+                materia_id: q.materia_id || null,
+                acertou: isAcerto,
+                resultado: isAcerto ? 'Correto' : 'Errado',
+                data: new Date().toISOString(),
+                origem: 'revisao_vespera'
+            });
+
+            tx.oncomplete = () => {
+                window._vesperaRespondidasMap[qId] = {
+                    isAcerto: isAcerto,
+                    hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+                };
+
+                const cardEl = document.getElementById(`q-vespera-card-${qId}`);
+                if (cardEl) {
+                    cardEl.className = `bg-gray-900 border p-4 rounded-xl space-y-3 text-xs ${isAcerto ? 'border-green-500/80 shadow-green-950/50 shadow-lg' : 'border-red-500/80 shadow-red-950/50 shadow-lg'}`;
+                }
+
+                const feedbackBox = document.getElementById(`q-vespera-feedback-box-${qId}`);
+                if (feedbackBox) feedbackBox.classList.remove('hidden');
+
+                const btnShowGab = document.getElementById(`btn-show-gab-vespera-${qId}`);
+                if (btnShowGab) btnShowGab.classList.add('hidden');
+
+                const btnAcerto = document.getElementById(`btn-acertou-q-vespera-${qId}`);
+                const btnErro = document.getElementById(`btn-errou-q-vespera-${qId}`);
+                if (btnAcerto) { btnAcerto.disabled = true; btnAcerto.className = "px-3 py-1.5 opacity-50 cursor-not-allowed bg-green-950 text-green-400 border border-green-700 text-xs font-bold rounded-lg flex items-center space-x-1"; }
+                if (btnErro) { btnErro.disabled = true; btnErro.className = "px-3 py-1.5 opacity-50 cursor-not-allowed bg-red-950 text-red-400 border border-red-700 text-xs font-bold rounded-lg flex items-center space-x-1"; }
+
+                const btnEdit = document.getElementById(`btn-edit-q-vespera-${qId}`);
+                if (btnEdit) {
+                    btnEdit.disabled = false;
+                    btnEdit.title = "";
+                    btnEdit.className = "px-3 py-1.5 bg-blue-900/80 hover:bg-blue-800 text-blue-300 border border-blue-700 text-xs font-bold rounded-lg transition flex items-center space-x-1 shadow cursor-pointer font-semibold";
+                }
+
+                if (typeof showToast === 'function') showToast(isAcerto ? "Registrado: Resposta Correta! 🎉" : "Registrado: Resposta Errada anotada ⚠️", isAcerto ? "success" : "warning");
+                if (typeof updateDashboardKPIs === 'function') updateDashboardKPIs();
+            };
+        }
+    };
 }
 
 // v-redesign: "Biblioteca de Resumos" — 2ª sub-aba da Revisão de Véspera. Lista somente-leitura
