@@ -447,15 +447,15 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             'config_usuario'
         ];
 
-        // Item 9: coleções usadas só dentro das próprias telas de Simulado/Discursivas/Insights
-        // (nenhuma rotina do dashboard ou de inicialização as lê incondicionalmente — confirmado
-        // lendo runAllRenderers/executeRunAllRenderersLogic e a migração de schema). Essas carregam
-        // em segundo plano, depois que o essencial (que alimenta o Dashboard, Ciclo de Estudos,
-        // Tarefas e a migração de schema) já liberou a tela. Materias/assuntos/questões/revisões/
-        // caderno_erros/horas_estudo/historico_tentativas/concursos/concurso_materia/concurso_pesos/
-        // tarefas/planejamento_* continuam no carregamento essencial — todos são lidos sem checar
-        // a aba ativa em algum ponto do fluxo de inicialização.
-        const DEFERRED_STORE_NAMES = ['insights', 'simulados', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config'];
+        // Item 2 (09/12/2026): a tentativa anterior (comentário "Item 9" acima) não atacou o
+        // gargalo real do F5 — questoes/historico_tentativas/caderno_erros/revisoes continuavam
+        // essenciais e são as coleções mais pesadas. Agora elas também entram em segundo plano.
+        // Os renderizadores que dependem delas (Dashboard, badges da sidebar, Ciclo de Estudos
+        // etc.) seguem rodando incondicionalmente, mas agora veem cache vazio no primeiro render
+        // depois do F5 — por isso window.__firestoreBackgroundLoadPromise dispara um novo
+        // runAllRenderers() quando resolver (ver loadAll), e os renderizadores mostram um
+        // indicador de carregamento em vez de zero enquanto isso (ver window.__dadosPesadosProntos).
+        const DEFERRED_STORE_NAMES = ['insights', 'simulados', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config', 'questoes', 'historico_tentativas', 'caderno_erros', 'revisoes'];
 
         // Constrói um objeto "db" compatível com a API do IndexedDB usada no resto do
         // sistema, mas que lê/grava tudo no Firestore (por trás de um cache em memória
@@ -537,11 +537,13 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             async function loadAll() {
                 // v-redesign: busca todas as coleções em paralelo (antes era sequencial,
                 // uma de cada vez, o que deixava o F5 bem mais lento).
-                // Item 9: só as coleções essenciais (tudo exceto DEFERRED_STORE_NAMES) travam
-                // a liberação da tela; o restante (Simulado, Discursivas, Insights) carrega em
-                // segundo plano logo em seguida — window.__firestoreBackgroundLoadPromise resolve
-                // quando chegar, e as telas de Simulado/Discursivas aguardam essa promise antes
-                // de se inicializar (ver switchTab), pra nunca abrir com dado faltando.
+                // Item 2/9: só as coleções essenciais (tudo exceto DEFERRED_STORE_NAMES) travam
+                // a liberação da tela; o restante carrega em segundo plano logo em seguida —
+                // window.__firestoreBackgroundLoadPromise resolve quando chegar, e as telas que
+                // dependem dessas coleções (Simulado/Discursivas/Diagnóstico de Prova/Caderno de
+                // Erros/Revisar Questões/Ciclo de Estudos/Tarefas) aguardam essa promise antes de
+                // se inicializar (ver switchTab), pra nunca abrir com dado faltando.
+                window.__dadosPesadosProntos = false;
                 const essentialStores = STORE_NAMES.filter(s => !DEFERRED_STORE_NAMES.includes(s));
                 await Promise.all(essentialStores.map(fetchStoreIntoCache));
 
@@ -552,6 +554,16 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 window.__firestoreBackgroundLoadPromise = Promise.all(DEFERRED_STORE_NAMES.map(fetchStoreIntoCache))
                     .catch(err => {
                         console.error('[Firestore] Erro ao carregar coleções em segundo plano:', err);
+                    })
+                    .finally(() => {
+                        // Item 2: o primeiro render (callback() em __iniciarAppComFirestore) já
+                        // aconteceu com essas coleções ainda vazias — dispara de novo agora que
+                        // chegaram, pra preencher badges/painéis que ficaram com indicador de
+                        // carregamento (ver window.__dadosPesadosProntos). Usa window.loadAllData
+                        // (mesmo padrão já usado pelo listener onSnapshot) por rodar neste mesmo
+                        // módulo, com escopo separado do restante do app.
+                        window.__dadosPesadosProntos = true;
+                        if (typeof window.loadAllData === 'function') window.loadAllData();
                     });
             }
 
@@ -1032,12 +1044,12 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 </button>
                 <button onclick="switchTab('tarefas')" id="btn-tarefas" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
                     <i data-lucide="check-square" class="w-5 h-5 shrink-0"></i>
-                    <span class="min-w-0 flex-1 break-words">Lista de Tarefas</span>
+                    <span class="min-w-0 flex-1 whitespace-nowrap">Lista de Tarefas</span>
                     <span id="badge-tarefas" class="hidden ml-auto shrink-0 bg-blue-600 text-white text-xxs font-bold px-1.5 py-0.5 rounded-full">0</span>
                 </button>
                 <button onclick="switchTab('revisao-dia')" id="btn-revisao-dia" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
                     <i data-lucide="help-circle" class="w-5 h-5 shrink-0"></i>
-                    <span class="min-w-0 flex-1 break-words">Revisar Questões</span>
+                    <span class="min-w-0 flex-1 whitespace-nowrap">Revisar Questões</span>
                     <span id="badge-revisao" class="hidden ml-auto shrink-0 bg-red-600 text-white text-xxs font-bold px-1.5 py-0.5 rounded-full">0</span>
                 </button>
                 <button onclick="switchTab('questoes-aleatorias')" id="btn-questoes-aleatorias" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
@@ -1046,12 +1058,12 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 </button>
                 <button onclick="switchTab('caderno-erros')" id="btn-caderno-erros" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
                     <i data-lucide="alert-octagon" class="w-5 h-5 shrink-0"></i>
-                    <span class="min-w-0 flex-1 break-words">Caderno de Erros</span>
+                    <span class="min-w-0 flex-1 whitespace-nowrap">Caderno de Erros</span>
                     <span id="badge-erros" class="hidden ml-auto shrink-0 bg-yellow-600 text-white text-xxs font-bold px-1.5 py-0.5 rounded-full">0</span>
                 </button>
                 <button onclick="switchTab('revisar-teoria')" id="btn-revisar-teoria" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
                     <i data-lucide="book-open" class="w-5 h-5 shrink-0"></i>
-                    <span class="min-w-0 flex-1 break-words">Revisar Teoria</span>
+                    <span class="min-w-0 flex-1 whitespace-nowrap">Revisar Teoria</span>
                     <span id="badge-revisar-teoria" class="hidden ml-auto shrink-0 bg-green-600 text-white text-xxs font-bold px-1.5 py-0.5 rounded-full">0</span>
                 </button>
                 <button onclick="switchTab('discursivas')" id="btn-discursivas" class="w-full flex items-center space-x-3 text-gray-300 hover:bg-gray-700 py-2.5 px-4 rounded-lg transition text-left relative">
@@ -1095,6 +1107,12 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <h2 class="text-2xl font-bold text-white">Painel Geral</h2>
                         <p class="text-gray-400 text-sm">Resumo estatístico do seu progresso de estudos.</p>
                         <p id="dashboard-concursos-foco-info" class="text-xs text-blue-300 font-semibold mt-1"></p>
+                        <!-- Item 2: avisa que questões/erros/revisões/histórico ainda estão chegando
+                             em segundo plano, em vez dos números parecerem simplesmente zerados. -->
+                        <p id="dashboard-carregando-pesados-aviso" class="hidden text-xs text-gray-400 italic mt-1 flex items-center gap-1.5">
+                            <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>
+                            <span>Carregando questões, erros e histórico…</span>
+                        </p>
                     </div>
                     <div class="flex items-center flex-wrap gap-2">
                         <label class="text-xxs text-gray-400 font-mono uppercase tracking-wider">Período:</label>
@@ -1222,8 +1240,17 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 </button>
                             </div>
                         </div>
-                        <!-- 2a. Por dia (current week Seg-Dom bar chart) -->
+                        <!-- 2a. Por dia (Seg-Dom bar chart, navegável semana a semana — Item 6) -->
                         <div id="container-estudo-dia-wrapper">
+                            <div class="flex items-center justify-between mb-1 px-1">
+                                <button onclick="navegarSemanaTempoEstudo(-1)" class="text-gray-400 hover:text-white p-1 rounded transition" title="Semana anterior">
+                                    <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <span id="txt-estudo-dia-semana-range" class="text-xxs font-mono text-gray-500"></span>
+                                <button id="btn-estudo-dia-semana-next" onclick="navegarSemanaTempoEstudo(1)" class="text-gray-400 hover:text-white p-1 rounded transition disabled:opacity-30 disabled:pointer-events-none" title="Próxima semana">
+                                    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
                             <div id="container-estudo-dia-chart" class="flex items-end justify-between gap-1.5 h-32 px-1"></div>
                         </div>
                         <!-- 2b. Por matéria ranking (v77) -->
@@ -1241,13 +1268,20 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     </div>
                 </div>
 
+                <!-- Item 4: sequência de dias de estudo (🔥 streak) — indicador passivo, sem
+                     notificações/alertas, calculado em cima de historico_tentativas. -->
+                <div class="bg-gray-800 border border-gray-700 rounded-xl p-3.5 shadow-lg flex items-center justify-between gap-3">
+                    <span id="streak-dias-texto" class="text-sm font-bold text-orange-400">…</span>
+                    <span id="streak-recorde-texto" class="text-xxs text-gray-400 font-mono"></span>
+                </div>
+
                 <!-- ESTATÍSTICAS DE DESEMPENHO<!-- ESTATÍSTICAS DE DESEMPENHO (QUESTÕES) -->
                 <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-4 w-full max-w-full min-w-0 overflow-hidden">
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-3 border-b border-gray-700 gap-3">
                         <div>
                             <h4 class="text-lg font-bold text-white flex items-center space-x-2">
                                 <i data-lucide="bar-chart-2" class="w-5 h-5 text-gray-400"></i>
-                                <span><span class="grayscale" style="filter:grayscale(1)">🎯</span> Estatísticas de Desempenho (Questões)</span>
+                                <span>Estatísticas de Desempenho (Questões)</span>
                             </h4>
                             <p class="text-xs text-gray-400">Acompanhe seu índice de acertos consolidado por período, matéria e assunto.</p>
                         </div>
@@ -1290,7 +1324,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <div>
                             <h4 class="text-lg font-bold text-white flex items-center space-x-2">
                                 <i data-lucide="trending-up" class="w-5 h-5 text-gray-400"></i>
-                                <span><span class="grayscale" style="filter:grayscale(1)">📈</span> Evolução do % de Acerto</span>
+                                <span>Evolução do % de Acerto</span>
                             </h4>
                             <p class="text-xs text-gray-400">Veja se está melhorando ou piorando ao longo do tempo (não só o total acumulado).</p>
                         </div>
@@ -1313,7 +1347,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-3">
                     <div class="flex items-center space-x-2.5 pb-3 border-b border-gray-700">
                         <i data-lucide="bar-chart-3" class="w-5 h-5 text-blue-400"></i>
-                        <h4 class="text-md font-bold text-white uppercase font-mono tracking-wider"><span class="grayscale" style="filter:grayscale(1)">📊</span> Cobertura de Questões por Matéria</h4>
+                        <h4 class="text-md font-bold text-white uppercase font-mono tracking-wider">Cobertura de Questões por Matéria</h4>
                     </div>
                     <div id="painel-cobertura-materias-lista" class="space-y-3">
                         <p class="text-xs text-gray-500 italic">Carregando...</p>
@@ -2006,7 +2040,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <div class="flex items-center justify-between border-b border-gray-800 pb-3">
                                 <h4 class="text-sm font-bold text-blue-400 flex items-center space-x-2">
                                     <i data-lucide="target" class="w-4 h-4"></i>
-                                    <span id="modal-ajuste-titulo"><span class="grayscale" style="filter:grayscale(1)">🎯</span> Ajustar Hierarquia da Questão</span>
+                                    <span id="modal-ajuste-titulo">Ajustar Hierarquia da Questão</span>
                                 </h4>
                                 <button type="button" onclick="fecharModalAjusteIndividualStaging()" class="text-gray-400 hover:text-white font-bold">✕</button>
                             </div>
@@ -2078,7 +2112,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 <div id="sub-tab-tarefas" class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-4 hidden text-left">
                     <h4 class="text-lg font-bold text-white flex items-center space-x-2">
                         <i data-lucide="check-square" class="w-5 h-5 text-gray-400"></i>
-                        <span><span class="grayscale" style="filter:grayscale(1)">📋</span> Nova Tarefa de Estudo</span>
+                        <span>Nova Tarefa de Estudo</span>
                     </h4>
                     
                     <!-- Task Add Form inline -->
@@ -2136,7 +2170,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <div>
                         <h3 class="text-lg font-bold text-white flex items-center space-x-2">
                             <i data-lucide="scale" class="w-5 h-5 text-gray-400"></i>
-                            <span><span class="grayscale" style="filter:grayscale(1)">⚖️</span> Editais & Pesos das Matérias por Concurso</span>
+                            <span>Editais & Pesos das Matérias por Concurso</span>
                         </h3>
                         <p class="text-xs text-gray-400 mt-1">
                             Cadastre a quantidade de questões de cada Matéria Principal (L1) cobrada em cada concurso. As matérias ficam fixas à esquerda e todos os concursos em colunas à direita.
@@ -2164,7 +2198,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <div>
                         <h4 class="text-lg font-bold text-white flex items-center space-x-2">
                             <i data-lucide="grid" class="w-5 h-5 text-gray-400"></i>
-                            <span><span class="grayscale" style="filter:grayscale(1)">📍</span> Matriz de Editais (Concursos x Matérias & Subassuntos)</span>
+                            <span>Matriz de Editais (Concursos x Matérias & Subassuntos)</span>
                         </h4>
                         <p class="text-xs text-gray-400 mt-0.5">Sincronização em tempo real: marque ou desmarque matérias e subassuntos para cada concurso cadastrado.</p>
                     </div>
@@ -2263,7 +2297,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <div class="flex justify-between items-center mb-4 flex-wrap gap-2 pb-2 border-b border-gray-700/50">
                             <h4 class="text-lg font-bold text-purple-400 flex items-center space-x-2">
                                 <i data-lucide="check-square" class="w-6 h-6"></i>
-                                <span><span class="grayscale" style="filter:grayscale(1)">🎯</span> Sessão de Questões</span>
+                                <span>Sessão de Questões</span>
                             </h4>
                         </div>
                         <div id="revisao-questoes-list" class="space-y-6">
@@ -2280,20 +2314,31 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         </div>
                     </div>
 
-                    <!-- INTEGRATED STUDY HOURS LOGGING (REVISÃO DIÁRIA) - v-redesign: linha compacta única;
-                         salvamento automático ao Concluir (sem botão "Salvar" separado) -->
-                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-3 shadow-lg">
-                        <div class="flex flex-wrap items-center gap-3">
-                            <span class="text-xxs font-bold uppercase tracking-wider text-green-400 flex items-center space-x-1.5 shrink-0">
-                                <i data-lucide="clock" class="w-4 h-4 text-gray-400"></i>
-                                <span>⏱️ Tempo de Estudo/Revisão (opcional):</span>
-                            </span>
-                            <input type="text" id="revisao-estudo-materia-nome" readonly value="Matéria" class="w-32 bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-2.5 text-xs text-gray-300 font-bold focus:outline-none cursor-not-allowed" title="Matéria Geral (Nível 1)">
-                            <input type="hidden" id="revisao-estudo-materia-id" value="">
-                            <input type="date" id="revisao-estudo-data" class="w-36 bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-2.5 text-xs text-white focus:outline-none focus:border-green-500" title="Data do Estudo/Revisão (já vem preenchida com hoje, editável)">
-                            <input type="number" id="revisao-estudo-minutos" min="1" placeholder="Minutos" class="w-28 bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-2.5 text-xs text-white font-bold text-green-400 focus:outline-none focus:border-green-500" title="Duração em minutos">
-                            <span class="text-xxs text-gray-500 italic">Salvo automaticamente ao concluir a revisão.</span>
+                    <!-- INTEGRATED STUDY HOURS LOGGING (REVISÃO DIÁRIA) - salvamento automático ao
+                         Concluir (sem botão "Salvar" separado). Item 7: campo de matéria passou pro
+                         mesmo padrão grid full-width com label acima do Caderno de Erros, em vez da
+                         linha compacta com largura fixa que cortava nomes longos. -->
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-3 shadow-lg space-y-2">
+                        <span class="text-xxs font-bold uppercase tracking-wider text-green-400 flex items-center space-x-1.5">
+                            <i data-lucide="clock" class="w-4 h-4 text-gray-400"></i>
+                            <span>⏱️ Tempo de Estudo/Revisão (opcional):</span>
+                        </span>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xxs text-gray-400 font-bold uppercase mb-1">Matéria</label>
+                                <input type="text" id="revisao-estudo-materia-nome" readonly value="Matéria" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-2.5 text-xs text-gray-300 font-bold focus:outline-none cursor-not-allowed" title="Matéria Geral (Nível 1)">
+                                <input type="hidden" id="revisao-estudo-materia-id" value="">
+                            </div>
+                            <div>
+                                <label class="block text-xxs text-gray-400 font-bold uppercase mb-1">Data</label>
+                                <input type="date" id="revisao-estudo-data" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-2.5 text-xs text-white focus:outline-none focus:border-green-500" title="Data do Estudo/Revisão (já vem preenchida com hoje, editável)">
+                            </div>
+                            <div>
+                                <label class="block text-xxs text-gray-400 font-bold uppercase mb-1">Minutos</label>
+                                <input type="number" id="revisao-estudo-minutos" min="1" placeholder="Minutos" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-2.5 text-xs text-white font-bold text-green-400 focus:outline-none focus:border-green-500" title="Duração em minutos">
+                            </div>
                         </div>
+                        <span class="text-xxs text-gray-500 italic block">Salvo automaticamente ao concluir a revisão.</span>
                     </div>
 
                     <!-- PANEL PROGRESS TRACKER -->
@@ -2347,7 +2392,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <div>
                         <h2 class="text-2xl font-bold text-white flex items-center space-x-2">
                             <i data-lucide="zap" class="w-6 h-6 text-gray-400"></i>
-                            <span><span class="grayscale" style="filter:grayscale(1)">⚡</span> Revisão de Véspera (Reta Final)</span>
+                            <span>Revisão de Véspera (Reta Final)</span>
                         </h2>
                         <p class="text-gray-400 text-sm mt-1">Resumos estratégicos direcionados e pegadinhas de fixação com autoavaliação imediata.</p>
                     </div>
@@ -2537,7 +2582,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <div id="teoria-quick-links-panel" class="bg-blue-950/40 border border-blue-800/40 rounded-lg p-3 space-y-2 hidden shrink-0 text-left">
                                 <h4 class="text-xs font-bold text-blue-400 flex items-center space-x-1.5">
                                     <i data-lucide="link" class="w-3.5 h-3.5"></i>
-                                    <span><span class="grayscale" style="filter:grayscale(1)">🔗</span> Links de Aulas / PDFs Anexados:</span>
+                                    <span>Links de Aulas / PDFs Anexados:</span>
                                 </h4>
                                 <div id="teoria-quick-links-container" class="flex flex-wrap gap-2 pt-1"></div>
                             </div>
@@ -2547,7 +2592,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 <div class="flex justify-between items-center border-b border-yellow-900/40 pb-1.5 cursor-pointer" onclick="toggleTeoriaInsightsAccordion()">
                                     <h4 class="text-xs font-bold text-yellow-400 flex items-center space-x-1">
                                         <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i>
-                                        <span><span class="grayscale" style="filter:grayscale(1)">💡</span> Insights Coletados desde a última leitura (<span id="teoria-insights-count">0</span>):</span>
+                                        <span>Insights Coletados desde a última leitura (<span id="teoria-insights-count">0</span>):</span>
                                     </h4>
                                     <div class="flex items-center space-x-2" onclick="event.stopPropagation();">
                                         <button onclick="marcarInsightsComoIncluidos()" class="bg-yellow-600 hover:bg-yellow-500 text-gray-900 text-xxs font-black py-0.5 px-2 rounded transition mr-2">
@@ -2751,7 +2796,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <div class="flex justify-between items-center mb-4 pb-2 border-b border-gray-700">
                             <h4 class="text-md font-bold text-red-400 flex items-center space-x-2">
                                 <i data-lucide="alert-circle" class="w-4 h-4 text-gray-400 animate-pulse"></i>
-                                <span><span class="grayscale" style="filter:grayscale(1)">🚨</span> Tarefas Atrasadas</span>
+                                <span>Tarefas Atrasadas</span>
                             </h4>
                             <span id="count-tarefas-atrasadas" class="bg-red-950 text-red-300 border border-red-800 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
                         </div>
@@ -2765,7 +2810,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <div class="flex justify-between items-center mb-4 pb-2 border-b border-gray-700">
                             <h4 class="text-md font-bold text-yellow-500 flex items-center space-x-2">
                                 <i data-lucide="clock" class="w-4 h-4 text-gray-400"></i>
-                                <span><span class="grayscale" style="filter:grayscale(1)">📅</span> Tarefas do Dia</span>
+                                <span>Tarefas do Dia</span>
                             </h4>
                             <span id="count-tarefas-dia-badge" class="bg-yellow-950 text-yellow-300 border border-yellow-800 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
                         </div>
@@ -2779,7 +2824,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <div class="flex justify-between items-center mb-4 pb-2 border-b border-gray-700">
                             <h4 class="text-md font-bold text-blue-400 flex items-center space-x-2">
                                 <i data-lucide="calendar" class="w-4 h-4 text-gray-400"></i>
-                                <span><span class="grayscale" style="filter:grayscale(1)">📋</span> Sem data / Quando Der</span>
+                                <span>Sem data / Quando Der</span>
                             </h4>
                             <span id="count-tarefas-semdata" class="bg-blue-950 text-blue-300 border border-blue-800 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
                         </div>
@@ -2794,7 +2839,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <div class="flex justify-between items-center pb-2 border-b border-gray-700">
                         <h4 class="text-md font-bold text-blue-400 flex items-center space-x-2">
                             <i data-lucide="calendar" class="w-4 h-4 text-gray-400"></i>
-                            <span><span class="grayscale" style="filter:grayscale(1)">🔮</span> Tarefas Planejadas (Datas Futuras)</span>
+                            <span>Tarefas Planejadas (Datas Futuras)</span>
                         </h4>
                         <span id="count-tarefas-futuras" class="bg-blue-950 text-blue-300 border border-blue-800 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
                     </div>
@@ -2822,7 +2867,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <div class="flex justify-between items-center pb-2 border-b border-gray-700">
                         <h4 class="text-md font-bold text-green-400 flex items-center space-x-2">
                             <i data-lucide="check-circle-2" class="w-4 h-4 text-gray-400"></i>
-                            <span><span class="grayscale" style="filter:grayscale(1)">✅</span> Tarefas Concluídas</span>
+                            <span>Tarefas Concluídas</span>
                         </h4>
                         <span id="count-tarefas-concluidas" class="bg-green-950 text-green-300 border border-green-800 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
                     </div>
@@ -3052,18 +3097,9 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                                 </button>
                                             </div>
 
-                                            <!-- Concursos Vinculados Section (v57) -->
-                                            <div class="pt-3 border-t border-gray-800 space-y-2">
-                                                <span class="text-xs text-gray-500 font-bold block uppercase">🏆 Concursos Vinculados ao Assunto:</span>
-                                                <div id="bib-concursos-checkboxes" class="bg-gray-950/60 border border-gray-750 p-2.5 rounded-lg max-h-32 overflow-y-auto space-y-1.5 custom-scrollbar text-xs flex flex-col gap-1">
-                                                    <!-- Dynamic checkboxes -->
-                                                </div>
-                                                <button onclick="salvarConcursosBibliotecaAssunto()" class="w-full bg-blue-600/90 hover:bg-blue-500 text-white text-xxs py-1.5 px-2 rounded-lg flex items-center justify-center space-x-1.5 transition mt-1 h-8 shadow">
-                                                    <i data-lucide="save" class="w-3.5 h-3.5 text-blue-100"></i>
-                                                    <span>Salvar Concursos do Assunto</span>
-                                                </button>
-                                            </div>
-                                            
+                                            <!-- Item 12: seção "Concursos Vinculados ao Assunto" removida daqui — duplicava a
+                                                 configuração estrutural que já existe em Cadastros; mantida só lá. -->
+
                                             <!-- Dedicated section for custom Drive links list with on-the-fly edit option -->
                                             <div class="pt-3 border-t border-gray-800 space-y-2">
                                                 <span class="text-xs text-gray-500 font-bold block uppercase">🔗 LINKS DE AULA E DRIVE:</span>
@@ -3223,7 +3259,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <div class="border-b border-gray-700 pb-2">
                         <h3 class="text-md font-bold text-purple-400 flex items-center space-x-2">
                             <i data-lucide="boxes" class="w-5 h-5"></i>
-                            <span><span class="grayscale" style="filter:grayscale(1)">📦</span> Estoque & Edição em Massa de Questões</span>
+                            <span>Estoque & Edição em Massa de Questões</span>
                         <span id="count-estoque-total-badge" class="bg-blue-950 text-blue-300 border border-blue-800 text-xxs px-2.5 py-0.5 rounded-full font-mono font-bold ml-2">0 Questões</span>
                         </h3>
                         <p class="text-xxs text-gray-400">Consulte todo o seu acervo de questões, filtre por banca, cargo, ano ou assunto em qualquer nível hierárquico e faça alterações ou exclusões em lote.</p>
@@ -3470,37 +3506,54 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
                 <!-- SEÇÃO 1: TABELA DE MATÉRIAS DO CONCURSO SELECIONADO -->
                 <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 shadow-lg">
-                    <h3 id="diag-detalhe-concurso-titulo" class="text-base font-bold text-white flex items-center space-x-2 border-b border-gray-750 pb-3">
-                        <i data-lucide="list" class="w-5 h-5 text-gray-400"></i>
-                        <span>Análise Detalhada por Matéria</span>
-                    </h3>
-                    <div class="sm:hidden flex items-center gap-1 text-xxs text-gray-500 mb-1.5"><i data-lucide="move-horizontal" class="w-3 h-3 shrink-0"></i><span>Deslize a tabela para o lado para ver mais colunas</span></div>
-<div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs min-w-[700px] bg-gray-900">
-                            <thead class="bg-gray-750 text-gray-300 uppercase font-mono border-b border-gray-700">
-                                <tr>
-                                    <th class="p-3">Matéria (L1)</th>
-                                    <th class="p-3 text-center">Pontuação Máx.</th>
-                                    <th class="p-3 text-center">Nota Estimada</th>
-                                    <th class="p-3 text-center">Desempenho (%)</th>
-                                    <th class="p-3 text-center">Diagnóstico / Status</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tbody-diag-materias" class="divide-y divide-gray-750 bg-gray-900">
-                                <!-- Populated by JS -->
-                            </tbody>
-                        </table>
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-750 pb-3">
+                        <h3 id="diag-detalhe-concurso-titulo" class="text-base font-bold text-white flex items-center space-x-2">
+                            <i data-lucide="list" class="w-5 h-5 text-gray-400"></i>
+                            <span>Análise Detalhada por Matéria</span>
+                        </h3>
+                        <div class="bg-gray-900 border border-gray-750 p-1 rounded-lg flex items-center space-x-1 shrink-0">
+                            <button id="btn-diag1-tabela" onclick="setVisaoDiagTabela1('tabela')" class="px-2.5 py-1 text-xxs font-bold rounded-md transition bg-red-600 text-white shadow">📋 Tabela</button>
+                            <button id="btn-diag1-grafico" onclick="setVisaoDiagTabela1('grafico')" class="px-2.5 py-1 text-xxs font-bold rounded-md transition text-gray-400 hover:text-white">📈 Gráfico</button>
+                        </div>
+                    </div>
+                    <div id="diag-tabela-wrapper-1">
+                        <div class="sm:hidden flex items-center gap-1 text-xxs text-gray-500 mb-1.5"><i data-lucide="move-horizontal" class="w-3 h-3 shrink-0"></i><span>Deslize a tabela para o lado para ver mais colunas</span></div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs min-w-[700px] bg-gray-900">
+                                <thead class="bg-gray-750 text-gray-300 uppercase font-mono border-b border-gray-700">
+                                    <tr>
+                                        <th class="p-3">Matéria (L1)</th>
+                                        <th class="p-3 text-center">Pontuação Máx.</th>
+                                        <th class="p-3 text-center">Nota Estimada</th>
+                                        <th class="p-3 text-center">Desempenho (%)</th>
+                                        <th class="p-3 text-center">Diagnóstico / Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-diag-materias" class="divide-y divide-gray-750 bg-gray-900">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div id="diag-chart-wrapper-1" class="hidden">
+                        <div id="diag-chart-materias"></div>
                     </div>
                 </div>
 
                 <!-- SEÇÃO 2: DIAGNÓSTICO CONSOLIDADO DOS CONCURSOS FOCO -->
                 <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 shadow-lg">
-                    <div>
-                        <h3 class="text-base font-bold text-white flex items-center space-x-2 border-b border-gray-750 pb-3">
-                            <i data-lucide="layers" class="w-5 h-5 text-gray-400"></i>
-                            <span>Diagnóstico Consolidado dos Concursos Foco</span>
-                        </h3>
-                        <p class="text-xs text-gray-400 mt-1">Soma da representatividade percentual (%) das matérias combinadas nos seus concursos foco.</p>
+                    <div class="flex flex-wrap items-start justify-between gap-3 border-b border-gray-750 pb-3">
+                        <div>
+                            <h3 class="text-base font-bold text-white flex items-center space-x-2">
+                                <i data-lucide="layers" class="w-5 h-5 text-gray-400"></i>
+                                <span>Diagnóstico Consolidado dos Concursos Foco</span>
+                            </h3>
+                            <p class="text-xs text-gray-400 mt-1">Soma da representatividade percentual (%) das matérias combinadas nos seus concursos foco.</p>
+                        </div>
+                        <div class="bg-gray-900 border border-gray-750 p-1 rounded-lg flex items-center space-x-1 shrink-0">
+                            <button id="btn-diag2-tabela" onclick="setVisaoDiagTabela2('tabela')" class="px-2.5 py-1 text-xxs font-bold rounded-md transition bg-red-600 text-white shadow">📋 Tabela</button>
+                            <button id="btn-diag2-grafico" onclick="setVisaoDiagTabela2('grafico')" class="px-2.5 py-1 text-xxs font-bold rounded-md transition text-gray-400 hover:text-white">📈 Gráfico</button>
+                        </div>
                     </div>
 
                     <!-- Top 2 Cards for Consolidado -->
@@ -3529,23 +3582,28 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         </div>
                     </div>
 
-                    <div class="sm:hidden flex items-center gap-1 text-xxs text-gray-500 mb-1.5"><i data-lucide="move-horizontal" class="w-3 h-3 shrink-0"></i><span>Deslize a tabela para o lado para ver mais colunas</span></div>
-<div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs min-w-[700px] bg-gray-900">
-                            <thead class="bg-gray-750 text-gray-300 uppercase font-mono border-b border-gray-700">
-                                <tr>
-                                    <th class="p-3">Matéria (L1)</th>
-                                    <th class="p-3 text-center">Resoluções Totais</th>
-                                    <th class="p-3 text-center">Peso Consolidado (%)</th>
-                                    <th class="p-3 text-center">Nota Estimada (%)</th>
-                                    <th class="p-3 text-center">Desempenho (%)</th>
-                                    <th class="p-3 text-center">Diagnóstico / Status</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tbody-diag-matriz-consolidada" class="divide-y divide-gray-750 bg-gray-900">
-                                <!-- Populated by JS -->
-                            </tbody>
-                        </table>
+                    <div id="diag-tabela-wrapper-2">
+                        <div class="sm:hidden flex items-center gap-1 text-xxs text-gray-500 mb-1.5"><i data-lucide="move-horizontal" class="w-3 h-3 shrink-0"></i><span>Deslize a tabela para o lado para ver mais colunas</span></div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs min-w-[700px] bg-gray-900">
+                                <thead class="bg-gray-750 text-gray-300 uppercase font-mono border-b border-gray-700">
+                                    <tr>
+                                        <th class="p-3">Matéria (L1)</th>
+                                        <th class="p-3 text-center">Resoluções Totais</th>
+                                        <th class="p-3 text-center">Peso Consolidado (%)</th>
+                                        <th class="p-3 text-center">Nota Estimada (%)</th>
+                                        <th class="p-3 text-center">Desempenho (%)</th>
+                                        <th class="p-3 text-center">Diagnóstico / Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-diag-matriz-consolidada" class="divide-y divide-gray-750 bg-gray-900">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div id="diag-chart-wrapper-2" class="hidden">
+                        <div id="diag-chart-matriz-consolidada"></div>
                     </div>
                 </div>
 
@@ -3851,7 +3909,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <div>
                                 <h3 class="text-lg font-bold text-white flex items-center space-x-2">
                                     <i data-lucide="calendar" class="w-5 h-5 text-gray-400"></i>
-                                    <span><span class="grayscale" style="filter:grayscale(1)">📅</span> Simulados Agendados & Controle de Retenção</span>
+                                    <span>Simulados Agendados & Controle de Retenção</span>
                                 </h3>
                                 <p class="text-xs text-gray-400 mt-0.5">Gerencie o calendário de varreduras das matérias concluídas. Edite a Próxima Varredura Prevista para ajustar o vencimento ou force simulados instantâneos.</p>
                             </div>
@@ -4416,7 +4474,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <div class="flex items-center justify-between border-b border-gray-700 pb-2 flex-wrap gap-2">
                             <h3 class="text-lg font-bold text-white flex items-center space-x-2">
                                 <i data-lucide="shield-check" class="w-5 h-5 text-gray-400"></i>
-                                <span><span class="grayscale" style="filter:grayscale(1)">⚙️</span> Parâmetros de Manutenção de Matérias Finalizadas (Varredura)</span>
+                                <span>Parâmetros de Manutenção de Matérias Finalizadas (Varredura)</span>
                             </h3>
                             <span class="text-xxs bg-amber-950/80 text-amber-300 font-mono px-2.5 py-0.5 rounded border border-amber-800 font-bold">Ciclo Dinâmico de Retenção</span>
                         </div>
@@ -4541,7 +4599,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-4 lg:col-span-2">
                         <div class="flex items-center space-x-2 text-yellow-400 border-b border-gray-700 pb-2">
                             <i data-lucide="sparkles" class="w-5 h-5"></i>
-                            <h3 class="text-lg font-bold text-white"><span class="grayscale" style="filter:grayscale(1)">🧹</span> Ferramentas de Manutenção do Banco</h3>
+                            <h3 class="text-lg font-bold text-white">Ferramentas de Manutenção do Banco</h3>
                         </div>
                         <p class="text-xs text-gray-400">
                             Execute rotinas de correção automática e otimização das informações armazenadas localmente no seu computador.
@@ -4635,7 +4693,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
         <div class="bg-gray-800 border border-gray-750 rounded-xl p-5 shadow-2xl max-w-md w-full space-y-4">
             <h4 class="text-lg font-bold text-yellow-400 flex items-center space-x-2">
                 <i data-lucide="lightbulb" class="w-5 h-5"></i>
-                <span><span class="grayscale" style="filter:grayscale(1)">💡</span> Anotar Insight Importante</span>
+                <span>Anotar Insight Importante</span>
             </h4>
             <p class="text-gray-400 text-xs">Este insight ficará pendente para o assunto até ser incluído no seu material teórico.</p>
             <textarea id="textarea-modal-insight" rows="4" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-sm focus:outline-none focus:border-yellow-500 font-mono" placeholder="Ex: Cuidado! O prazo prescricional para interposição de recurso administrativo é de X dias (Lei 9.784)..."></textarea>
@@ -5424,6 +5482,34 @@ let db;
             return logDate >= monday && logDate <= sunday;
         };
 
+        // Item 6: mesma lógica de isDateInCurrentWeek, mas permite navegar N semanas
+        // pra trás/frente no gráfico "Tempo de Estudo — Por dia" do Painel Geral.
+        window.__dashDiaSemanaOffset = window.__dashDiaSemanaOffset || 0;
+        const getWeekRangeWithOffset = (offsetWeeks) => {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            let currentDayOfWeek = today.getDay();
+            const daysToMonday = currentDayOfWeek === 0 ? 6 : currentDayOfWeek - 1;
+            const monday = new Date(today);
+            monday.setDate(today.getDate() - daysToMonday + (offsetWeeks * 7));
+            monday.setHours(0, 0, 0, 0);
+            const sunday = new Date(monday);
+            sunday.setDate(monday.getDate() + 6);
+            sunday.setHours(23, 59, 59, 999);
+            return { monday, sunday };
+        };
+        const isDateInWeekWithOffset = (dateStr, offsetWeeks) => {
+            if (!dateStr) return false;
+            const dParts = dateStr.split('-');
+            if (dParts.length !== 3) return false;
+            const logDate = new Date(parseInt(dParts[0]), parseInt(dParts[1]) - 1, parseInt(dParts[2]));
+            const { monday, sunday } = getWeekRangeWithOffset(offsetWeeks);
+            return logDate >= monday && logDate <= sunday;
+        };
+        window.navegarSemanaTempoEstudo = (delta) => {
+            window.__dashDiaSemanaOffset = Math.min(0, (window.__dashDiaSemanaOffset || 0) + delta);
+            if (typeof updateDashboardKPIs === 'function') updateDashboardKPIs();
+        };
 
         const shuffleArray = (array) => {
             for (let i = array.length - 1; i > 0; i--) {
@@ -5628,6 +5714,28 @@ const getRevisionIntervals = () => {
         };
 
         
+        // Item 13: função compartilhada pro botão secundário padrão (amarelo/âmbar), criada ao
+        // implementar os itens 8 (padronizar cor) e 9 (remover ícone duplicado) — evita que cada
+        // tela continue copiando e colando sua própria versão (cor/ícone divergem com o tempo).
+        // opts.href → gera <a> (link/download); opts.onclick → gera <button>.
+        const renderBotaoSecundario = (icone, texto, opts) => {
+            opts = opts || {};
+            const classeBase = "flex items-center space-x-1.5 bg-yellow-900/30 hover:bg-yellow-900/50 border border-yellow-800 text-yellow-300 font-semibold py-1 px-2.5 rounded shadow transition text-xxs";
+            const iconeHtml = icone ? `<i data-lucide="${icone}" class="w-3.5 h-3.5"></i>` : '';
+            if (opts.href) {
+                const downloadAttr = opts.download ? ` download="${opts.download}"` : '';
+                const targetAttr = opts.target === false ? '' : ' target="_blank"';
+                const relAttr = opts.rel ? ` rel="${opts.rel}"` : '';
+                const titleAttrA = opts.title ? ` title="${opts.title}"` : '';
+                return `<a href="${opts.href}"${targetAttr}${relAttr}${downloadAttr}${titleAttrA} class="${classeBase}">${iconeHtml}<span>${texto}</span></a>`;
+            }
+            const onclickAttr = opts.onclick ? ` onclick="${opts.onclick}"` : '';
+            const idAttr = opts.id ? ` id="${opts.id}"` : '';
+            const titleAttr = opts.title ? ` title="${opts.title}"` : '';
+            return `<button${idAttr}${onclickAttr}${titleAttr} class="${classeBase}">${iconeHtml}<span>${texto}</span></button>`;
+        };
+        window.renderBotaoSecundario = renderBotaoSecundario;
+
         const renderPDFLinks = (pdfData, pdfName) => {
             if (!pdfData) {
                 return `<span class="text-xs text-gray-500 italic">Sem Link/PDF Anexado</span>`;
@@ -5656,20 +5764,10 @@ const getRevisionIntervals = () => {
                 const isLink = url.startsWith('http://') || url.startsWith('https://');
                 if (isLink) {
                     hasValidLink = true;
-                    html += `
-                        <a href="${url}" target="_blank" class="flex items-center space-x-1.5 bg-green-700 hover:bg-green-600 text-white font-semibold py-1 px-2.5 rounded shadow transition text-xxs">
-                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                            <span>${label}</span>
-                        </a>
-                    `;
+                    html += renderBotaoSecundario('external-link', label, { href: url });
                 } else if (trimmed.length > 5 && trimmed.startsWith('data:')) {
                     hasValidLink = true;
-                    html = `
-                        <a href="${trimmed}" download="${pdfName || 'aula.pdf'}" class="flex items-center space-x-1.5 bg-blue-700 hover:bg-blue-600 text-white font-semibold py-1 px-2.5 rounded shadow transition text-xxs">
-                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                            <span>Baixar PDF</span>
-                        </a>
-                    `;
+                    html = renderBotaoSecundario('download', 'Baixar PDF', { href: trimmed, download: pdfName || 'aula.pdf' });
                 }
             });
 
@@ -7497,7 +7595,7 @@ const initDB = () => {
                                 <div class="border-b border-gray-700 pb-2 flex justify-between items-center bg-gray-900/60 p-3 rounded-xl">
                                     <h3 class="text-sm font-black text-blue-300 uppercase tracking-wide flex items-center space-x-2">
                                         <i data-lucide="book-open" class="w-4 h-4 text-gray-400"></i>
-                                        <span><span class="grayscale" style="filter:grayscale(1)">📚</span> ${matName}</span>
+                                        <span>${matName}</span>
                                     </h3>
                                     <span class="text-xxs font-bold text-gray-400 bg-gray-800 px-2.5 py-1 rounded-full border border-gray-700">${items.length} Questão(ões)</span>
                                 </div>
@@ -7957,7 +8055,7 @@ const initDB = () => {
                                     <div class="border-b border-gray-700 pb-2 flex justify-between items-center bg-gray-900/60 p-3 rounded-xl">
                                         <h3 class="text-sm font-black text-blue-300 uppercase tracking-wide flex items-center space-x-2">
                                             <i data-lucide="book-open" class="w-4 h-4 text-gray-400"></i>
-                                            <span><span class="grayscale" style="filter:grayscale(1)">📚</span> ${mName}</span>
+                                            <span>${mName}</span>
                                         </h3>
                                         <span class="text-xxs font-bold text-gray-400">${groupItems.length} Questão(ões)</span>
                                     </div>
@@ -9839,13 +9937,15 @@ const reabrirResultadoSimulado = (simId) => {
             });
             if (tabName === 'revisao-vespera') { if (typeof renderRevisaoVesperaTab === 'function') renderRevisaoVesperaTab(); }
             if (tabName === 'questoes-aleatorias') { if (typeof iniciarTelaQuestoesAleatorias === 'function') iniciarTelaQuestoesAleatorias(); }
-            if (tabName === 'diagnostico-prova') { renderDiagnosticoProva(); }
-            // Item 9: Simulado e Discursivas dependem de coleções que agora carregam em segundo
-            // plano (ver DEFERRED_STORE_NAMES/loadAll); espera terminar antes de inicializar a
-            // tela, pra nunca abrir incompleta logo após o login.
-            if ((tabName === 'simulado' || tabName === 'discursivas') && window.__firestoreBackgroundLoadPromise) {
+            // Item 2/9: Simulado, Discursivas, Diagnóstico de Prova e Ciclo de Estudos dependem
+            // de coleções que agora carregam em segundo plano (ver DEFERRED_STORE_NAMES/loadAll);
+            // espera terminar antes de chamar o render direto de cada uma, pra nunca abrir
+            // incompleta logo após o F5/login.
+            const abasComRenderDiretoQueDependemDoSegundoPlano = ['simulado', 'discursivas', 'diagnostico-prova', 'ciclo-estudos'];
+            if (abasComRenderDiretoQueDependemDoSegundoPlano.includes(tabName) && window.__firestoreBackgroundLoadPromise) {
                 try { await window.__firestoreBackgroundLoadPromise; } catch (errBg) { /* já logado em loadAll */ }
             }
+            if (tabName === 'diagnostico-prova') { renderDiagnosticoProva(); }
             if (tabName === 'simulado') { carregarTelaSimulado(); }
             if (tabName === 'ciclo-estudos') { renderCicloEstudos(); }
             if (tabName === 'configuracoes') {
@@ -9860,9 +9960,72 @@ const reabrirResultadoSimulado = (simId) => {
             if (tabName === 'discursivas') {
                 switchSubDiscursivas('sub-tab-disc-praticar');
             }
+            // Item 2: Caderno de Erros, Revisar Questões e Tarefas não têm chamada de render
+            // direta acima — dependem só deste caminho genérico (invalidateSimuladoCache +
+            // loadAllData) pra se popular; por isso o await entra aqui também, cobrindo as 3
+            // juntas em vez de duplicado tab por tab.
+            const abasQueDependemSoDoLoadAllData = ['caderno-erros', 'revisao-dia', 'tarefas'];
+            if (abasQueDependemSoDoLoadAllData.includes(tabName) && window.__firestoreBackgroundLoadPromise) {
+                try { await window.__firestoreBackgroundLoadPromise; } catch (errBg) { /* já logado em loadAll */ }
+            }
             invalidateSimuladoCache(); loadAllData();
         };
 
+
+        // Item 11: ordenação manual das colunas de concursos (campo `ordem`), compartilhada
+        // entre Matriz de Editais e Editais & Pesos, em vez de sempre alfabética.
+        function compararConcursosPorOrdem(a, b) {
+            const ordA = (typeof a.ordem === 'number' && !isNaN(a.ordem)) ? a.ordem : Infinity;
+            const ordB = (typeof b.ordem === 'number' && !isNaN(b.ordem)) ? b.ordem : Infinity;
+            if (ordA !== ordB) return ordA - ordB;
+            return (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' });
+        }
+        window.compararConcursosPorOrdem = compararConcursosPorOrdem;
+
+        // Move a coluna de um concurso uma posição pra esquerda (delta -1) ou direita (delta +1),
+        // usando o campo `ordem` da store `concursos`. Normaliza a ordem de todos na primeira vez
+        // que isso é usado (concursos antigos ainda não têm `ordem` definido).
+        window.moverConcursoOrdem = (concursoId, delta) => {
+            if (typeof db === 'undefined' || !db) return;
+            const tx = db.transaction(['concursos'], 'readwrite');
+            const store = tx.objectStore('concursos');
+            store.getAll().onsuccess = (e) => {
+                const todos = (e.target.result || []).slice().sort(compararConcursosPorOrdem);
+                const precisaNormalizar = todos.some(c => typeof c.ordem !== 'number' || isNaN(c.ordem));
+                if (precisaNormalizar) {
+                    todos.forEach((c, idx) => { c.ordem = idx; });
+                }
+
+                const idx = todos.findIndex(c => Number(c.id) === Number(concursoId));
+                const novoIdx = idx + delta;
+                if (idx === -1 || novoIdx < 0 || novoIdx >= todos.length) {
+                    // Nada a mover (já está na ponta), mas se normalizou grava mesmo assim.
+                    if (!precisaNormalizar) return;
+                }
+
+                if (idx !== -1 && novoIdx >= 0 && novoIdx < todos.length) {
+                    const temp = todos[idx].ordem;
+                    todos[idx].ordem = todos[novoIdx].ordem;
+                    todos[novoIdx].ordem = temp;
+                }
+
+                const registrosParaGravar = precisaNormalizar ? todos : [todos[idx], todos[novoIdx]].filter(Boolean);
+                let pendentes = registrosParaGravar.length;
+                if (pendentes === 0) return;
+                const finalizarMovimentacao = () => {
+                    pendentes--;
+                    if (pendentes <= 0) {
+                        if (typeof renderMatrizPesos === 'function') renderMatrizPesos();
+                        if (typeof renderMatrizEditais === 'function') renderMatrizEditais();
+                    }
+                };
+                registrosParaGravar.forEach(c => {
+                    const reqPut = store.put(c);
+                    reqPut.onsuccess = finalizarMovimentacao;
+                    reqPut.onerror = finalizarMovimentacao;
+                });
+            };
+        };
 
         // --- MATRIZ DE EDITAIS ENGINE (v86.105) ---
         let matrizEditaisCache = { concursos: [], materias: [], assuntos: [], links: [] };
@@ -9875,7 +10038,7 @@ const reabrirResultadoSimulado = (simId) => {
 
             const tx = db.transaction(storesToOpen, 'readonly');
             tx.objectStore('concursos').getAll().onsuccess = (eC) => {
-                matrizEditaisCache.concursos = (eC.target.result || []).slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' }));
+                matrizEditaisCache.concursos = (eC.target.result || []).slice().sort(compararConcursosPorOrdem);
                 
                 tx.objectStore('materias').getAll().onsuccess = (eM) => {
                     matrizEditaisCache.materias = eM.target.result || [];
@@ -10265,22 +10428,41 @@ const reabrirResultadoSimulado = (simId) => {
             const tx = db.transaction(['concurso_materia'], 'readwrite');
             const store = tx.objectStore('concurso_materia');
 
-            store.clear().onsuccess = () => {
+            // v-fix (Item 1): o shim de Firestore não implementa store.clear() — usava
+            // isso antes e a gravação simplesmente não acontecia (sem erro visível).
+            // Agora: lê tudo, apaga registro por registro e só então grava os novos,
+            // avisando sucesso só quando a gravação terminar de fato.
+            function finalizarSalvamento() {
+                showToast("Matriz de Editais salva com sucesso! 🎯", "success");
+                if (typeof invalidateSimuladoCache === 'function') invalidateSimuladoCache();
+                if (typeof loadAllData === 'function') loadAllData();
+            }
+
+            function gravarNovosRegistros() {
                 let pending = newRecords.length;
                 if (pending === 0) {
-                    showToast("Matriz de Editais salva com sucesso! 🎯", "success");
-                    if (typeof invalidateSimuladoCache === 'function') invalidateSimuladoCache();
-                    if (typeof loadAllData === 'function') loadAllData();
+                    finalizarSalvamento();
                     return;
                 }
                 newRecords.forEach(rec => {
                     store.add(rec).onsuccess = () => {
                         pending--;
-                        if (pending <= 0) {
-                            showToast("Matriz de Editais salva com sucesso! 🎯", "success");
-                            if (typeof invalidateSimuladoCache === 'function') invalidateSimuladoCache();
-                            if (typeof loadAllData === 'function') loadAllData();
-                        }
+                        if (pending <= 0) finalizarSalvamento();
+                    };
+                });
+            }
+
+            store.getAll().onsuccess = (e) => {
+                const existentes = e.target.result || [];
+                let pendingDel = existentes.length;
+                if (pendingDel === 0) {
+                    gravarNovosRegistros();
+                    return;
+                }
+                existentes.forEach(rec => {
+                    store.delete(rec.id).onsuccess = () => {
+                        pendingDel--;
+                        if (pendingDel <= 0) gravarNovosRegistros();
                     };
                 });
             };
@@ -10331,7 +10513,7 @@ const reabrirResultadoSimulado = (simId) => {
 
             concStore.getAll().onsuccess = (eC) => {
                 const concursos = eC.target.result || [];
-                concursos.sort((a,b) => a.nome.localeCompare(b.nome));
+                concursos.sort(compararConcursosPorOrdem);
 
                 matStore.getAll().onsuccess = (eM) => {
                     const materias = eM.target.result || [];
@@ -10366,11 +10548,13 @@ const reabrirResultadoSimulado = (simId) => {
 
                         let colTotals = {};
 
-                        concursos.forEach(c => {
+                        concursos.forEach((c, idxCol) => {
                             const cId = Number(c.id);
                             const isFocus = activeFocusIds.includes(cId);
                             const thBgClass = isFocus ? 'bg-purple-950 text-purple-200 border-purple-800' : 'bg-gray-800 text-gray-300 border-gray-700';
                             const safeNome = (c.nome || '').replace(/'/g, "\'").replace(/"/g, '&quot;');
+                            const ehPrimeiraCol = idxCol === 0;
+                            const ehUltimaCol = idxCol === concursos.length - 1;
 
                             let colSum = 0;
                             roots.forEach(m => {
@@ -10391,6 +10575,13 @@ const reabrirResultadoSimulado = (simId) => {
                                                     <i data-lucide="more-vertical" class="w-4 h-4"></i>
                                                 </button>
                                                 <div id="dropdown-menu-conc-${cId}" class="hidden absolute right-0 mt-1 w-44 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-50 py-1 text-left normal-case font-sans">
+                                                    <button onclick="window.moverConcursoOrdem(${cId}, -1)" ${ehPrimeiraCol ? 'disabled' : ''} class="w-full px-3 py-1.5 text-xs text-left text-gray-200 hover:bg-gray-700 flex items-center space-x-2 disabled:opacity-30 disabled:pointer-events-none">
+                                                        <span>▲ Mover para Esquerda</span>
+                                                    </button>
+                                                    <button onclick="window.moverConcursoOrdem(${cId}, 1)" ${ehUltimaCol ? 'disabled' : ''} class="w-full px-3 py-1.5 text-xs text-left text-gray-200 hover:bg-gray-700 flex items-center space-x-2 disabled:opacity-30 disabled:pointer-events-none">
+                                                        <span>▼ Mover para Direita</span>
+                                                    </button>
+                                                    <div class="border-t border-gray-700 my-1"></div>
                                                     <button onclick="window.toggleConcursoFocoPesos(${cId})" class="w-full px-3 py-1.5 text-xs text-left text-gray-200 hover:bg-gray-700 flex items-center space-x-2">
                                                         <span>${isFocus ? '⚪ Remover dos Focos' : '🎯 Marcar como Foco'}</span>
                                                     </button>
@@ -10430,8 +10621,8 @@ tbodyHtml += `
     <td class="p-2.5 sticky left-0 z-20 bg-gray-800 text-white font-bold text-xs border-r border-b border-gray-700 min-w-[290px] shadow-sm">
         <div class="flex flex-col space-y-1">
             <div class="flex items-center justify-between">
-                <span class="truncate max-w-[200px]" title="${m.nome}">${m.nome}</span>
-                <span id="status-icon-mat-${mId}">${statusIcon}</span>
+                <span class="break-words min-w-0" title="${m.nome}">${m.nome}</span>
+                <span id="status-icon-mat-${mId}" class="shrink-0">${statusIcon}</span>
             </div>
             <div class="flex items-center space-x-1.5 font-normal">
                 <span class="text-xxs text-gray-400 font-sans" title="Data de Conclusão da Teoria">📅 Teoria:</span>
@@ -10614,24 +10805,42 @@ tbodyHtml += `
 
             const tx = db.transaction(['concurso_pesos', 'simulados'], 'readwrite');
             const store = tx.objectStore('concurso_pesos');
-            store.clear().onsuccess = () => {
+
+            // v-fix (Item 1): o shim de Firestore não implementa store.clear() — a
+            // gravação não acontecia de verdade. Agora: lê tudo, apaga um a um e só
+            // então grava os novos pesos.
+            function finalizarSalvamentoPesos() {
+                if (typeof showToast === 'function') showToast(itemsToAdd.length === 0 ? "Pesos salvos com sucesso!" : "Todos os pesos dos editais foram salvos com sucesso!", "success");
+                if (typeof invalidateSimuladoCache === 'function') invalidateSimuladoCache();
+                if (typeof loadAllData === 'function') loadAllData();
+                renderMatrizPesos();
+            }
+
+            function gravarNovosPesos() {
                 let count = 0;
                 if (itemsToAdd.length === 0) {
-                    if (typeof showToast === 'function') showToast("Pesos salvos com sucesso!", "success");
-                    if (typeof invalidateSimuladoCache === 'function') invalidateSimuladoCache();
-                    if (typeof loadAllData === 'function') loadAllData();
-                    renderMatrizPesos();
+                    finalizarSalvamentoPesos();
                     return;
                 }
                 itemsToAdd.forEach(item => {
                     store.add(item).onsuccess = () => {
                         count++;
-                        if (count === itemsToAdd.length) {
-                            if (typeof showToast === 'function') showToast("Todos os pesos dos editais foram salvos com sucesso!", "success");
-                            if (typeof invalidateSimuladoCache === 'function') invalidateSimuladoCache();
-                            if (typeof loadAllData === 'function') loadAllData();
-                            renderMatrizPesos();
-                        }
+                        if (count === itemsToAdd.length) finalizarSalvamentoPesos();
+                    };
+                });
+            }
+
+            store.getAll().onsuccess = (e) => {
+                const existentes = e.target.result || [];
+                let pendingDel = existentes.length;
+                if (pendingDel === 0) {
+                    gravarNovosPesos();
+                    return;
+                }
+                existentes.forEach(rec => {
+                    store.delete(rec.id).onsuccess = () => {
+                        pendingDel--;
+                        if (pendingDel <= 0) gravarNovosPesos();
                     };
                 });
             };
@@ -11955,6 +12164,7 @@ const runAllRenderers = () => {
         };
         const executeRunAllRenderersLogic = () => {
             try { updateDashboardKPIs(); } catch(e) { console.error("Error in updateDashboardKPIs:", e); }
+            try { renderStreakEstudo(); } catch(e) { console.error("Error in renderStreakEstudo:", e); }
             try { renderSelectOptions(); } catch(e) { console.error("Error in renderSelectOptions:", e); }
             try { renderRevisoesHoje(); } catch(e) { console.error("Error in renderRevisoesHoje:", e); }
             try { renderErrosHoje(); } catch(e) { console.error("Error in renderErrosHoje:", e); }
@@ -12266,10 +12476,66 @@ const loadAllData = () => {
             };
         }
 
+        // Item 4: sequência de dias de estudo (🔥 streak), em cima de historico_tentativas —
+        // qualquer dia com pelo menos 1 tentativa de questão conta como "dia estudado". Indicador
+        // passivo só: sem notificação, som ou alerta de "vai perder a sequência".
+        const renderStreakEstudo = () => {
+            const txtEl = document.getElementById('streak-dias-texto');
+            const recordeEl = document.getElementById('streak-recorde-texto');
+            if (!txtEl || !db || !db.objectStoreNames.contains('historico_tentativas')) return;
+
+            // historico_tentativas agora carrega em segundo plano (Item 2) — mostra "carregando"
+            // em vez de uma sequência provisória (que poderia mostrar 0 e depois pular pro valor real).
+            if (window.__dadosPesadosProntos === false) {
+                txtEl.innerText = 'Carregando sequência…';
+                if (recordeEl) recordeEl.innerText = '';
+                return;
+            }
+
+            const tx = db.transaction(['historico_tentativas'], 'readonly');
+            tx.objectStore('historico_tentativas').getAll().onsuccess = (e) => {
+                const logs = e.target.result || [];
+                const diasEstudados = new Set();
+                logs.forEach(log => { if (log.data) diasEstudados.add(log.data); });
+
+                const todayStr = getTodayStr();
+                const ontemStr = addDaysToLocalStr(todayStr, -1);
+
+                // Sequência atual: conta pra trás a partir de hoje; se hoje ainda não tem
+                // estudo registrado, começa de ontem — não quebra a sequência antes do fim do dia.
+                const diaBase = diasEstudados.has(todayStr) ? todayStr : ontemStr;
+                let streakAtual = 0;
+                let cursor = diaBase;
+                while (diasEstudados.has(cursor)) {
+                    streakAtual++;
+                    cursor = addDaysToLocalStr(cursor, -1);
+                }
+
+                // Recorde pessoal: maior sequência de dias consecutivos já alcançada, olhando
+                // todo o histórico de dias estudados (não só a sequência atual).
+                const diasOrdenados = Array.from(diasEstudados).sort();
+                let recorde = 0, atual = 0, anterior = null;
+                diasOrdenados.forEach(d => {
+                    atual = (anterior && addDaysToLocalStr(anterior, 1) === d) ? atual + 1 : 1;
+                    if (atual > recorde) recorde = atual;
+                    anterior = d;
+                });
+                recorde = Math.max(recorde, streakAtual);
+
+                txtEl.innerText = `🔥 ${streakAtual} ${streakAtual === 1 ? 'dia seguido' : 'dias seguidos'} estudando`;
+                if (recordeEl) recordeEl.innerText = `Recorde: ${recorde} ${recorde === 1 ? 'dia' : 'dias'}`;
+            };
+        };
+
         const updateDashboardKPIs = () => {
             const todayStr = getTodayStr();
             renderPainelCoberturaMaterias();
             atualizarConcursosFocoDashboard();
+
+            // Item 2: mostra/esconde o aviso de "carregando em segundo plano" conforme
+            // window.__dadosPesadosProntos (setado em loadAll quando as coleções adiadas chegam).
+            const avisoCarregando = document.getElementById('dashboard-carregando-pesados-aviso');
+            if (avisoCarregando) avisoCarregando.classList.toggle('hidden', window.__dadosPesadosProntos !== false);
 
             const transaction = db.transaction(['materias', 'horas_estudo', 'assuntos', 'revisoes', 'caderno_erros', 'questoes'], 'readonly');
             const matStore = transaction.objectStore('materias');
@@ -12338,10 +12604,13 @@ const loadAllData = () => {
                 studyStore.getAll().onsuccess = (ev) => {
                     const logs = ev.target.result;
                     let minutesByMateria = {};
-                    let minutesByDiaSemana = [0, 0, 0, 0, 0, 0, 0]; // Seg=0 ... Dom=6, sempre semana atual (independente do filtro)
+                    let minutesByDiaSemana = [0, 0, 0, 0, 0, 0, 0]; // Seg=0 ... Dom=6
+                    // Item 6: semana exibida no gráfico "Por dia" é navegável (◀ ▶), independente
+                    // do filtro PERÍODO do topo — window.__dashDiaSemanaOffset, 0 = semana atual.
+                    const diaSemanaOffset = window.__dashDiaSemanaOffset || 0;
 
                     logs.forEach(log => {
-                        if (isDateInCurrentWeek(log.data)) {
+                        if (isDateInWeekWithOffset(log.data, diaSemanaOffset)) {
                             const dParts = String(log.data).split('-');
                             if (dParts.length === 3) {
                                 const logDate = new Date(parseInt(dParts[0]), parseInt(dParts[1]) - 1, parseInt(dParts[2]));
@@ -12452,10 +12721,23 @@ const loadAllData = () => {
                         });
                     }
 
-                    // Show/hide the outer Tempo de Estudo visão wrapper and apply the active Por dia / Por matéria mode
+                    // Item 6: texto do intervalo da semana exibida + desabilita "próxima" quando já
+                    // está na semana atual (não navega para o futuro).
+                    const txtSemanaRange = document.getElementById('txt-estudo-dia-semana-range');
+                    if (txtSemanaRange) {
+                        const { monday, sunday } = getWeekRangeWithOffset(diaSemanaOffset);
+                        const fmt = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+                        txtSemanaRange.innerText = diaSemanaOffset === 0 ? `Semana atual (${fmt(monday)}–${fmt(sunday)})` : `${fmt(monday)}–${fmt(sunday)}`;
+                    }
+                    const btnSemanaNext = document.getElementById('btn-estudo-dia-semana-next');
+                    if (btnSemanaNext) btnSemanaNext.disabled = (diaSemanaOffset >= 0);
+
+                    // Show/hide the outer Tempo de Estudo visão wrapper and apply the active Por dia / Por matéria mode.
+                    // Item 6: enquanto o usuário navegou pra uma semana sem dados (offset != 0), mantém o
+                    // bloco visível mesmo sem dado na semana, pra não prender a navegação escondida.
                     const tempoVisaoWrapper = document.getElementById('container-estudo-tempo-visao-wrapper');
                     if (tempoVisaoWrapper) {
-                        if (hasDiaData || hasMateriaData) {
+                        if (hasDiaData || hasMateriaData || diaSemanaOffset !== 0) {
                             tempoVisaoWrapper.classList.remove('hidden');
                         } else {
                             tempoVisaoWrapper.classList.add('hidden');
@@ -12505,11 +12787,23 @@ const loadAllData = () => {
                             }
                             cursor.continue();
                         } else {
-                            const elKpiRev = document.getElementById('kpi-revisoes-pendentes'); if (elKpiRev) elKpiRev.innerText = pendingRevCount * 5;
+                            // Item 2: questoes/revisoes agora carregam em segundo plano — enquanto
+                            // não chegaram (window.__dadosPesadosProntos ainda false), mostra "…"
+                            // em vez de 0/escondido, pra não parecer que não há nada pendente.
+                            const aindaCarregando = window.__dadosPesadosProntos === false;
+                            const elKpiRev = document.getElementById('kpi-revisoes-pendentes');
+                            if (elKpiRev) elKpiRev.innerText = aindaCarregando ? '…' : (pendingRevCount * 5);
                             const badge = document.getElementById('badge-revisao');
-                            if (pendingRevCount > 0) {
+                            if (aindaCarregando) {
+                                badge.innerText = '…';
+                                badge.classList.remove('hidden');
+                                badge.classList.add('bg-gray-600');
+                                badge.classList.remove('bg-red-600');
+                            } else if (pendingRevCount > 0) {
                                 badge.innerText = pendingRevCount;
                                 badge.classList.remove('hidden');
+                                badge.classList.remove('bg-gray-600');
+                                badge.classList.add('bg-red-600');
                             } else {
                                 badge.classList.add('hidden');
                             }
@@ -12529,11 +12823,22 @@ const loadAllData = () => {
                     }
                     cursor.continue();
                 } else {
-                    const elKpiErr = document.getElementById('kpi-erros-pendentes'); if (elKpiErr) elKpiErr.innerText = activeErrosCount;
+                    // Item 2: caderno_erros agora carrega em segundo plano — mesmo tratamento
+                    // de "…" em vez de 0/escondido enquanto não chegou.
+                    const aindaCarregandoErros = window.__dadosPesadosProntos === false;
+                    const elKpiErr = document.getElementById('kpi-erros-pendentes');
+                    if (elKpiErr) elKpiErr.innerText = aindaCarregandoErros ? '…' : activeErrosCount;
                     const badge = document.getElementById('badge-erros');
-                    if (activeErrosCount > 0) {
+                    if (aindaCarregandoErros) {
+                        badge.innerText = '…';
+                        badge.classList.remove('hidden');
+                        badge.classList.add('bg-gray-600');
+                        badge.classList.remove('bg-yellow-600');
+                    } else if (activeErrosCount > 0) {
                         badge.innerText = activeErrosCount;
                         badge.classList.remove('hidden');
+                        badge.classList.remove('bg-gray-600');
+                        badge.classList.add('bg-yellow-600');
                     } else {
                         badge.classList.add('hidden');
                     }
@@ -14981,14 +15286,7 @@ const loadAllData = () => {
                                     <span>🔗 Materiais de Apoio & Links da Matéria:</span>
                                 </p>
                                 <div class="flex flex-wrap items-center gap-2 pt-1">
-                                    ${err._nbLink ? `
-                                        <a href="${err._nbLink}" target="_blank" rel="noopener noreferrer"
-                                           class="inline-flex items-center space-x-1.5 bg-indigo-700/80 hover:bg-indigo-600 text-white text-xs font-bold py-1.5 px-3 rounded-lg shadow transition border border-indigo-500/50"
-                                           title="Abrir Caderno no NotebookLM em nova guia">
-                                            <span>📓 Caderno NotebookLM</span>
-                                            <i data-lucide="external-link" class="w-3.5 h-3.5 ml-0.5"></i>
-                                        </a>
-                                    ` : ''}
+                                    ${err._nbLink ? renderBotaoSecundario('notebook-text', 'Caderno NotebookLM', { href: err._nbLink, rel: 'noopener noreferrer', title: 'Abrir Caderno no NotebookLM em nova guia' }) : ''}
                                     ${ass && ass.pdf_data && ass.pdf_data.trim() ? (typeof renderPDFLinks === 'function' ? renderPDFLinks(ass.pdf_data, ass.pdf_name) : `<span class="text-xs text-gray-300 font-mono">${ass.pdf_data}</span>`) : ''}
                                 </div>
                             </div>
@@ -15593,20 +15891,11 @@ const loadAllData = () => {
                                 const isLink = url.startsWith('http://') || url.startsWith('https://');
                                 if (isLink) {
                                     hasLink = true;
-                                    bibLinksList.innerHTML += `
-                                        <a href="${url}" target="_blank" class="flex items-center justify-between bg-gray-950/60 hover:bg-gray-900 border border-gray-750 px-3 py-1.5 rounded-lg text-xxs text-blue-400 hover:text-blue-300 font-medium transition group">
-                                            <span class="truncate max-w-[140px]" title="${label}">${label}</span>
-                                            <i data-lucide="external-link" class="w-3.5 h-3.5 text-gray-500 group-hover:text-blue-400 transition shrink-0 ml-1"></i>
-                                        </a>
-                                    `;
+                                    // Item 8: padronizado pro mesmo amarelo/âmbar de referência (via renderBotaoSecundario).
+                                    bibLinksList.innerHTML += `<div class="block">${renderBotaoSecundario('external-link', label, { href: url, title: label })}</div>`;
                                 } else if (trimmed.length > 5 && trimmed.startsWith('data:')) {
                                     hasLink = true;
-                                    bibLinksList.innerHTML += `
-                                        <a href="${trimmed}" download="${ass.pdf_name || 'aula.pdf'}" class="flex items-center justify-between bg-gray-950/60 hover:bg-gray-900 border border-gray-750 px-3 py-1.5 rounded-lg text-xxs text-green-400 hover:text-green-300 font-medium transition group">
-                                            <span class="truncate max-w-[140px]" title="Baixar PDF">Baixar PDF Anexado</span>
-                                            <i data-lucide="download" class="w-3.5 h-3.5 text-gray-500 group-hover:text-green-400 transition shrink-0 ml-1"></i>
-                                        </a>
-                                    `;
+                                    bibLinksList.innerHTML += `<div class="block">${renderBotaoSecundario('download', 'Baixar PDF Anexado', { href: trimmed, download: ass.pdf_name || 'aula.pdf', title: 'Baixar PDF' })}</div>`;
                                 }
                             });
                             if (!hasLink) {
@@ -15639,19 +15928,10 @@ const loadAllData = () => {
 
                                 const isLink = url.startsWith('http://') || url.startsWith('https://');
                                 if (isLink) {
-                                    bibLinksBotoesRow.innerHTML += `
-                                        <a href="${url}" target="_blank" class="text-xs bg-gray-800 hover:bg-gray-700 border border-gray-700 text-blue-300 hover:text-blue-200 px-2.5 py-1 rounded-lg flex items-center space-x-1 transition whitespace-nowrap">
-                                            <i data-lucide="play-circle" class="w-3.5 h-3.5"></i>
-                                            <span>${label}</span>
-                                        </a>
-                                    `;
+                                    // Item 8: padronizado pro mesmo amarelo/âmbar de referência.
+                                    bibLinksBotoesRow.innerHTML += renderBotaoSecundario('play-circle', label, { href: url });
                                 } else if (trimmed.length > 5 && trimmed.startsWith('data:')) {
-                                    bibLinksBotoesRow.innerHTML += `
-                                        <a href="${trimmed}" download="${ass.pdf_name || 'aula.pdf'}" class="text-xs bg-gray-800 hover:bg-gray-700 border border-gray-700 text-green-300 hover:text-green-200 px-2.5 py-1 rounded-lg flex items-center space-x-1 transition whitespace-nowrap">
-                                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                                            <span>PDF Anexado</span>
-                                        </a>
-                                    `;
+                                    bibLinksBotoesRow.innerHTML += renderBotaoSecundario('download', 'PDF Anexado', { href: trimmed, download: ass.pdf_name || 'aula.pdf' });
                                 }
                             });
                         }
@@ -16342,7 +16622,7 @@ const loadAllData = () => {
         <div class="flex items-center justify-between border-b border-gray-700 pb-3">
             <div class="flex items-center space-x-2 text-amber-400">
                 <i data-lucide="shield-check" class="w-6 h-6"></i>
-                <h3 class="text-lg font-bold text-white"><span class="grayscale" style="filter:grayscale(1)">🚀</span> Gerar Simulado de Varredura</h3>
+                <h3 class="text-lg font-bold text-white">Gerar Simulado de Varredura</h3>
             </div>
             <button onclick="window.fecharModalGerarVarredura()" class="text-gray-400 hover:text-white p-1 rounded-lg">
                 <i data-lucide="x" class="w-5 h-5"></i>
@@ -17647,28 +17927,61 @@ const loadAllData = () => {
                     const backupData = JSON.parse(e.target.result);
                     const fullStoresList = ['concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes', 'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config', 'config_usuario'];
                     const storesList = fullStoresList.filter(s => db.objectStoreNames.contains(s));
-                    
-                    // Clear and rewrite everything
-                    const transaction = db.transaction(storesList, 'readwrite');
-                    
-                    storesList.forEach(storeName => {
-                        const store = transaction.objectStore(storeName);
-                        store.clear();
-                        if (backupData[storeName] && Array.isArray(backupData[storeName])) {
-                            backupData[storeName].forEach(record => {
-                                store.add(record);
-                            });
-                        }
-                    });
 
-                    transaction.oncomplete = () => {
+                    // v-fix (Item 1): o shim de Firestore não implementa store.clear() — a
+                    // limpeza não acontecia de verdade em modo nuvem. Agora, por store: lê
+                    // tudo, apaga registro por registro e só então grava os do backup; só
+                    // chama o callback final quando TODAS as stores terminarem de verdade
+                    // (em vez de confiar no transaction.oncomplete, que no shim dispara
+                    // num setTimeout(0) sem esperar as gravações de fato).
+                    const transaction = db.transaction(storesList, 'readwrite');
+                    let storesPendentes = storesList.length;
+
+                    function finalizarRestauracao() {
                         _restaurarLocalStorageDoBackup(backupData._localStorage);
                         showToast("Banco de dados restaurado com sucesso!", "success");
                         invalidateSimuladoCache(); loadAllData();
                         atualizarListaBancasConhecidas();
                         // Reset input
                         event.target.value = null;
-                    };
+                    }
+
+                    function finalizarStore() {
+                        storesPendentes--;
+                        if (storesPendentes <= 0) finalizarRestauracao();
+                    }
+
+                    if (storesList.length === 0) {
+                        finalizarRestauracao();
+                    } else {
+                        storesList.forEach(storeName => {
+                            const store = transaction.objectStore(storeName);
+                            const novosRegistros = (backupData[storeName] && Array.isArray(backupData[storeName])) ? backupData[storeName] : [];
+
+                            function gravarNovos() {
+                                let pendingAdd = novosRegistros.length;
+                                if (pendingAdd === 0) { finalizarStore(); return; }
+                                novosRegistros.forEach(record => {
+                                    store.add(record).onsuccess = () => {
+                                        pendingAdd--;
+                                        if (pendingAdd <= 0) finalizarStore();
+                                    };
+                                });
+                            }
+
+                            store.getAll().onsuccess = (ev) => {
+                                const existentes = ev.target.result || [];
+                                let pendingDel = existentes.length;
+                                if (pendingDel === 0) { gravarNovos(); return; }
+                                existentes.forEach(rec => {
+                                    store.delete(rec.id).onsuccess = () => {
+                                        pendingDel--;
+                                        if (pendingDel <= 0) gravarNovos();
+                                    };
+                                });
+                            };
+                        });
+                    }
                 } catch (err) {
                     showToast("Erro ao decodificar backup! Arquivo corrompido.", "error");
                 }
@@ -17742,19 +18055,51 @@ const loadAllData = () => {
                 const fullStoresList = ['concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes', 'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config', 'config_usuario'];
                 const storesList = fullStoresList.filter(s => db.objectStoreNames.contains(s));
                 const transaction = db.transaction(storesList, 'readwrite');
+
+                // v-fix (Item 1): mesmo ajuste do importBackup — o shim de Firestore não
+                // implementa store.clear(), então lê tudo, apaga um a um e só então grava
+                // os do backup, esperando TODAS as stores terminarem antes de resolver.
+                let storesPendentes = storesList.length;
+                function finalizarStore() {
+                    storesPendentes--;
+                    if (storesPendentes <= 0) {
+                        _restaurarLocalStorageDoBackup(backupData._localStorage);
+                        invalidateSimuladoCache(); loadAllData();
+                        atualizarListaBancasConhecidas();
+                        resolve();
+                    }
+                }
+
+                if (storesList.length === 0) { resolve(); return; }
+
                 storesList.forEach(storeName => {
                     const store = transaction.objectStore(storeName);
-                    store.clear();
-                    if (backupData[storeName] && Array.isArray(backupData[storeName])) {
-                        backupData[storeName].forEach(record => store.add(record));
+                    const novosRegistros = (backupData[storeName] && Array.isArray(backupData[storeName])) ? backupData[storeName] : [];
+
+                    function gravarNovos() {
+                        let pendingAdd = novosRegistros.length;
+                        if (pendingAdd === 0) { finalizarStore(); return; }
+                        novosRegistros.forEach(record => {
+                            store.add(record).onsuccess = () => {
+                                pendingAdd--;
+                                if (pendingAdd <= 0) finalizarStore();
+                            };
+                        });
                     }
+
+                    store.getAll().onsuccess = (ev) => {
+                        const existentes = ev.target.result || [];
+                        let pendingDel = existentes.length;
+                        if (pendingDel === 0) { gravarNovos(); return; }
+                        existentes.forEach(rec => {
+                            store.delete(rec.id).onsuccess = () => {
+                                pendingDel--;
+                                if (pendingDel <= 0) gravarNovos();
+                            };
+                        });
+                    };
                 });
-                transaction.oncomplete = () => {
-                    _restaurarLocalStorageDoBackup(backupData._localStorage);
-                    invalidateSimuladoCache(); loadAllData();
-                    atualizarListaBancasConhecidas();
-                    resolve();
-                };
+
                 transaction.onerror = (e) => reject(e.target.error);
                 transaction.onabort = (e) => reject(e.target.error);
             });
@@ -18850,17 +19195,28 @@ const loadAllData = () => {
                             if (typeof atualizarLabelTeoriaFila === 'function') atualizarLabelTeoriaFila();
 
                             // Update Badge & KPI
+                            // Item 2: historico_tentativas/questoes agora carregam em segundo
+                            // plano e afetam o intervalo dinâmico (logo a própria contagem) —
+                            // mostra "…" em vez do valor provisório enquanto não chegaram.
+                            const aindaCarregandoTeoria = window.__dadosPesadosProntos === false;
                             const countBadge = document.getElementById('badge-revisar-teoria');
                             if (countBadge) {
-                                if (listDue.length > 0) {
+                                if (aindaCarregandoTeoria) {
+                                    countBadge.innerText = '…';
+                                    countBadge.classList.remove('hidden');
+                                    countBadge.classList.add('bg-gray-600');
+                                    countBadge.classList.remove('bg-green-600');
+                                } else if (listDue.length > 0) {
                                     countBadge.innerText = listDue.length;
                                     countBadge.classList.remove('hidden');
+                                    countBadge.classList.remove('bg-gray-600');
+                                    countBadge.classList.add('bg-green-600');
                                 } else {
                                     countBadge.classList.add('hidden');
                                 }
                             }
                             const countTeorHoje = document.getElementById('count-teor-hoje');
-                            if (countTeorHoje) countTeorHoje.innerText = listDue.length;
+                            if (countTeorHoje) countTeorHoje.innerText = aindaCarregandoTeoria ? '…' : listDue.length;
 
                             // Populate Dashboard Table and theory list
                             if (listDue.length === 0) {
@@ -19659,6 +20015,108 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
         };
         window.abrirResumoEmNovaAba = abrirResumoEmNovaAba;
 
+        // --- Item 3: Toggle Tabela/Gráfico do Diagnóstico de Prova (Seções 1 e 2) ---
+        window.__diagVisaoTabela1 = window.__diagVisaoTabela1 || 'tabela';
+        window.__diagVisaoTabela2 = window.__diagVisaoTabela2 || 'tabela';
+
+        const _diagToggleClasseAtiva = "px-2.5 py-1 text-xxs font-bold rounded-md transition bg-red-600 text-white shadow";
+        const _diagToggleClasseInativa = "px-2.5 py-1 text-xxs font-bold rounded-md transition text-gray-400 hover:text-white";
+
+        window.setVisaoDiagTabela1 = (modo) => {
+            window.__diagVisaoTabela1 = modo;
+            const btnTabela = document.getElementById('btn-diag1-tabela');
+            const btnGrafico = document.getElementById('btn-diag1-grafico');
+            const elTabela = document.getElementById('diag-tabela-wrapper-1');
+            const elGrafico = document.getElementById('diag-chart-wrapper-1');
+            if (btnTabela) btnTabela.className = modo === 'tabela' ? _diagToggleClasseAtiva : _diagToggleClasseInativa;
+            if (btnGrafico) btnGrafico.className = modo === 'grafico' ? _diagToggleClasseAtiva : _diagToggleClasseInativa;
+            if (elTabela) elTabela.classList.toggle('hidden', modo !== 'tabela');
+            if (elGrafico) elGrafico.classList.toggle('hidden', modo !== 'grafico');
+        };
+
+        window.setVisaoDiagTabela2 = (modo) => {
+            window.__diagVisaoTabela2 = modo;
+            const btnTabela = document.getElementById('btn-diag2-tabela');
+            const btnGrafico = document.getElementById('btn-diag2-grafico');
+            const elTabela = document.getElementById('diag-tabela-wrapper-2');
+            const elGrafico = document.getElementById('diag-chart-wrapper-2');
+            if (btnTabela) btnTabela.className = modo === 'tabela' ? _diagToggleClasseAtiva : _diagToggleClasseInativa;
+            if (btnGrafico) btnGrafico.className = modo === 'grafico' ? _diagToggleClasseAtiva : _diagToggleClasseInativa;
+            if (elTabela) elTabela.classList.toggle('hidden', modo !== 'tabela');
+            if (elGrafico) elGrafico.classList.toggle('hidden', modo !== 'grafico');
+        };
+
+        function _diagScatterRenderSvg(pontos) {
+            const largura = 600, altura = 300;
+            const padLeft = 34, padRight = 16, padTop = 16, padBottom = 40;
+            const areaLargura = largura - padLeft - padRight;
+            const areaAltura = altura - padTop - padBottom;
+
+            const maxPeso = Math.max(5, ...pontos.map(p => p.peso || 0)) * 1.12;
+
+            const x = (peso) => padLeft + (maxPeso > 0 ? (peso / maxPeso) * areaLargura : 0);
+            const y = (pct) => padTop + areaAltura - (pct / 100) * areaAltura;
+
+            const linhasGuiaY = [0, 25, 50, 75, 100].map(pct => `
+                <line x1="${padLeft}" y1="${y(pct).toFixed(1)}" x2="${largura - padRight}" y2="${y(pct).toFixed(1)}" stroke="#374151" stroke-width="1" stroke-dasharray="3,3" />
+                <text x="2" y="${(y(pct) + 3).toFixed(1)}" fill="#6b7280" font-size="9" font-family="monospace">${pct}%</text>
+            `).join('');
+
+            const eixoXLabel = `<text x="${largura / 2}" y="${altura - 6}" fill="#6b7280" font-size="9" font-family="monospace" text-anchor="middle">Peso no edital (%) →</text>`;
+            const eixoYLabel = `<text x="${padLeft}" y="${padTop - 5}" fill="#6b7280" font-size="9" font-family="monospace" text-anchor="start">Desempenho (%) ↑</text>`;
+
+            const pontosHtml = pontos.map(p => {
+                let cor = '#9ca3af';
+                let preenchido = false;
+                if (p.estudado) {
+                    preenchido = true;
+                    if (p.desempenho >= 80) cor = '#4ade80';
+                    else if (p.desempenho >= 60) cor = '#facc15';
+                    else cor = '#f87171';
+                }
+                const cx = x(p.peso).toFixed(1);
+                const cy = y(p.estudado ? p.desempenho : 0).toFixed(1);
+                const raio = Math.max(4, Math.min(11, 4 + ((p.peso || 0) / (maxPeso || 1)) * 7)).toFixed(1);
+                const circAttrs = preenchido
+                    ? `fill="${cor}" fill-opacity="0.85" stroke="${cor}" stroke-width="1.5"`
+                    : `fill="#1f2937" stroke="${cor}" stroke-width="1.5" stroke-dasharray="2,2"`;
+                const tituloDesempenho = p.estudado ? `${p.desempenho}% de desempenho` : 'Não estudado';
+                return `
+                    <circle cx="${cx}" cy="${cy}" r="${raio}" ${circAttrs}>
+                        <title>${p.label}: ${tituloDesempenho} · Peso ${p.peso.toFixed(1)}% no edital</title>
+                    </circle>
+                `;
+            }).join('');
+
+            return `<svg viewBox="0 0 ${largura} ${altura}" width="100%" style="max-width:${largura}px">
+                ${linhasGuiaY}
+                <line x1="${padLeft}" y1="${padTop}" x2="${padLeft}" y2="${altura - padBottom}" stroke="#4b5563" stroke-width="1" />
+                <line x1="${padLeft}" y1="${altura - padBottom}" x2="${largura - padRight}" y2="${altura - padBottom}" stroke="#4b5563" stroke-width="1" />
+                ${eixoXLabel}
+                ${eixoYLabel}
+                ${pontosHtml}
+            </svg>`;
+        }
+
+        function renderDiagScatterChart(containerId, pontos) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            if (!pontos || pontos.length === 0) {
+                container.innerHTML = '<p class="text-xs text-gray-500 italic text-center py-8">Nenhuma matéria cadastrada para exibir no gráfico.</p>';
+                return;
+            }
+            const legenda = `
+                <div class="flex flex-wrap items-center gap-3 text-xxs text-gray-400 mb-2 font-mono">
+                    <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#4ade80"></span>≥ 80%</span>
+                    <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#facc15"></span>60–79%</span>
+                    <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#f87171"></span>&lt; 60%</span>
+                    <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full border border-gray-500"></span>Não estudado</span>
+                    <span class="ml-auto text-gray-500">Tamanho do ponto = peso no edital</span>
+                </div>`;
+            container.innerHTML = legenda + '<div class="flex justify-center">' + _diagScatterRenderSvg(pontos) + '</div>';
+        }
+        window.renderDiagScatterChart = renderDiagScatterChart;
+
         function renderDiagnosticoProva() {
             updateVisaoDiagnosticoButtons();
             const containerButtons = document.getElementById('diag-foco-buttons-container');
@@ -19848,12 +20306,21 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                             }
                                         }
 
+                                        const pontosScatter1 = [];
+
                                         if (matDiagnostics.length === 0) {
                                             tbodyMaterias.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-500 italic">Nenhuma matéria cadastrada no sistema.</td></tr>`;
                                         } else {
                                             tbodyMaterias.innerHTML = "";
                                             matDiagnostics.forEach(item => {
                                                 const weightTag = item.qtdConfig > 0 ? `<span class="bg-blue-900/40 text-blue-300 border border-blue-700/60 text-xxs px-2 py-0.5 rounded font-mono font-bold">${item.qtdConfig.toFixed(1)} pts</span>` : `<span class="bg-gray-800 text-gray-400 border border-gray-700 text-xxs px-2 py-0.5 rounded font-mono">⚪ Pendente</span>`;
+
+                                                pontosScatter1.push({
+                                                    label: item.mName,
+                                                    peso: grandTotalMaxScore > 0 ? (item.qtdConfig / grandTotalMaxScore) * 100 : 0,
+                                                    desempenho: item.totalExecuted > 0 ? Math.round(item.yieldRate * 100) : 0,
+                                                    estudado: item.totalExecuted > 0
+                                                });
                                                 
                                                 let statusBadge1 = "";
                                                 if (item.totalExecuted === 0) {
@@ -20002,6 +20469,9 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                             });
                                         }
 
+                                        renderDiagScatterChart('diag-chart-materias', pontosScatter1);
+                                        setVisaoDiagTabela1(window.__diagVisaoTabela1);
+
                                         // Render Top Impact Champion for Selected Concurso
                                         const impactBoxSel = document.getElementById('diag-impacto-box');
                                         if (impactBoxSel) {
@@ -20022,14 +20492,8 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                     <p class="text-xs font-bold text-amber-300 line-clamp-2 font-mono" title="${champ.mName} ➔ ${champ.subName}">${champ.mName} ➔ ${champ.subName}</p>
                                                     <p class="text-xxs text-gray-400 mt-1">🚀 Potencial: <span class="font-mono font-bold text-green-400">+${champ.potentialGain.toFixed(1)} pts na Nota Final (${champ.errPct}% de erros)</span></p>
                                                     <div class="flex items-center flex-wrap gap-1.5 mt-2">
-                                                        <button onclick="gerarRevisaoDiretaGrade(${champ.assId})" class="bg-purple-600 hover:bg-purple-500 text-white py-1 px-2.5 rounded transition flex items-center space-x-1 text-xxs font-bold shadow" title="Fazer Questões deste assunto">
-                                                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                                                            <span>✏️ Fazer Questões</span>
-                                                        </button>
-                                                        <button onclick="carregarSessaoTeoria(${champ.assId})" class="bg-amber-600 hover:bg-amber-500 text-white py-1 px-2.5 rounded transition flex items-center space-x-1 text-xxs font-bold shadow" title="Revisar Teoria de ${champ.subName}">
-                                                            <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
-                                                            <span>📖 Revisar Teoria</span>
-                                                        </button>
+                                                        ${renderBotaoSecundario('pencil', 'Fazer Questões', { onclick: `gerarRevisaoDiretaGrade(${champ.assId})`, title: 'Fazer Questões deste assunto' })}
+                                                        ${renderBotaoSecundario('book-open', 'Revisar Teoria', { onclick: `carregarSessaoTeoria(${champ.assId})`, title: `Revisar Teoria de ${champ.subName}` })}
                                                     </div>
                                                 `;
                                             }
@@ -20154,6 +20618,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                             let consCorrectSum = 0;
                                             let consOverallScoreEstimated = 0;
                                             let consOverallMaxPct = 0;
+                                            const pontosScatter2 = [];
 
                                             if (consList.length === 0) {
                                                 tbodyConsolidada.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-gray-500 italic">Nenhuma matéria cadastrada no sistema.</td></tr>`;
@@ -20165,6 +20630,13 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                     const avgRepPct = item.fcCount > 0 ? (item.totalRepPctSum / focusConcursos.length) : 0;
                                                     const yieldPct = Math.round(item.yieldRate * 100);
                                                     const weightedScoreMat = item.yieldRate * avgRepPct;
+
+                                                    pontosScatter2.push({
+                                                        label: item.mName,
+                                                        peso: avgRepPct,
+                                                        desempenho: item.totalExecuted > 0 ? yieldPct : 0,
+                                                        estudado: item.totalExecuted > 0
+                                                    });
                                                     consOverallScoreEstimated += weightedScoreMat;
                                                     consOverallMaxPct += avgRepPct;
 
@@ -20315,6 +20787,9 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                 });
                                             }
 
+                                            renderDiagScatterChart('diag-chart-matriz-consolidada', pontosScatter2);
+                                            setVisaoDiagTabela2(window.__diagVisaoTabela2);
+
                                             const consPctGeralEl = document.getElementById('diag-cons-pct-geral');
                                             const consDetalheEl = document.getElementById('diag-cons-detalhe-text');
                                             const consOverallRate = consOverallMaxPct > 0 ? Math.round((consOverallScoreEstimated / consOverallMaxPct) * 100) : 0;
@@ -20341,14 +20816,8 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                         <p class="text-xs font-bold text-amber-300 line-clamp-2 font-mono" title="${champC.mName} ➔ ${champC.subName}">${champC.mName} ➔ ${champC.subName}</p>
                                                         <p class="text-xxs text-gray-400 mt-1">🚀 Potencial: <span class="font-mono font-bold text-green-400">+${champC.potentialGain.toFixed(1)}% no Aproveitamento Consolidado (${champC.errPct}% de erros)</span></p>
                                                         <div class="flex items-center flex-wrap gap-1.5 mt-2">
-                                                            <button onclick="gerarRevisaoDiretaGrade(${champC.assId})" class="bg-purple-600 hover:bg-purple-500 text-white py-1 px-2.5 rounded transition flex items-center space-x-1 text-xxs font-bold shadow" title="Fazer Questões deste assunto">
-                                                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                                                                <span>✏️ Fazer Questões</span>
-                                                            </button>
-                                                            <button onclick="carregarSessaoTeoria(${champC.assId})" class="bg-amber-600 hover:bg-amber-500 text-white py-1 px-2.5 rounded transition flex items-center space-x-1 text-xxs font-bold shadow" title="Revisar Teoria de ${champC.subName}">
-                                                                <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
-                                                                <span>📖 Revisar Teoria</span>
-                                                            </button>
+                                                            ${renderBotaoSecundario('pencil', 'Fazer Questões', { onclick: `gerarRevisaoDiretaGrade(${champC.assId})`, title: 'Fazer Questões deste assunto' })}
+                                                            ${renderBotaoSecundario('book-open', 'Revisar Teoria', { onclick: `carregarSessaoTeoria(${champC.assId})`, title: `Revisar Teoria de ${champC.subName}` })}
                                                         </div>
                                                     `;
                                                 }
@@ -21693,7 +22162,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 containerCard.innerHTML = `
                     <div class="bg-gradient-to-br from-emerald-900/50 to-gray-800 border-2 border-emerald-500 rounded-2xl p-8 text-center space-y-4 shadow-xl">
                         <i data-lucide="trophy" class="w-16 h-16 text-amber-400 mx-auto animate-bounce"></i>
-                        <h3 class="text-2xl font-black text-white"><span class="grayscale" style="filter:grayscale(1)">🎉</span> PARABÉNS! TODAS AS MATÉRIAS DO CICLO FORAM ZERADAS!</h3>
+                        <h3 class="text-2xl font-black text-white">PARABÉNS! TODAS AS MATÉRIAS DO CICLO FORAM ZERADAS!</h3>
                         <p class="text-gray-300 text-sm max-w-lg mx-auto">Você concluiu com sucesso todas as aulas cadastradas em suas matérias ativas. Adicione novas aulas ou matérias na gestão para continuar avançando!</p>
                         <button onclick="switchVisaoCiclo('gestao')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-6 rounded-lg shadow-md transition text-xs inline-flex items-center space-x-2">
                             <i data-lucide="settings" class="w-4 h-4"></i>
@@ -22356,7 +22825,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     <div class="mt-6 pt-4 border-t border-gray-750 space-y-3">
                         <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center space-x-1.5">
                             <i data-lucide="check-circle-2" class="w-4 h-4 text-gray-400"></i>
-                            <span><span class="grayscale" style="filter:grayscale(1)">🎓</span> Histórico de Matérias Concluídas no Ciclo (${materiasConcluidas.length})</span>
+                            <span>Histórico de Matérias Concluídas no Ciclo (${materiasConcluidas.length})</span>
                         </h4>
                         <div class="sm:hidden flex items-center gap-1 text-xxs text-gray-500 mb-1.5"><i data-lucide="move-horizontal" class="w-3 h-3 shrink-0"></i><span>Deslize a tabela para o lado para ver mais colunas</span></div>
 <div class="overflow-x-auto"><table class="w-full text-left text-xs text-gray-300 border border-gray-700/80 rounded-lg overflow-hidden bg-gray-900/40">
@@ -23172,7 +23641,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     <div class="flex items-center justify-between border-b border-amber-800/50 pb-2.5 flex-wrap gap-2">
                         <div class="flex items-center space-x-2 text-amber-300">
                             <i data-lucide="shield-alert" class="w-5 h-5"></i>
-                            <h3 class="text-sm font-extrabold uppercase tracking-wider"><span class="grayscale" style="filter:grayscale(1)">🛡️</span> Matérias Finalizadas Pendentes de Varredura (${globalPendingManutencaoList.length})</h3>
+                            <h3 class="text-sm font-extrabold uppercase tracking-wider">Matérias Finalizadas Pendentes de Varredura (${globalPendingManutencaoList.length})</h3>
                         </div>
                         <span class="text-xxs bg-amber-900/80 text-amber-200 font-mono px-2.5 py-0.5 rounded border border-amber-700 font-bold">Ciclo de Manutenção Ativo</span>
                     </div>
@@ -23611,7 +24080,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                             <div class="bg-gray-900/80 border border-gray-750 rounded-xl p-4 space-y-3 shadow-md">
                                 <h4 class="text-xs font-black text-blue-300 uppercase tracking-wider flex items-center space-x-2 border-b border-gray-800 pb-2">
                                     <i data-lucide="book-open" class="w-4 h-4 text-gray-400"></i>
-                                    <span><span class="grayscale" style="filter:grayscale(1)">📚</span> ${matName} (${assList.length} subassunto(s))</span>
+                                    <span>${matName} (${assList.length} subassunto(s))</span>
                                 </h4>
                                 <div class="space-y-3">
                                     ${subCardsHtml}
@@ -23625,7 +24094,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                             <div class="flex items-center justify-between border-b border-gray-700 pb-3 flex-wrap gap-2">
                                 <div class="flex items-center space-x-2 text-purple-400">
                                     <i data-lucide="book-open" class="w-5 h-5"></i>
-                                    <h3 class="text-base font-bold text-white"><span class="grayscale" style="filter:grayscale(1)">📖</span> Revisão Teórica por Subassunto</h3>
+                                    <h3 class="text-base font-bold text-white">Revisão Teórica por Subassunto</h3>
                                 </div>
                                 <span class="bg-blue-950 text-blue-300 font-mono text-xxs font-bold px-2.5 py-1 rounded-full border border-blue-800">
                                     ${targetAssuntos.length} subassunto(s) cobrado(s)
@@ -24127,7 +24596,7 @@ function processVesperaRender(assuntos, materias, concursos, cmList, questoes, c
             <div class="bg-gray-900/90 border-l-4 border-amber-500 p-3.5 rounded-xl shadow-md my-4 flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-sm font-black text-amber-400 font-mono tracking-wider flex items-center space-x-2 min-w-0">
                     <i data-lucide="book-open" class="w-4.5 h-4.5 text-gray-400 shrink-0"></i>
-                    <span class="truncate"><span class="grayscale" style="filter:grayscale(1)">📚</span> Matéria: ${mNome}</span>
+                    <span class="truncate">Matéria: ${mNome}</span>
                 </h2>
                 <span class="text-xxs font-mono bg-amber-950/80 text-amber-300 border border-amber-800/80 px-2.5 py-1 rounded-lg font-bold shrink-0 whitespace-nowrap">
                     ⚖️ Peso no Edital: ${mWeight.toFixed(1)} questões
@@ -24175,15 +24644,15 @@ function processVesperaRender(assuntos, materias, concursos, cmList, questoes, c
                         <div class="flex items-center flex-wrap gap-2 shrink-0">
                             <button onclick="abrirDriveAulaSubassuntoVespera(${a.id})" class="text-xs bg-purple-900/40 hover:bg-purple-800/60 text-purple-300 border border-purple-700/50 px-3 py-1.5 rounded-lg flex items-center space-x-1 font-semibold transition shadow" title="Abrir Pasta do Drive / Videoaula do Subassunto">
                                 <i data-lucide="video" class="w-3.5 h-3.5"></i>
-                                <span>🔗 Abrir Aula</span>
+                                <span>Abrir Aula</span>
                             </button>
                             <button onclick="window.abrirResumoHtmlVesperaNovaAba(${a.id})" class="text-xs bg-blue-900/40 hover:bg-blue-800/60 text-blue-300 border border-blue-700/50 px-3 py-1.5 rounded-lg flex items-center space-x-1 font-semibold transition shadow">
                                 <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                                <span>📖 Abrir Resumo</span>
+                                <span>Abrir Resumo</span>
                             </button>
                             <button onclick="abrirModalEditarResumoVespera(${a.id})" class="text-xs bg-amber-700 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg flex items-center space-x-1 font-semibold transition shadow">
                                 <i data-lucide="zap" class="w-3.5 h-3.5"></i>
-                                <span>⚡ Revisão de Véspera</span>
+                                <span>Revisão de Véspera</span>
                             </button>
                         </div>
                     </div>
@@ -24632,7 +25101,7 @@ function renderBibliotecaResumosVesperaResultado(concursoId, assuntos, materias,
             <div class="bg-gray-900/90 border-l-4 border-amber-500 p-3.5 rounded-xl shadow-md my-4">
                 <h2 class="text-sm font-black text-amber-400 font-mono tracking-wider flex items-center space-x-2">
                     <i data-lucide="book-open" class="w-4.5 h-4.5 text-gray-400"></i>
-                    <span><span class="grayscale" style="filter:grayscale(1)">📚</span> Matéria: ${mNome}</span>
+                    <span>Matéria: ${mNome}</span>
                 </h2>
             </div>
         `;
@@ -25198,7 +25667,7 @@ function initVesperaImagePasteListeners() {
             <div class="flex items-center justify-between border-b border-gray-700 pb-3">
                 <div class="flex items-center space-x-2">
                     <i data-lucide="folder-input" class="w-5 h-5 text-indigo-400"></i>
-                    <h3 class="text-md font-bold text-white font-mono"><span class="grayscale" style="filter:grayscale(1)">🎯</span> Alterar Assunto em Lote (Níveis 1 a 4)</h3>
+                    <h3 class="text-md font-bold text-white font-mono">Alterar Assunto em Lote (Níveis 1 a 4)</h3>
                 </div>
                 <button onclick="fecharModalAlterarAssuntoLote()" class="text-gray-400 hover:text-white transition">
                     <i data-lucide="x" class="w-5 h-5"></i>
@@ -25257,7 +25726,7 @@ function initVesperaImagePasteListeners() {
         <div class="flex items-center justify-between border-b border-gray-700 pb-3">
             <div class="flex items-center space-x-2 text-amber-400">
                 <i data-lucide="shield-check" class="w-6 h-6"></i>
-                <h3 class="text-lg font-bold text-white"><span class="grayscale" style="filter:grayscale(1)">🚀</span> Gerar Simulado de Varredura</h3>
+                <h3 class="text-lg font-bold text-white">Gerar Simulado de Varredura</h3>
             </div>
             <button onclick="window.fecharModalGerarVarredura()" class="text-gray-400 hover:text-white p-1 rounded-lg">
                 <i data-lucide="x" class="w-5 h-5"></i>
