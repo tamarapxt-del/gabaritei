@@ -11,6 +11,10 @@
     <meta name="apple-mobile-web-app-title" content="Gabaritei">
     <meta name="theme-color" content="#111827">
 
+    <!-- Item 5 (leva de 10/12/2026): fixa o fundo escuro antes do Tailwind (CDN/JIT) compilar a
+         paleta customizada, evitando o flash de fundo branco/amarelo padrão (FOUC) ao carregar. -->
+    <style>html, body { background-color: #0e1117; }</style>
+
     <!-- Google Identity Services: necessário para login/autorização do Google Drive (Publicar/Sincronizar na nuvem).
          Único recurso do sistema que depende de internet por natureza (precisa falar com o Google). -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -591,6 +595,21 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg>
                 <span>Entrar com Google</span>
             </button>
+
+            <!-- Item 4 (leva de 10/12/2026): login alternativo por e-mail/senha — exige ter
+                 sido configurado antes em "Configurações do Sistema" (vinculado à mesma conta
+                 Google via linkWithCredential), pra cair nos mesmos dados em qualquer aparelho. -->
+            <div class="flex items-center gap-2 my-4">
+                <div class="flex-1 h-px bg-gray-700"></div>
+                <span class="text-xxs text-gray-500 uppercase">ou</span>
+                <div class="flex-1 h-px bg-gray-700"></div>
+            </div>
+            <form id="firebase-login-email-form" class="space-y-2.5 text-left">
+                <input type="email" id="firebase-login-email-input" placeholder="E-mail" autocomplete="username" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500">
+                <input type="password" id="firebase-login-senha-input" placeholder="Senha" autocomplete="current-password" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500">
+                <button type="submit" class="w-full bg-gray-700 hover:bg-gray-600 text-white font-medium py-2.5 px-4 rounded-lg transition text-sm">Entrar com E-mail e Senha</button>
+            </form>
+
             <p id="firebase-login-status" class="text-gray-500 text-xs mt-4"></p>
         </div>
     </div>
@@ -619,7 +638,8 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             initializeApp
         } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js';
         import {
-            getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut
+            getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut,
+            EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword
         } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
         import {
             getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, runTransaction, onSnapshot
@@ -957,9 +977,41 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             }
         }
 
+        // Item 4 (leva de 10/12/2026): login alternativo por e-mail/senha. Só funciona depois
+        // de configurado em "Configurações do Sistema" (onde a senha é vinculada à mesma conta
+        // Firebase do Google via linkWithCredential) — aqui é só o signInWithEmailAndPassword
+        // normal, que já cai na mesma conta/uid por causa desse vínculo.
+        async function fazerLoginEmailSenha(email, senha) {
+            setLoginStatus('Entrando...');
+            try {
+                await signInWithEmailAndPassword(auth, email, senha);
+            } catch (err) {
+                console.error('Erro no login por e-mail/senha:', err);
+                if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
+                    setLoginStatus('E-mail ou senha incorretos, ou esse login ainda não foi configurado em Configurações do Sistema.');
+                } else {
+                    setLoginStatus('Não foi possível entrar. Tente novamente.');
+                }
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             const btn = document.getElementById('firebase-login-btn');
             if (btn) btn.addEventListener('click', fazerLoginGoogle);
+
+            const formEmail = document.getElementById('firebase-login-email-form');
+            if (formEmail) {
+                formEmail.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const email = document.getElementById('firebase-login-email-input')?.value?.trim();
+                    const senha = document.getElementById('firebase-login-senha-input')?.value || '';
+                    if (!email || !senha) {
+                        setLoginStatus('Preencha e-mail e senha.');
+                        return;
+                    }
+                    fazerLoginEmailSenha(email, senha);
+                });
+            }
         });
 
         // Migração automática (primeiro login neste dispositivo/navegador): se a
@@ -1100,6 +1152,34 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
         };
 
         window.__firebaseSignOut = () => signOut(auth);
+
+        // Item 4 (leva de 10/12/2026): vincula e-mail/senha à conta Firebase já logada (Google),
+        // usando linkWithCredential — em vez de criar um usuário novo e separado — pra garantir
+        // que logar com Google num aparelho e com e-mail/senha em outro caia nos mesmos dados
+        // (mesmo uid). Chamado pela tela de Configurações do Sistema.
+        window.__firebaseVincularEmailSenha = async (email, senha) => {
+            if (!auth.currentUser) {
+                return { ok: false, mensagem: 'Você precisa estar logado (com Google) para configurar o login por e-mail e senha.' };
+            }
+            try {
+                const credential = EmailAuthProvider.credential(email, senha);
+                await linkWithCredential(auth.currentUser, credential);
+                return { ok: true, mensagem: 'Login por e-mail e senha configurado com sucesso. Agora você pode entrar com esse e-mail/senha em qualquer aparelho e cair na mesma conta.' };
+            } catch (err) {
+                console.error('Erro ao vincular e-mail/senha:', err);
+                let mensagem = 'Não foi possível configurar o login por e-mail e senha. Tente novamente.';
+                if (err.code === 'auth/email-already-in-use' || err.code === 'auth/credential-already-in-use') {
+                    mensagem = 'Esse e-mail já está em uso por outra conta.';
+                } else if (err.code === 'auth/weak-password') {
+                    mensagem = 'Senha fraca demais. Use pelo menos 6 caracteres.';
+                } else if (err.code === 'auth/invalid-email') {
+                    mensagem = 'E-mail inválido.';
+                } else if (err.code === 'auth/provider-already-linked') {
+                    mensagem = 'Este login já está configurado para esta conta.';
+                }
+                return { ok: false, mensagem };
+            }
+        };
 
         // Item 11: sincroniza as configurações que ficavam só no localStorage (banca
         // prioritária, intervalos de revisão, etc.) com o Firestore, pra valerem em
@@ -2780,10 +2860,6 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-1">
                                     <span class="text-xs text-gray-400 font-mono">RESUMO EM HTML:</span>
                                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                                        <button id="btn-revisar-teoria-vespera" onclick="abrirResumoVesperaDoAssuntoAtual('revisar-teoria')" class="text-xs bg-amber-600/80 hover:bg-amber-500 text-white px-2.5 py-1 rounded-lg flex items-center space-x-1 transition font-semibold">
-                                            <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-300"></i>
-                                            <span>Véspera</span>
-                                        </button>
                                         <a id="btn-ler-resumo-teor-fullscreen" href="#" onclick="event.preventDefault(); abrirResumoTelaCheiaRevisarTeoria();" class="text-xs text-blue-400 hover:text-blue-300 flex items-center space-x-1 whitespace-nowrap">
                                             <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
                                             <span>Tela Cheia / Imprimir</span>
@@ -2898,7 +2974,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                     <span>Errei</span>
                                 </button>
                             </div>
-                            <button onclick="sortearProximaQuestaoAleatoria()" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xs font-bold py-2 px-3 rounded-lg shadow transition ml-auto">
+                            <button onclick="sortearProximaQuestaoAleatoria()" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xs font-bold py-2 px-3 rounded-lg shadow transition sm:ml-auto">
                                 <i data-lucide="skip-forward" class="w-4 h-4"></i>
                                 <span>Pular</span>
                             </button>
@@ -3809,25 +3885,21 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 <!-- Sub Header Navigation inside Simulado Tab -->
                 <div class="border-b border-gray-800 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
                     <div>
-                        <div class="flex items-center space-x-2">
-                            
-                            <span class="text-xs text-gray-500 font-mono">v86.69</span>
-                        </div>
-                        <h2 class="text-[28px] leading-tight font-medium text-gray-100 mt-1">Simulados & Treinamento</h2>
+                        <h2 class="text-[28px] leading-tight font-medium text-gray-100">Simulados & Treinamento</h2>
                         <p class="text-gray-400 text-xs">Monte simulados personalizados com filtros flexíveis, responda em folha contínua e acompanhe seu rendimento</p>
                     </div>
 
-                    <div class="flex items-center gap-1.5 w-full md:w-auto">
-                        <button onclick="showSimuladoView('config')" id="btn-sim-nav-config" class="flex-1 md:flex-initial bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] sm:text-xs py-1.5 sm:py-2 px-2 sm:px-3.5 rounded-lg transition shadow flex items-center justify-center space-x-1 sm:space-x-1.5 min-w-0">
-                            <i data-lucide="plus-circle" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 w-full md:w-auto">
+                        <button onclick="showSimuladoView('config')" id="btn-sim-nav-config" class="md:flex-initial bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs py-2 px-3.5 rounded-lg transition shadow flex items-center justify-center space-x-1.5 min-w-0">
+                            <i data-lucide="plus-circle" class="w-4 h-4 shrink-0"></i>
                             <span class="truncate">Novo Simulado</span>
                         </button>
-                        <button onclick="showSimuladoView('historico')" id="btn-sim-nav-historico" class="flex-1 md:flex-initial bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold text-[11px] sm:text-xs py-1.5 sm:py-2 px-2 sm:px-3.5 rounded-lg transition shadow flex items-center justify-center space-x-1 sm:space-x-1.5 min-w-0">
-                            <i data-lucide="history" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+                        <button onclick="showSimuladoView('historico')" id="btn-sim-nav-historico" class="md:flex-initial bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold text-xs py-2 px-3.5 rounded-lg transition shadow flex items-center justify-center space-x-1.5 min-w-0">
+                            <i data-lucide="history" class="w-4 h-4 shrink-0"></i>
                             <span class="truncate">Histórico de Simulados</span>
                         </button>
-                        <button onclick="showSimuladoView('agendados')" id="btn-sim-nav-agendados" class="flex-1 md:flex-initial bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold text-[11px] sm:text-xs py-1.5 sm:py-2 px-2 sm:px-3.5 rounded-lg transition shadow flex items-center justify-center space-x-1 sm:space-x-1.5 min-w-0">
-                            <i data-lucide="calendar" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+                        <button onclick="showSimuladoView('agendados')" id="btn-sim-nav-agendados" class="md:flex-initial bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold text-xs py-2 px-3.5 rounded-lg transition shadow flex items-center justify-center space-x-1.5 min-w-0">
+                            <i data-lucide="calendar" class="w-4 h-4 shrink-0"></i>
                             <span class="truncate">Simulados Agendados</span>
                         </button>
                     </div>
@@ -3923,6 +3995,29 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 <div id="simulado-container-anos-checkboxes" class="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto p-3 bg-gray-900/60 rounded-xl border border-gray-750 custom-scrollbar">
                                     <!-- Dynamic checkboxes -->
                                 </div>
+                            </div>
+                        </div>
+
+                        <!-- MODO DE CORREÇÃO (Item 15 - leva de 10/12/2026): sem respostas (padrão, gabarito só na análise final)
+                             ou com respostas (gabarito liberado questão a questão, conforme vai respondendo). Escolha travada
+                             a partir da geração do simulado; não dá para trocar depois de já ter começado. -->
+                        <div class="space-y-2">
+                            <label class="block text-xs font-bold text-gray-300 uppercase tracking-wider">Modo de Correção</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 bg-gray-900/60 rounded-xl border border-gray-750">
+                                <label class="flex items-start space-x-2 text-xs text-gray-300 bg-gray-950/60 p-2.5 rounded-lg border border-gray-800 hover:border-gray-700 cursor-pointer">
+                                    <input type="radio" name="simulado-modo-correcao" value="final" checked class="mt-0.5 border-gray-700 bg-gray-900 text-blue-600 focus:ring-blue-500">
+                                    <span>
+                                        <span class="block font-semibold text-gray-200">Sem respostas</span>
+                                        <span class="block text-xxs text-gray-500">Responde tudo e só vê o gabarito ao final, na tela de análise</span>
+                                    </span>
+                                </label>
+                                <label class="flex items-start space-x-2 text-xs text-gray-300 bg-gray-950/60 p-2.5 rounded-lg border border-gray-800 hover:border-gray-700 cursor-pointer">
+                                    <input type="radio" name="simulado-modo-correcao" value="imediata" class="mt-0.5 border-gray-700 bg-gray-900 text-blue-600 focus:ring-blue-500">
+                                    <span>
+                                        <span class="block font-semibold text-gray-200">Com respostas</span>
+                                        <span class="block text-xxs text-gray-500">Vê o gabarito de cada questão assim que vai respondendo</span>
+                                    </span>
+                                </label>
                             </div>
                         </div>
 
@@ -4513,6 +4608,26 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             </button>
                             <p class="text-xxs text-gray-500 mt-2">Use somente se perceber dados faltando na nuvem (ex: Caderno de Erros ou Tarefas vazios). Rode neste botão a partir do computador onde você sempre usou o sistema.</p>
                         </div>
+                    </div>
+
+                    <!-- Item 4 (leva de 10/12/2026): login alternativo por e-mail/senha, vinculado
+                         à mesma conta Firebase do Google (linkWithCredential) — assim logar com
+                         Google num aparelho e com e-mail/senha em outro cai nos mesmos dados. -->
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-4 w-full max-w-full min-w-0 overflow-hidden">
+                        <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
+                            <i data-lucide="key-round" class="w-5 h-5 text-gray-400"></i>
+                            <span>Login por E-mail e Senha</span>
+                        </h3>
+                        <p class="text-xs text-gray-400">Configure um e-mail e senha vinculados à sua conta Google atual. Depois disso, você pode entrar com esse e-mail/senha em qualquer aparelho (sem precisar do Google) e vai cair nos mesmos dados.</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input type="email" id="cfg-vincular-email-input" placeholder="E-mail" autocomplete="username" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500">
+                            <input type="password" id="cfg-vincular-senha-input" placeholder="Senha (mín. 6 caracteres)" autocomplete="new-password" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500">
+                        </div>
+                        <button onclick="configurarLoginEmailSenha()" class="bg-gray-700 hover:bg-gray-600 text-white text-sm font-semibold px-4 py-2 rounded-lg flex items-center gap-2 transition-colors">
+                            <i data-lucide="link" class="w-4 h-4"></i>
+                            Vincular Login por E-mail e Senha
+                        </button>
+                        <p id="cfg-vincular-status" class="text-xxs mt-1"></p>
                     </div>
 
                     <!-- Prompt de Correção de Discursivas -->
@@ -7736,6 +7851,10 @@ const initDB = () => {
                 return;
             }
 
+            // Item 15 (leva de 10/12/2026): modo de correção travado na geração ('final' = sem respostas,
+            // gabarito só na análise; 'imediata' = com respostas, gabarito liberado questão a questão).
+            const modoCorrecaoSelecionado = document.querySelector('input[name="simulado-modo-correcao"]:checked')?.value || 'final';
+
             currentSimuladoState = {
                 id: Date.now(),
                 data_criacao: new Date().toISOString(),
@@ -7743,6 +7862,7 @@ const initDB = () => {
                 filtros: { matChecks, bancaChecks, cargoChecks, anoChecks, statusChecks },
                 total_questoes: selectedQuestoes.length,
                 status: 'em_elaboracao',
+                modo_correcao: modoCorrecaoSelecionado,
                 respostas: {}
             };
 
@@ -7751,6 +7871,7 @@ const initDB = () => {
                     respondida: false,
                     rascunho: "",
                     acertou: null,
+                    gabarito_revelado: false,
                     questaoObj: q
                 };
             });
@@ -7814,14 +7935,24 @@ const initDB = () => {
                             const qNum = indexGeral++;
                             item.qNum = qNum;
                             const isResp = item.respondida;
+                            // Item 15 (leva de 10/12/2026): modo "com respostas" (correção imediata, questão a questão).
+                            const isImediata = currentSimuladoState.modo_correcao === 'imediata';
+                            const jaJulgada = isImediata && (item.acertou === true || item.acertou === false);
+                            const gabaritoJaRevelado = isImediata && !!item.gabarito_revelado;
+                            const comentariosText = q.comentarios || q.comentario || "";
+
+                            const cardBorderClass = isImediata
+                                ? (jaJulgada ? (item.acertou ? 'border-green-800/80' : 'border-red-800/80') : 'border-gray-750')
+                                : (isResp ? 'border-green-700/60' : 'border-gray-750');
 
                             html += `
-                                <div id="sim-q-card-${q.id}" class="bg-gray-900 border ${isResp ? 'border-green-700/60' : 'border-gray-750'} p-4 rounded-xl space-y-3 shadow transition">
+                                <div id="sim-q-card-${q.id}" class="bg-gray-900 border ${cardBorderClass} p-4 rounded-xl space-y-3 shadow transition">
                                     <div class="flex justify-between items-center text-xxs text-gray-400 border-b border-gray-800 pb-2">
                                         <span class="font-bold text-gray-200">Questão ${String(qNum).padStart(2, '0')}</span>
                                         <div class="flex items-center space-x-2">
                                             ${q.banca ? `<span class="bg-blue-950 text-blue-300 px-2 py-0.5 rounded border border-blue-800 font-bold">${q.banca}</span>` : ''}
                                             ${q.ano ? `<span class="bg-gray-800 text-gray-300 px-2 py-0.5 rounded font-mono">${q.ano}</span>` : ''}
+                                            ${isImediata ? `<span id="badge-resultado-prova-${q.id}" class="${jaJulgada ? (item.acertou ? 'bg-green-950 text-green-300 border border-green-800' : 'bg-red-950 text-red-300 border border-red-800') : 'hidden'} font-bold px-2.5 py-0.5 rounded">${jaJulgada ? (item.acertou ? 'ACERTOU' : 'ERROU') : ''}</span>` : ''}
                                         </div>
                                     </div>
 
@@ -7834,11 +7965,85 @@ const initDB = () => {
                                         <textarea id="simulado-draft-${q.id}" oninput="atualizarRascunhoSimulado(${q.id}, this.value)" onkeyup="atualizarRascunhoSimulado(${q.id}, this.value)" onchange="atualizarRascunhoSimulado(${q.id}, this.value)" placeholder="Escreva seus cálculos, fundamentação ou a alternativa escolhida..." class="w-full bg-gray-950 border border-gray-750 rounded-lg p-2.5 text-xs text-gray-200 h-20 focus:outline-none focus:border-blue-500 font-mono">${item.rascunho || ''}</textarea>
                                     </div>
 
-                                    <div class="flex justify-end pt-1">
-                                        <button id="btn-respondida-${q.id}" onclick="toggleQuestaoRespondidaSimulado(${q.id})" class="w-full md:w-auto font-bold py-2 px-4 rounded-lg text-xs transition flex items-center justify-center space-x-2 ${isResp ? 'bg-green-600 hover:bg-green-500 text-white shadow-lg' : 'bg-gray-800 hover:bg-gray-750 text-gray-300 border border-gray-700'}">
-                                            <span>${isResp ? 'Respondida' : 'Marcar como Respondida'}</span>
+                                    ${isImediata ? `
+                                        <button id="btn-ver-gabarito-prova-${q.id}" onclick="verGabaritoSimuladoImediata(${q.id})" class="${gabaritoJaRevelado ? 'hidden' : ''} w-full md:w-auto font-bold py-2 px-4 rounded-lg text-xs transition flex items-center justify-center space-x-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 shadow">
+                                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                            <span>Ver Gabarito</span>
                                         </button>
-                                    </div>
+
+                                        <div id="bloco-gabarito-prova-${q.id}" class="${gabaritoJaRevelado ? '' : 'hidden'} space-y-3">
+                                            <div class="bg-gray-950 p-3 rounded-lg border border-gray-800 space-y-2 text-xs">
+                                                <div class="flex items-center space-x-2">
+                                                    <span class="font-bold text-gray-400 text-xxs uppercase">Gabarito Oficial</span>
+                                                    <span class="bg-green-900/60 text-green-300 font-bold px-2 py-0.5 rounded border border-green-700">${q.gabarito || 'N/A'}</span>
+                                                </div>
+                                                ${comentariosText ? `
+                                                    <div class="text-xxs text-gray-300 leading-normal pt-2 border-t border-gray-850">
+                                                        <span class="font-bold text-yellow-400 block mb-1 uppercase">Comentários do Professor</span>
+                                                        <p class="whitespace-pre-line text-gray-200 font-sans leading-relaxed">${comentariosText}</p>
+                                                    </div>
+                                                ` : ''}
+                                            </div>
+
+                                            <div class="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-2">
+                                                <div class="flex items-center space-x-2 w-full md:w-auto">
+                                                    <span class="text-xxs font-bold text-gray-400 uppercase">Eu...</span>
+                                                    <button id="btn-acertei-prova-${q.id}" onclick="julgarQuestaoSimuladoImediata(${q.id}, true)" class="flex-1 md:flex-initial py-1.5 px-3 rounded-lg text-xxs font-bold transition ${jaJulgada && item.acertou ? 'bg-green-600 text-white shadow' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}">
+                                                        <i class="dot dot-pos"></i>Acertei
+                                                    </button>
+                                                    <button id="btn-errei-prova-${q.id}" onclick="julgarQuestaoSimuladoImediata(${q.id}, false)" class="flex-1 md:flex-initial py-1.5 px-3 rounded-lg text-xxs font-bold transition ${jaJulgada && item.acertou === false ? 'bg-red-600 text-white shadow' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}">
+                                                        <i class="dot dot-neg"></i>Errei
+                                                    </button>
+                                                </div>
+                                                <button onclick="toggleFormCadernoErrosProvaImediata(${q.id})" class="text-xxs bg-yellow-900/40 text-yellow-300 border border-yellow-800/50 hover:bg-yellow-900/60 py-1.5 px-3 rounded-lg font-bold transition flex items-center justify-center space-x-1">
+                                                    <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+                                                    <span>Caderno de Erros</span>
+                                                </button>
+                                            </div>
+
+                                            <div id="form-caderno-erros-provaimediata-${q.id}" class="${(jaJulgada && item.acertou === false) ? '' : 'hidden'} bg-red-950/40 border border-red-900/50 rounded-xl p-3 space-y-2.5 text-xs transition">
+                                                <p class="font-bold text-red-300 flex items-center space-x-1.5">
+                                                    <i data-lucide="alert-triangle" class="w-4 h-4 text-red-400"></i>
+                                                    <span>Mapear no Caderno de Erros</span>
+                                                </p>
+                                                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                                                    <div>
+                                                        <label class="block text-xxs font-bold text-gray-400 uppercase mb-1">Tipo de Erro</label>
+                                                        <select id="tipo-erro-provaimediata-${q.id}" class="w-full bg-gray-900 border border-gray-750 rounded-lg text-xs py-1.5 px-2 text-white focus:border-red-500 font-sans">
+                                                            ${getErrorTypesHTML()}
+                                                        </select>
+                                                    </div>
+                                                    <div>
+                                                        <label class="block text-xxs font-bold text-gray-400 uppercase mb-1">O que você errou?</label>
+                                                        <input type="text" id="descricao-erro-provaimediata-${q.id}" placeholder="Explique resumidamente seu erro..." class="w-full bg-gray-900 border border-gray-750 rounded-lg text-xs py-1.5 px-2 text-white focus:border-red-500 font-sans">
+                                                    </div>
+                                                </div>
+                                                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                                                    <div>
+                                                        <label class="block text-xxs font-bold text-gray-400 uppercase mb-1">Regra Correta / Fundamentação</label>
+                                                        <input type="text" id="regra-erro-provaimediata-${q.id}" placeholder="Regra jurídica ou conceito correto..." class="w-full bg-gray-900 border border-gray-750 rounded-lg text-xs py-1.5 px-2 text-white focus:border-red-500 font-sans">
+                                                    </div>
+                                                    <div>
+                                                        <label class="block text-xxs font-bold text-gray-400 uppercase mb-1">Observações Adicionais</label>
+                                                        <input type="text" id="obs-erro-provaimediata-${q.id}" placeholder="Outras notas..." class="w-full bg-gray-900 border border-gray-750 rounded-lg text-xs py-1.5 px-2 text-white focus:border-red-500 font-sans">
+                                                    </div>
+                                                </div>
+                                                <div class="flex justify-end space-x-2 pt-1">
+                                                    <button onclick="toggleFormCadernoErrosProvaImediata(${q.id})" class="bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold py-1 px-3 rounded-lg text-xxs transition">Cancelar</button>
+                                                    <button onclick="salvarSimuladoCadernoErrosProvaImediata(${q.id})" class="bg-red-700 hover:bg-red-600 text-white font-bold py-1 px-4 rounded-lg text-xxs transition shadow flex items-center space-x-1">
+                                                        <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                                                        <span>Salvar no Caderno de Erros</span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ` : `
+                                        <div class="flex justify-end pt-1">
+                                            <button id="btn-respondida-${q.id}" onclick="toggleQuestaoRespondidaSimulado(${q.id})" class="w-full md:w-auto font-bold py-2 px-4 rounded-lg text-xs transition flex items-center justify-center space-x-2 ${isResp ? 'bg-green-600 hover:bg-green-500 text-white shadow-lg' : 'bg-gray-800 hover:bg-gray-750 text-gray-300 border border-gray-700'}">
+                                                <span>${isResp ? 'Respondida' : 'Marcar como Respondida'}</span>
+                                            </button>
+                                        </div>
+                                    `}
                                 </div>
                             `;
                         });
@@ -7921,6 +8126,108 @@ const initDB = () => {
             if (txt) txt.innerText = `Respondidas: ${respCount} de ${total} (${pct}%)`;
             if (bar) bar.style.width = `${pct}%`;
         };
+
+        // === Item 15 (leva de 10/12/2026): Simulado "Modo com Respostas" (correção imediata, questão a questão) ===
+
+        const verGabaritoSimuladoImediata = (qId) => {
+            if (!currentSimuladoState || !currentSimuladoState.respostas[qId]) return;
+            const item = currentSimuladoState.respostas[qId];
+            item.respondida = true;
+            item.gabarito_revelado = true;
+
+            const btnVer = document.getElementById(`btn-ver-gabarito-prova-${qId}`);
+            const bloco = document.getElementById(`bloco-gabarito-prova-${qId}`);
+            if (btnVer) btnVer.classList.add('hidden');
+            if (bloco) bloco.classList.remove('hidden');
+
+            atualizarBarraProgressoSimulado();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        };
+        window.verGabaritoSimuladoImediata = verGabaritoSimuladoImediata;
+
+        const julgarQuestaoSimuladoImediata = (qId, acertou) => {
+            if (!currentSimuladoState || !currentSimuladoState.respostas[qId]) return;
+            const item = currentSimuladoState.respostas[qId];
+            item.acertou = acertou;
+            item.respondida = true;
+            item.gabarito_revelado = true;
+
+            const card = document.getElementById(`sim-q-card-${qId}`);
+            const btnAcertei = document.getElementById(`btn-acertei-prova-${qId}`);
+            const btnErrei = document.getElementById(`btn-errei-prova-${qId}`);
+            const badge = document.getElementById(`badge-resultado-prova-${qId}`);
+
+            if (card) {
+                card.classList.remove('border-gray-750', 'border-green-700/60', 'border-green-800/80', 'border-red-800/80');
+                card.classList.add(acertou ? 'border-green-800/80' : 'border-red-800/80');
+            }
+            if (btnAcertei) btnAcertei.className = `flex-1 md:flex-initial py-1.5 px-3 rounded-lg text-xxs font-bold transition ${acertou ? 'bg-green-600 text-white shadow' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`;
+            if (btnErrei) btnErrei.className = `flex-1 md:flex-initial py-1.5 px-3 rounded-lg text-xxs font-bold transition ${acertou === false ? 'bg-red-600 text-white shadow' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`;
+            if (badge) {
+                badge.classList.remove('hidden');
+                badge.className = `${acertou ? 'bg-green-950 text-green-300 border border-green-800' : 'bg-red-950 text-red-300 border border-red-800'} font-bold px-2.5 py-0.5 rounded`;
+                badge.innerText = acertou ? 'ACERTOU' : 'ERROU';
+            }
+
+            if (acertou === false) {
+                const formEl = document.getElementById(`form-caderno-erros-provaimediata-${qId}`);
+                if (formEl) formEl.classList.remove('hidden');
+            }
+
+            atualizarBarraProgressoSimulado();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        };
+        window.julgarQuestaoSimuladoImediata = julgarQuestaoSimuladoImediata;
+
+        const toggleFormCadernoErrosProvaImediata = (qId) => {
+            const el = document.getElementById(`form-caderno-erros-provaimediata-${qId}`);
+            if (el) {
+                el.classList.toggle('hidden');
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+        };
+        window.toggleFormCadernoErrosProvaImediata = toggleFormCadernoErrosProvaImediata;
+
+        const salvarSimuladoCadernoErrosProvaImediata = (qId) => {
+            if (!db || !currentSimuladoState || !currentSimuladoState.respostas[qId]) return;
+            const q = currentSimuladoState.respostas[qId].questaoObj;
+
+            const tipo = document.getElementById(`tipo-erro-provaimediata-${qId}`)?.value || "Falta de atenção";
+            const desc = document.getElementById(`descricao-erro-provaimediata-${qId}`)?.value?.trim() || "";
+            const regra = document.getElementById(`regra-erro-provaimediata-${qId}`)?.value?.trim() || "";
+            const obs = document.getElementById(`obs-erro-provaimediata-${qId}`)?.value?.trim() || "";
+
+            const todayStr = getTodayStr ? getTodayStr() : new Date().toISOString().split('T')[0];
+            const amanhãStr = addDaysToLocalStr ? addDaysToLocalStr(todayStr, 1) : todayStr;
+
+            const tx = db.transaction(['caderno_erros'], 'readwrite');
+            const store = tx.objectStore('caderno_erros');
+
+            const novoErro = {
+                questao_id: q.id,
+                materia_id: q.materia_id,
+                assunto_id: q.assunto_id,
+                enunciado: q.enunciado,
+                gabarito: q.gabarito,
+                comentarios: q.comentarios || q.comentario || "",
+                tipo_erro: tipo,
+                o_que_errei: desc,
+                regra_correta: regra,
+                observacoes: obs,
+                data_erro: todayStr,
+                reincidencia: 0,
+                status: 'Ativo',
+                nivel_revisao: 1,
+                proxima_revisao: amanhãStr,
+                created_at: new Date().toISOString()
+            };
+
+            store.add(novoErro).onsuccess = () => {
+                showToast("Questão adicionada ao Caderno de Erros com sucesso", "success");
+                toggleFormCadernoErrosProvaImediata(qId);
+            };
+        };
+        window.salvarSimuladoCadernoErrosProvaImediata = salvarSimuladoCadernoErrosProvaImediata;
 
         const finalizarEntregarSimulado = () => {
             if (!currentSimuladoState) return;
@@ -8494,19 +8801,21 @@ const initDB = () => {
                                         ${isConcluido ? 'Concluído' : 'Em Elaboração'}
                                     </span>
                                 </td>
-                                <td class="p-3 text-right space-x-1.5">
-                                    ${isConcluido ? `
-                                        <button onclick="reabrirResultadoSimulado(${sim.id})" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-1 px-2.5 rounded text-xxs transition shadow">
-                                            Ver Resultado / Corrigir
+                                <td class="p-3 text-right">
+                                    <div class="flex flex-col items-end gap-1.5">
+                                        ${isConcluido ? `
+                                            <button onclick="reabrirResultadoSimulado(${sim.id})" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-1 px-2.5 rounded text-xxs transition shadow">
+                                                Ver Resultado / Corrigir
+                                            </button>
+                                        ` : `
+                                            <button onclick="continuarSimuladoElaboracao(${sim.id})" class="bg-yellow-600 hover:bg-yellow-500 text-white font-bold py-1 px-2.5 rounded text-xxs transition shadow">
+                                                Continuar Prova
+                                            </button>
+                                        `}
+                                        <button onclick="excluirSimulado(${sim.id})" class="bg-red-900/60 hover:bg-red-800 text-red-200 font-bold py-1 px-2.5 rounded text-xxs transition border border-red-700/50">
+                                            Excluir
                                         </button>
-                                    ` : `
-                                        <button onclick="continuarSimuladoElaboracao(${sim.id})" class="bg-yellow-600 hover:bg-yellow-500 text-white font-bold py-1 px-2.5 rounded text-xxs transition shadow">
-                                            Continuar Prova
-                                        </button>
-                                    `}
-                                    <button onclick="excluirSimulado(${sim.id})" class="bg-red-900/60 hover:bg-red-800 text-red-200 font-bold py-1 px-2.5 rounded text-xxs transition border border-red-700/50">
-                                        Excluir
-                                    </button>
+                                    </div>
                                 </td>
                             </tr>
                         `;
@@ -11780,6 +12089,40 @@ tbodyHtml += `
         window.salvarPromptCorrecaoDiscursiva = salvarPromptCorrecaoDiscursiva;
         // =================== FIM DISCURSIVAS ENGINE ===================
 
+        // Item 4 (leva de 10/12/2026): vincula e-mail/senha à conta Firebase (Google) já logada,
+        // pra servir como login alternativo que cai nos mesmos dados em qualquer aparelho.
+        async function configurarLoginEmailSenha() {
+            const email = document.getElementById('cfg-vincular-email-input')?.value?.trim();
+            const senha = document.getElementById('cfg-vincular-senha-input')?.value || '';
+            const statusEl = document.getElementById('cfg-vincular-status');
+
+            if (!email || !senha) {
+                if (statusEl) { statusEl.textContent = 'Preencha e-mail e senha.'; statusEl.className = 'text-xxs mt-1 text-yellow-400'; }
+                return;
+            }
+            if (senha.length < 6) {
+                if (statusEl) { statusEl.textContent = 'A senha precisa ter pelo menos 6 caracteres.'; statusEl.className = 'text-xxs mt-1 text-yellow-400'; }
+                return;
+            }
+            if (typeof window.__firebaseVincularEmailSenha !== 'function') {
+                if (statusEl) { statusEl.textContent = 'Recurso indisponível no momento.'; statusEl.className = 'text-xxs mt-1 text-red-400'; }
+                return;
+            }
+
+            if (statusEl) { statusEl.textContent = 'Configurando...'; statusEl.className = 'text-xxs mt-1 text-gray-400'; }
+            const resultado = await window.__firebaseVincularEmailSenha(email, senha);
+            if (statusEl) {
+                statusEl.textContent = resultado.mensagem;
+                statusEl.className = resultado.ok ? 'text-xxs mt-1 text-green-400' : 'text-xxs mt-1 text-red-400';
+            }
+            if (resultado.ok) {
+                showToast('Login por e-mail e senha configurado com sucesso', 'success');
+                const senhaInput = document.getElementById('cfg-vincular-senha-input');
+                if (senhaInput) senhaInput.value = '';
+            }
+        }
+        window.configurarLoginEmailSenha = configurarLoginEmailSenha;
+
         // --- GENERAL TOAST NOTIFICATION ---
         const showToast = (message, type = "info", duration = 4000) => {
             const toast = document.getElementById('toast');
@@ -12383,7 +12726,11 @@ const runAllRenderers = () => {
             try { renderTeoriaHoje(); } catch(e) { console.error("Error in renderTeoriaHoje:", e); }
             try { renderConcursosFocoCheckboxes(); } catch(e) { console.error("Error in renderConcursosFocoCheckboxes:", e); }
             try { atualizarHeaderFocusBadge(); } catch(e) { console.error("Error in atualizarHeaderFocusBadge:", e); }
-            
+            // Item 6 (leva de 10/12/2026): badge do Simulado (manutenção pendente) agora é
+            // atualizado já no carregamento inicial, igual aos outros badges do menu lateral,
+            // em vez de só quando a aba Simulado é aberta pela primeira vez.
+            if (typeof checkMateriasManutencaoPendentes === 'function') { try { checkMateriasManutencaoPendentes(); } catch(e) { console.error("Error in checkMateriasManutencaoPendentes:", e); } }
+
             if (isTabActive('diagnostico-prova')) {
                 try { renderDiagnosticoProva(); } catch(e) { console.error("Error in renderDiagnosticoProva:", e); }
             }
@@ -12683,9 +13030,11 @@ const loadAllData = () => {
             };
         }
 
-        // Item 4: sequência de dias de estudo (streak), em cima de historico_tentativas —
-        // qualquer dia com pelo menos 1 tentativa de questão conta como "dia estudado". Indicador
-        // passivo só: sem notificação, som ou alerta de "vai perder a sequência".
+        // Item 4 (+ Item 1 da leva de 10/12/2026): sequência de dias de estudo (streak), em cima
+        // de historico_tentativas (questão respondida) OU horas_estudo (tempo de estudo gravado
+        // manualmente) — qualquer dia com pelo menos 1 registro em qualquer uma das duas stores
+        // conta como "dia estudado". Indicador passivo só: sem notificação, som ou alerta de
+        // "vai perder a sequência".
         const renderStreakEstudo = () => {
             const txtEl = document.getElementById('streak-dias-texto');
             const recordeEl = document.getElementById('streak-recorde-texto');
@@ -12699,12 +13048,16 @@ const loadAllData = () => {
                 return;
             }
 
-            const tx = db.transaction(['historico_tentativas'], 'readonly');
+            const storesStreak = ['historico_tentativas'];
+            if (db.objectStoreNames.contains('horas_estudo')) storesStreak.push('horas_estudo');
+
+            const tx = db.transaction(storesStreak, 'readonly');
             tx.objectStore('historico_tentativas').getAll().onsuccess = (e) => {
                 const logs = e.target.result || [];
                 const diasEstudados = new Set();
                 logs.forEach(log => { if (log.data) diasEstudados.add(log.data); });
 
+                const afterHoras = () => {
                 const todayStr = getTodayStr();
                 const ontemStr = addDaysToLocalStr(todayStr, -1);
 
@@ -12743,6 +13096,17 @@ const loadAllData = () => {
                         html.push(`<span class="bolha${on ? ' on' : ''}${k === 0 ? ' hoje' : ''}" title="${k === 0 ? 'Hoje' : rotulo}${on ? ', estudou' : ''}"></span>`);
                     }
                     bolhasEl.innerHTML = html.join('');
+                }
+                };
+
+                if (storesStreak.includes('horas_estudo')) {
+                    tx.objectStore('horas_estudo').getAll().onsuccess = (eH) => {
+                        const estudos = eH.target.result || [];
+                        estudos.forEach(h => { if (h.data) diasEstudados.add(h.data); });
+                        afterHoras();
+                    };
+                } else {
+                    afterHoras();
                 }
             };
         };
@@ -12939,7 +13303,7 @@ const loadAllData = () => {
                             const ehHoje = idx === hojeIdx;
                             diaChartContainer.innerHTML += `
                                 <div class="flex-1 h-full flex flex-col items-center justify-end gap-2 min-w-0">
-                                    <span class="meta truncate min-h-[16px] ${ehHoje ? '!text-gray-100' : 'invisible sm:visible'}">${label}</span>
+                                    <span class="meta truncate min-h-[16px] ${ehHoje ? '!text-gray-100' : ''}">${label}</span>
                                     <div class="w-full max-w-[64px] flex-1 relative flex items-end border-b" style="border-color: var(--line-strong)">
                                         <div class="w-full rounded-t" style="height: ${heightPct}%; background: ${ehHoje ? 'var(--gold)' : '#3a414e'};"></div>
                                     </div>
@@ -14633,14 +14997,14 @@ const loadAllData = () => {
                 let badgeHeader = "";
                 if (q.banca || q.cargo || q.ano) {
                     let parts = [];
-                    if (q.banca) parts.push(`<span class="text-blue-400 font-bold font-mono text-xxs bg-blue-950/60 border border-blue-900/60 px-2 py-0.5 rounded-md uppercase">${q.banca}</span>`);
-                    if (q.cargo) parts.push(`<span class="text-gray-300 font-semibold text-xxs bg-gray-900 border border-gray-750 px-2 py-0.5 rounded-md">${q.cargo}</span>`);
-                    if (q.ano) parts.push(`<span class="text-yellow-400 font-bold font-mono text-xxs bg-yellow-950/40 border border-yellow-900/40 px-2 py-0.5 rounded-md">${q.ano}</span>`);
+                    if (q.banca) parts.push(`<span class="bg-blue-950 text-blue-300 font-bold font-mono text-xxs px-2 py-0.5 rounded border border-blue-800">${q.banca}</span>`);
+                    if (q.cargo) parts.push(`<span class="bg-gray-800 text-gray-300 font-semibold text-xxs px-2 py-0.5 rounded border border-gray-700">${q.cargo}</span>`);
+                    if (q.ano) parts.push(`<span class="bg-gray-800 text-gray-300 font-mono text-xxs px-2 py-0.5 rounded border border-gray-700">${q.ano}</span>`);
                     badgeHeader = `<div class="flex flex-wrap gap-1.5 items-center pb-1">${parts.join('')}</div>`;
                 }
 
                 container.innerHTML += `
-                    <div id="card-sessao-q-${q.id}" class="bg-gray-750 border border-gray-700 rounded-xl p-5 md:p-6 space-y-4 shadow-lg transition-all duration-300">
+                    <div id="card-sessao-q-${q.id}" class="bg-gray-900 border border-gray-750 rounded-xl p-5 md:p-6 space-y-4 shadow transition-all duration-300">
                         <div class="flex flex-wrap justify-between items-center gap-x-2 gap-y-1 pb-3 border-b border-gray-700">
                             <span class="text-sm text-blue-400 font-bold font-mono flex flex-wrap items-center gap-2">
                                 <span>Questão #${idx+1}</span>
@@ -14671,8 +15035,8 @@ const loadAllData = () => {
                                     <i data-lucide="lightbulb" class="w-3 h-3 text-yellow-400"></i>
                                     <span>Anotar Insight</span>
                                 </button>
-                                <button onclick="julgarQuestaoSessao(${q.id}, 'Correto')" class="bg-green-700/60 hover:bg-green-600 border border-green-800 text-white text-xxs py-1 px-2 rounded transition font-bold">Acertei</button>
-                                <button onclick="julgarQuestaoSessao(${q.id}, 'Errado')" class="bg-red-900/60 hover:bg-red-800 border border-red-950 text-white text-xxs py-1 px-2 rounded transition font-bold">Errei</button>
+                                <button onclick="julgarQuestaoSessao(${q.id}, 'Correto')" class="bg-green-700 hover:bg-green-600 text-white text-xxs py-1 px-2.5 rounded transition font-bold">Acertei</button>
+                                <button onclick="julgarQuestaoSessao(${q.id}, 'Errado')" class="bg-red-700 hover:bg-red-600 text-white text-xxs py-1 px-2.5 rounded transition font-bold">Errei</button>
                             </div>
                         </div>
 
@@ -14773,7 +15137,7 @@ const loadAllData = () => {
                 if (formErro) formErro.classList.add('hidden');
                 
                 if (card) {
-                    card.classList.remove('border-gray-700', 'border-red-900/60', 'bg-red-950/5');
+                    card.classList.remove('border-gray-750', 'border-red-900/60', 'bg-red-950/5');
                     card.classList.add('border-green-800/80', 'bg-green-950/10');
                 }
                 showToast("Questão marcada como Correta", "success");
@@ -14815,7 +15179,7 @@ const loadAllData = () => {
                 if (formErro) formErro.classList.remove('hidden');
                 
                 if (card) {
-                    card.classList.remove('border-gray-700', 'border-green-800/80', 'bg-green-950/10');
+                    card.classList.remove('border-gray-750', 'border-green-800/80', 'bg-green-950/10');
                     card.classList.add('border-red-900/60', 'bg-red-950/5');
                 }
                 showToast("Questão marcada como Errada. Por favor, registre o erro abaixo", "warning");
@@ -15550,13 +15914,15 @@ const loadAllData = () => {
                             <div class="flex flex-col sm:flex-row items-center gap-2.5">
                                 <span class="text-xs text-gray-300 font-semibold shrink-0">Como foi o seu desempenho nesta revisão?</span>
                                 <div id="julgamento-btn-box-${err.id}" class="flex gap-2.5 w-full sm:w-auto sm:ml-auto">
-                                    <button onclick="julgarErroSessao(${err.id}, true)" class="flex-1 sm:flex-none bg-green-700 hover:bg-green-600 text-white text-sm font-bold py-2.5 px-5 rounded-lg shadow transition flex items-center justify-center space-x-1.5">
+                                    <button onclick="julgarErroSessao(${err.id}, true)" class="bg-green-700 hover:bg-green-600 text-white text-xs sm:text-sm font-bold py-2 px-3 sm:py-2.5 sm:px-5 rounded-lg shadow transition flex items-center justify-center space-x-1.5">
                                         <i data-lucide="check" class="w-4 h-4"></i>
-                                        <span>Acertei Desta Vez</span>
+                                        <span class="sm:hidden">Acertei</span>
+                                        <span class="hidden sm:inline">Acertei Desta Vez</span>
                                     </button>
-                                    <button onclick="document.getElementById('form-reincidencia-${err.id}').classList.toggle('hidden'); if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();" class="flex-1 sm:flex-none bg-red-700 hover:bg-red-600 text-white text-sm font-bold py-2.5 px-5 rounded-lg shadow transition flex items-center justify-center space-x-1.5">
+                                    <button onclick="document.getElementById('form-reincidencia-${err.id}').classList.toggle('hidden'); if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();" class="bg-red-700 hover:bg-red-600 text-white text-xs sm:text-sm font-bold py-2 px-3 sm:py-2.5 sm:px-5 rounded-lg shadow transition flex items-center justify-center space-x-1.5">
                                         <i data-lucide="x" class="w-4 h-4"></i>
-                                        <span>Errei Novamente</span>
+                                        <span class="sm:hidden">Errei</span>
+                                        <span class="hidden sm:inline">Errei Novamente</span>
                                     </button>
                                 </div>
                             </div>
@@ -16481,7 +16847,7 @@ const loadAllData = () => {
                                     lbl.className = "text-xxs uppercase bg-green-950 px-2 py-0.5 rounded font-bold font-mono text-green-400 border border-green-800";
                                 }
                                 if (card) {
-                                    card.classList.remove('border-gray-700');
+                                    card.classList.remove('border-gray-750');
                                     card.classList.add('border-green-800/80', 'bg-green-950/10');
                                 }
                             } else if (q.resultado_sessao === 'Errado') {
@@ -16490,7 +16856,7 @@ const loadAllData = () => {
                                     lbl.className = "text-xxs uppercase bg-red-950 px-2 py-0.5 rounded font-bold font-mono text-red-400 border border-red-900";
                                 }
                                 if (card) {
-                                    card.classList.remove('border-gray-700');
+                                    card.classList.remove('border-gray-750');
                                     card.classList.add('border-red-900/60', 'bg-red-950/5');
                                 }
                                 if (formErro) {
@@ -23845,7 +24211,11 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 if (!badgeSpan && btnSimulado) {
                     badgeSpan = document.createElement('span');
                     badgeSpan.id = 'badge-simulados-manutencao';
-                    badgeSpan.className = 'ml-1.5 px-1.5 py-0.2 bg-amber-500/20 border border-amber-500/50 text-amber-300 font-mono text-xxs font-black rounded-full shadow-sm';
+                    // Item 6 (leva de 10/12/2026): sem border/bg/rounded-full/shadow próprios —
+                    // segue o mesmo padrão visual uniforme dos outros badges do menu lateral
+                    // (badge-tarefas, badge-revisao, badge-erros, badge-revisar-teoria), herdando
+                    // a aparência da regra [id^="badge-"] do unslop.
+                    badgeSpan.className = 'ml-auto shrink-0';
                     btnSimulado.appendChild(badgeSpan);
                 }
                 if (badgeSpan) {
@@ -24278,7 +24648,6 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                 <i data-lucide="external-link" class="w-4 h-4"></i>
                                                 <span>Abrir Teoria deste Subassunto em Nova Guia</span>
                                             </a>
-                                            <span class="text-xxs text-amber-300/80 italic">(Suporta clique direto ou botão direito ➔ "Abrir link em nova guia")</span>
                                         </div>
                                     </div>
                                 `;
@@ -24297,7 +24666,6 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                 <i data-lucide="external-link" class="w-4 h-4"></i>
                                                 <span>Abrir Teoria deste Subassunto em Nova Guia</span>
                                             </a>
-                                            <span class="text-xxs text-gray-400 italic">(Suporta clique direto ou botão direito ➔ "Abrir link em nova guia")</span>
                                         </div>
                                     </div>
                                 `;
@@ -26001,7 +26369,7 @@ function initVesperaImagePasteListeners() {
 </div>
 
 <footer class="w-full text-center py-2 px-4 text-[10px] text-gray-600 font-mono border-t border-gray-800 bg-gray-900">
-    v87.1 - Nuvem (Firestore) + Reparo de Dados + Ajustes Mobile
+    v87.2 - Login por E-mail/Senha + Simulado com Respostas + Ajustes de UI
 </footer>
 
 </body>
