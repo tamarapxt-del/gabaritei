@@ -13303,7 +13303,7 @@ const loadAllData = () => {
                             const ehHoje = idx === hojeIdx;
                             diaChartContainer.innerHTML += `
                                 <div class="flex-1 h-full flex flex-col items-center justify-end gap-2 min-w-0">
-                                    <span class="meta truncate min-h-[16px] ${ehHoje ? '!text-gray-100' : ''}">${label}</span>
+                                    <span class="meta truncate block w-full text-center min-h-[16px] ${ehHoje ? '!text-gray-100' : ''}">${label}</span>
                                     <div class="w-full max-w-[64px] flex-1 relative flex items-end border-b" style="border-color: var(--line-strong)">
                                         <div class="w-full rounded-t" style="height: ${heightPct}%; background: ${ehHoje ? 'var(--gold)' : '#3a414e'};"></div>
                                     </div>
