@@ -13,7 +13,14 @@
 
     <!-- Item 5 (leva de 10/12/2026): fixa o fundo escuro antes do Tailwind (CDN/JIT) compilar a
          paleta customizada, evitando o flash de fundo branco/amarelo padrão (FOUC) ao carregar. -->
-    <style>html, body { background-color: #0e1117; }</style>
+    <!-- Item 3 (10/12/2026): além do fundo, esconde todo o conteúdo (opacity:0) até o Tailwind JIT
+         terminar de aplicar as classes no carregamento inicial — corrige o flash de cards/elementos
+         brancos (não só o fundo da página). O reveal roda logo após o <script> do Tailwind abaixo. -->
+    <style>
+        html, body { background-color: #0e1117; }
+        body { opacity: 0; }
+        body.tw-ready { opacity: 1; transition: opacity .15s ease; }
+    </style>
 
     <!-- Google Identity Services: necessário para login/autorização do Google Drive (Publicar/Sincronizar na nuvem).
          Único recurso do sistema que depende de internet por natureza (precisa falar com o Google). -->
@@ -105,6 +112,20 @@ Check your Browserslist config to be sure that your targets are set up correctly
  */
 /*! https://mths.be/cssesc v3.0.0 by @mathias */
 </script>
+    <!-- Item 3 (10/12/2026): revela o conteúdo (ver <style> acima) assim que o Tailwind, registrado
+         no <script> logo acima, já tiver aplicado as classes no DOMContentLoaded — evita o FOUC. -->
+    <script>
+        (function(){
+            function reveal(){ document.body.classList.add('tw-ready'); }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', reveal);
+            } else {
+                reveal();
+            }
+            // Segurança: garante que o conteúdo nunca fique escondido para sempre.
+            setTimeout(reveal, 2000);
+        })();
+    </script>
     <!-- Fonte do sistema: Open Sans (Google Fonts) — v-redesign: paleta azul-escuro/branco/dourado -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -285,6 +306,20 @@ Check your Browserslist config to be sure that your targets are set up correctly
         .pct-pos { color: var(--pos); } .pct-mid { color: var(--warn); } .pct-neg { color: #ec6a6e; }
 
         .chip { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; border-radius: 6px; background: var(--raised); font-size: 13px; }
+
+        /* Item 11 (10/12/2026): no gráfico "Tempo de estudo — Por dia", em telas estreitas de
+           celular reduz a fonte do rótulo (ex. "2h30") em vez de truncar com reticências. */
+        @media (max-width: 480px) {
+            .chart-dia-label { font-size: 9px !important; letter-spacing: -0.2px; }
+        }
+
+        /* Item 10 (10/12/2026): a classe já era usada em dezenas de elementos com rolagem, mas
+           nunca tinha sido definida — todos caíam na barra padrão clara do navegador/sistema. */
+        .custom-scrollbar { scrollbar-width: thin; scrollbar-color: var(--line-strong) var(--surface); }
+        .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: var(--surface); }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 8px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
 
         /* ===== Demais abas ===== */
         /* Pontos de status no lugar das bolinhas emoji */
@@ -1167,7 +1202,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 return { ok: true, mensagem: 'Login por e-mail e senha configurado com sucesso. Agora você pode entrar com esse e-mail/senha em qualquer aparelho e cair na mesma conta.' };
             } catch (err) {
                 console.error('Erro ao vincular e-mail/senha:', err);
-                let mensagem = 'Não foi possível configurar o login por e-mail e senha. Tente novamente.';
+                // Item 5 (10/12/2026): mensagens específicas para mais códigos de erro do Firebase
+                // Auth, e anexa o código bruto na mensagem genérica (fallback) pra facilitar suporte
+                // quando aparecer um código ainda não mapeado aqui.
+                let mensagem = `Não foi possível configurar o login por e-mail e senha. Tente novamente. (${err.code || 'erro desconhecido'})`;
                 if (err.code === 'auth/email-already-in-use' || err.code === 'auth/credential-already-in-use') {
                     mensagem = 'Esse e-mail já está em uso por outra conta.';
                 } else if (err.code === 'auth/weak-password') {
@@ -1176,6 +1214,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     mensagem = 'E-mail inválido.';
                 } else if (err.code === 'auth/provider-already-linked') {
                     mensagem = 'Este login já está configurado para esta conta.';
+                } else if (err.code === 'auth/operation-not-allowed') {
+                    mensagem = 'Login por e-mail e senha não está habilitado neste sistema. Fale com o suporte.';
+                } else if (err.code === 'auth/requires-recent-login') {
+                    mensagem = 'Por segurança, saia e entre de novo com o Google antes de configurar o login por e-mail e senha.';
                 }
                 return { ok: false, mensagem };
             }
@@ -1295,7 +1337,8 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
     <!-- TOPBAR -->
         <!-- TOPBAR (v62 aligned) -->
-    <header class="h-14 bg-gray-950 border-b px-4 md:px-6 flex items-center justify-between gap-4 w-full shrink-0" style="border-color: var(--line)">
+    <!-- Item 7 (10/12/2026): sticky no celular, pra não sumir ao rolar (body não trava a altura/overflow). -->
+    <header class="sticky top-0 z-30 h-14 bg-gray-950 border-b px-4 md:px-6 flex items-center justify-between gap-4 w-full shrink-0" style="border-color: var(--line)">
         <div class="flex items-center gap-3">
             <button onclick="toggleSidebarMobile()" class="md:hidden w-9 h-9 flex items-center justify-center text-gray-300 hover:bg-gray-750 rounded-lg transition-colors shrink-0" title="Abrir/fechar menu" aria-label="Abrir/fechar menu">
                 <i data-lucide="menu" class="w-[18px] h-[18px]"></i>
@@ -1532,6 +1575,9 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <div class="flex items-baseline gap-4 flex-wrap">
                         <span id="streak-dias-texto" class="text-[15px] font-medium text-gray-100">…</span>
                         <span id="streak-recorde-texto" class="meta"></span>
+                        <!-- Item 19 (10/12/2026): Constância — % de dias estudados nos últimos 30 dias,
+                             exibida junto do cartão de sequência já existente (não é um card novo). -->
+                        <span id="streak-constancia-texto" class="meta"></span>
                     </div>
                     <div id="streak-bolhas" class="bolhas" aria-label="Dias estudados nas últimas três semanas"></div>
                 </div>
@@ -1631,8 +1677,34 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     </button>
                 </div><div class="sm:hidden pointer-events-none absolute right-0 top-0 bottom-[1px] w-8 bg-gradient-to-l from-gray-900 to-transparent"></div></div>
 
+                <!-- Item 12 (10/12/2026): banner do Cadastro Guiado passo a passo -->
+                <div id="banner-cadastro-guiado" class="hidden bg-blue-950/40 border border-blue-800 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div>
+                        <h4 id="cadastro-guiado-titulo" class="text-sm font-bold text-blue-300"></h4>
+                        <p id="cadastro-guiado-texto" class="text-xs text-blue-200/80 mt-0.5"></p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button id="btn-cadastro-guiado-avancar" onclick="avancarCadastroGuiadoPasso1()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-1.5 px-3 rounded-lg shadow transition">
+                            Avançar →
+                        </button>
+                        <button onclick="cancelarCadastroGuiado()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xs font-bold py-1.5 px-3 rounded-lg transition">
+                            Cancelar Fluxo
+                        </button>
+                    </div>
+                </div>
+
                 <!-- SUB TAB 1: CONCURSOS E MATERIAS -->
                 <div id="sub-tab-concurso-materia" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Item 12 (10/12/2026): início do Cadastro Guiado passo a passo (novo assunto
+                         completo), reaproveitando as mesmas sub-abas/formulários já existentes. -->
+                    <div class="lg:col-span-3 flex justify-end">
+                        <!-- /unslop: um só acento (azul) pra essa funcionalidade — antes o botão de
+                             entrada usava índigo e o banner do próprio fluxo usava azul. -->
+                        <button onclick="iniciarCadastroGuiado()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-2 px-3.5 rounded-lg shadow transition flex items-center space-x-1.5">
+                            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                            <span>Iniciar Cadastro Guiado</span>
+                        </button>
+                    </div>
                     <!-- Cadastrar Concurso -->
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-4 lg:col-span-1">
                         <h4 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
@@ -2492,15 +2564,19 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
                 <div id="revisao-assunto-conteudo" class="hidden space-y-6">
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-3">
-                        <!-- v-redesign Item 1: linha de contexto (sem botões); NÍVEL + Data prevista alinhados à direita -->
+                        <!-- v-redesign Item 1: linha de contexto (sem botões); Data prevista alinhada à direita.
+                             Item 15 (10/12/2026): badge NÍVEL agora fica na mesma linha da hierarquia (mais
+                             compacto), em vez de isolado num bloco à direita que "flutuava" no celular. -->
                         <div class="flex flex-wrap items-start justify-between gap-2">
-                            <div>
+                            <div class="min-w-0">
                                 <span id="revisao-materia-badge" class="bg-blue-950 text-blue-300 border border-blue-800 text-xs font-bold px-2.5 py-1 rounded-full uppercase font-mono">MATÉRIA</span>
                                 <h3 id="revisao-assunto-titulo" class="text-xl font-bold text-white mt-1.5">Título do Assunto</h3>
-                                <p id="revisao-assunto-hierarquia" class="text-xs text-gray-400 mt-0.5">Hierarquia</p>
+                                <p class="text-xs text-gray-400 mt-0.5 flex items-center flex-wrap gap-1.5">
+                                    <span id="revisao-assunto-hierarquia">Hierarquia</span>
+                                    <span id="revisao-assunto-nivel" class="text-xxs bg-gray-750 border border-gray-600 text-gray-300 py-0.5 px-2 rounded font-mono font-bold shrink-0">NÍVEL 1</span>
+                                </p>
                             </div>
-                            <div class="flex flex-col items-end gap-1 shrink-0">
-                                <span id="revisao-assunto-nivel" class="text-xs bg-gray-750 border border-gray-600 text-gray-300 py-1 px-2.5 rounded font-mono font-bold">NÍVEL 1</span>
+                            <div class="shrink-0">
                                 <p id="revisao-assunto-data-original" class="text-xs text-gray-400 mt-0.5 hidden text-right"></p>
                             </div>
                         </div>
@@ -2941,6 +3017,9 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                         <div>
                             <span id="aleatoria-materia-badge" class="bg-pink-900/50 text-pink-300 text-xs font-bold px-2.5 py-1 rounded-full uppercase font-mono">MATÉRIA</span>
+                            <!-- Item 14 (10/12/2026): link do Caderno NotebookLM da matéria, perto do
+                                 badge (consulta ocasional) — não na fileira de ação principal. -->
+                            <a id="aleatoria-nblink" href="#" target="_blank" rel="noopener noreferrer" class="hidden ml-1.5 text-xxs text-purple-400 hover:underline" title="Abrir Caderno NotebookLM desta matéria em nova guia">[NotebookLM]</a>
                             <p id="aleatoria-assunto-hierarquia" class="text-xs text-gray-400 mt-1">Hierarquia do assunto</p>
                         </div>
                         <div class="flex items-center space-x-2 text-xxs">
@@ -2959,7 +3038,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         </div>
 
                         <div class="flex flex-wrap items-center gap-3 pt-2">
-                            <button id="btn-aleatoria-ver-gabarito" onclick="verGabaritoAleatoria()" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xs font-bold py-2 px-3 rounded-lg shadow transition">
+                            <button id="btn-aleatoria-ver-gabarito" onclick="alternarGabaritoAleatoria()" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xs font-bold py-2 px-3 rounded-lg shadow transition">
                                 <i data-lucide="eye" class="w-4 h-4"></i>
                                 <span>Ver Gabarito</span>
                             </button>
@@ -7987,7 +8066,6 @@ const initDB = () => {
 
                                             <div class="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-2">
                                                 <div class="flex items-center space-x-2 w-full md:w-auto">
-                                                    <span class="text-xxs font-bold text-gray-400 uppercase">Eu...</span>
                                                     <button id="btn-acertei-prova-${q.id}" onclick="julgarQuestaoSimuladoImediata(${q.id}, true)" class="flex-1 md:flex-initial py-1.5 px-3 rounded-lg text-xxs font-bold transition ${jaJulgada && item.acertou ? 'bg-green-600 text-white shadow' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}">
                                                         <i class="dot dot-pos"></i>Acertei
                                                     </button>
@@ -8236,7 +8314,11 @@ const initDB = () => {
             const items = Object.values(currentSimuladoState.respostas);
 
             // Check if all questions have comments / rascunho filled
-            const uncomentedItems = items.filter(item => !item.rascunho || !item.rascunho.trim());
+            // Item 1 (10/12/2026): no modo "com respostas" (imediata) esse campo não é obrigatório,
+            // já que o aluno já viu o gabarito questão a questão — só exigimos no modo "sem respostas".
+            const uncomentedItems = currentSimuladoState.modo_correcao === 'imediata'
+                ? []
+                : items.filter(item => !item.rascunho || !item.rascunho.trim());
 
             if (uncomentedItems.length > 0) {
                 const missingNums = uncomentedItems.map(item => {
@@ -8301,6 +8383,12 @@ const initDB = () => {
             if (!currentSimuladoState) return;
             syncAllSimuladoDraftsFromDOM();
             currentSimuladoState.status = 'em_elaboracao';
+            // Item 17 (10/12/2026): todo simulado "agendado" (salvo para continuar depois) passa
+            // a vir sempre no modo "Com respostas" (gabarito liberado questão a questão) — não dá
+            // pra deixar pra revisar o gabarito só no final de um simulado que ficou dias parado.
+            // Vale só pra quem passa por aqui (agendado); um simulado feito na hora continua
+            // podendo escolher o modo livremente.
+            currentSimuladoState.modo_correcao = 'imediata';
 
             salvarStateSimuladoNoDB(() => {
                 showSimuladoView('historico');
@@ -8739,7 +8827,22 @@ const initDB = () => {
 
                 simStore.getAll().onsuccess = (eS) => {
                     const list = eS.target.result || [];
-                    
+
+                    // Item 17 (10/12/2026): migra simulados agendados pendentes já existentes
+                    // (criados antes deste ajuste como "Sem respostas") para o modo "Com respostas",
+                    // já que a partir de agora todo simulado salvo em elaboração é forçado pra esse modo.
+                    const pendentesParaMigrar = list.filter(s => s.status !== 'concluido' && s.modo_correcao !== 'imediata');
+                    if (pendentesParaMigrar.length > 0) {
+                        try {
+                            const txMig = db.transaction(['simulados'], 'readwrite');
+                            const migStore = txMig.objectStore('simulados');
+                            pendentesParaMigrar.forEach(s => {
+                                s.modo_correcao = 'imediata';
+                                migStore.put(s);
+                            });
+                        } catch (errMig) { console.error('Erro ao migrar modo_correcao de simulados agendados:', errMig); }
+                    }
+
                     const getSimDateStr = (sim) => {
                         return sim.data_criacao || sim.data_inicio || sim.data_conclusao || '';
                     };
@@ -10952,6 +11055,12 @@ const reabrirResultadoSimulado = (simId) => {
                 showToast("Matriz de Editais salva com sucesso", "success");
                 if (typeof invalidateSimuladoCache === 'function') invalidateSimuladoCache();
                 if (typeof loadAllData === 'function') loadAllData();
+
+                // Item 12 (10/12/2026): se o Cadastro Guiado estiver ativo no passo 2, avança
+                // para o passo 3 (Novo Assunto HTML & PDF).
+                if (typeof avancarCadastroGuiadoAposMatriz === 'function') {
+                    avancarCadastroGuiadoAposMatriz();
+                }
             }
 
             function gravarNovosRegistros() {
@@ -11015,7 +11124,87 @@ const reabrirResultadoSimulado = (simId) => {
                 renderMatrizEditais();
             }
         };
-        
+
+        // --- ITEM 12 (10/12/2026): CADASTRO GUIADO PASSO A PASSO ---
+        // Reaproveita as mesmas sub-abas/formulários de sempre, só automatiza a navegação entre
+        // elas e avança sozinho quando cada etapa é salva. Etapas: 1) Concursos & Matérias (sub-aba
+        // 1) → 2) Matriz de Editais (sub-aba 3, vincular ao edital) → 3) Novo Assunto HTML & PDF
+        // (sub-aba 4) → 4) Questões por Assunto via upload JSON (sub-aba 5, modo "assunto"). Ao
+        // concluir o passo 4, vai direto pra tela de revisão de questões daquele assunto.
+        window._cadastroGuiado = { ativo: false, passo: 0, assuntoId: null };
+
+        const TEXTOS_CADASTRO_GUIADO = {
+            1: 'Cadastre o concurso (se ainda não existir) e a matéria/assunto na árvore ao lado. Quando terminar, avance.',
+            2: 'Vincule este assunto a um edital na Matriz de Editais abaixo. Ao clicar em "Salvar Matriz de Editais", o fluxo avança sozinho.',
+            3: 'Cadastre o conteúdo completo do assunto (HTML, Resumo de Véspera, link(s) de aula). Ao clicar em "Cadastrar Assunto de Estudo Completo", o fluxo avança sozinho.',
+            4: 'Envie o(s) arquivo(s) JSON com as questões deste assunto. Ao concluir o envio, você vai direto para a revisão dessas questões.'
+        };
+
+        function renderBannerCadastroGuiado() {
+            const banner = document.getElementById('banner-cadastro-guiado');
+            if (!banner) return;
+            const st = window._cadastroGuiado;
+            if (!st.ativo) { banner.classList.add('hidden'); return; }
+            banner.classList.remove('hidden');
+            const txt = TEXTOS_CADASTRO_GUIADO[st.passo] || '';
+            document.getElementById('cadastro-guiado-titulo').textContent = `Cadastro Guiado — Passo ${st.passo} de 4`;
+            document.getElementById('cadastro-guiado-texto').textContent = txt;
+            const btnAvancar = document.getElementById('btn-cadastro-guiado-avancar');
+            // Só o passo 1 precisa de um botão manual de avançar — os demais avançam sozinhos
+            // quando o respectivo formulário é salvo (ver hooks em salvarMatrizEditais/addAssunto/
+            // finishImportUI).
+            btnAvancar.classList.toggle('hidden', st.passo !== 1);
+        }
+
+        window.iniciarCadastroGuiado = function() {
+            window._cadastroGuiado = { ativo: true, passo: 1, assuntoId: null };
+            switchSubCadastro('sub-tab-concurso-materia');
+            renderBannerCadastroGuiado();
+            showToast('Cadastro Guiado iniciado — Passo 1 de 4', 'info');
+        };
+
+        window.cancelarCadastroGuiado = function() {
+            window._cadastroGuiado = { ativo: false, passo: 0, assuntoId: null };
+            renderBannerCadastroGuiado();
+        };
+
+        window.avancarCadastroGuiadoPasso1 = function() {
+            if (!window._cadastroGuiado.ativo) return;
+            window._cadastroGuiado.passo = 2;
+            switchSubCadastro('sub-tab-matriz-editais');
+            renderBannerCadastroGuiado();
+        };
+
+        window.avancarCadastroGuiadoAposMatriz = function() {
+            const st = window._cadastroGuiado;
+            if (!st.ativo || st.passo !== 2) return;
+            st.passo = 3;
+            switchSubCadastro('sub-tab-assunto');
+            renderBannerCadastroGuiado();
+        };
+
+        window.avancarCadastroGuiadoAposAssunto = function(novoAssuntoId) {
+            const st = window._cadastroGuiado;
+            if (!st.ativo || st.passo !== 3) return;
+            st.passo = 4;
+            st.assuntoId = novoAssuntoId;
+            switchSubCadastro('sub-tab-questoes');
+            if (typeof switchModoCadastroQuestao === 'function') switchModoCadastroQuestao('assunto');
+            const selectImport = document.getElementById('select-importacao-assunto');
+            if (selectImport && novoAssuntoId) selectImport.value = String(novoAssuntoId);
+            renderBannerCadastroGuiado();
+        };
+
+        window.finalizarCadastroGuiadoAposQuestoes = function(assuntoId) {
+            const st = window._cadastroGuiado;
+            if (!st.ativo || st.passo !== 4) return;
+            window._cadastroGuiado = { ativo: false, passo: 0, assuntoId: null };
+            renderBannerCadastroGuiado();
+            if (typeof gerarRevisaoDiretaGrade === 'function' && assuntoId) {
+                gerarRevisaoDiretaGrade(assuntoId);
+            }
+        };
+
         // --- MATRIZ PANORÂMICA DE EDITAIS & PESOS (v86.117) ---
         const renderMatrizPesos = () => {
             const table = document.getElementById('table-matriz-pesos');
@@ -13085,6 +13274,18 @@ const loadAllData = () => {
                 txtEl.innerText = `${streakAtual} ${streakAtual === 1 ? 'dia seguido' : 'dias seguidos'} estudando`;
                 if (recordeEl) recordeEl.innerText = `Recorde ${recorde} ${recorde === 1 ? 'dia' : 'dias'}`;
 
+                // Item 19 (10/12/2026): Constância — % de dias estudados nos últimos 30 dias
+                // (reaproveita o mesmo diasEstudados já calculado acima pro streak).
+                const constanciaEl = document.getElementById('streak-constancia-texto');
+                if (constanciaEl) {
+                    let diasComEstudoUlt30 = 0;
+                    for (let k = 0; k < 30; k++) {
+                        if (diasEstudados.has(addDaysToLocalStr(todayStr, -k))) diasComEstudoUlt30++;
+                    }
+                    const pctConstancia = Math.round((diasComEstudoUlt30 / 30) * 100);
+                    constanciaEl.innerText = `Constância ${pctConstancia}% (últimos 30 dias)`;
+                }
+
                 // Últimas três semanas como bolhas do cartão-resposta: preenchida = dia estudado
                 const bolhasEl = document.getElementById('streak-bolhas');
                 if (bolhasEl) {
@@ -13303,7 +13504,7 @@ const loadAllData = () => {
                             const ehHoje = idx === hojeIdx;
                             diaChartContainer.innerHTML += `
                                 <div class="flex-1 h-full flex flex-col items-center justify-end gap-2 min-w-0">
-                                    <span class="meta truncate block w-full text-center min-h-[16px] ${ehHoje ? '!text-gray-100' : ''}">${label}</span>
+                                    <span class="meta chart-dia-label block w-full text-center min-h-[16px] whitespace-nowrap ${ehHoje ? '!text-gray-100' : ''}">${label}</span>
                                     <div class="w-full max-w-[64px] flex-1 relative flex items-end border-b" style="border-color: var(--line-strong)">
                                         <div class="w-full rounded-t" style="height: ${heightPct}%; background: ${ehHoje ? 'var(--gold)' : '#3a414e'};"></div>
                                     </div>
@@ -14435,10 +14636,11 @@ const loadAllData = () => {
                 };
 
                 const selectedConcursoIds = [];
+                let newAssuntoId = null; // Item 12: usado no hook do Cadastro Guiado logo abaixo.
 
                 const req = storeAss.add(novoAssunto);
                 req.onsuccess = (e) => {
-                    const newAssuntoId = e.target.result;
+                    newAssuntoId = e.target.result;
                     // Agendar primeira revisão
                     storeRev.add({
                         assunto_id: newAssuntoId,
@@ -14466,16 +14668,22 @@ const loadAllData = () => {
 
                 transaction.oncomplete = () => {
                     showToast("Assunto completo cadastrado com sucesso", "success");
-                    
+
                     // Reset fields
                     document.getElementById('textarea-assunto-html').value = "";
                     if (elVesp) elVesp.innerHTML = "";
                     inputPdf.value = "";
                     inputRevDate.value = "";
 
-                    
+
                     // Immediately reload all data & refresh cascading dropdowns in memory
                     invalidateSimuladoCache(); loadAllData();
+
+                    // Item 12 (10/12/2026): se o Cadastro Guiado estiver ativo no passo 3, avança
+                    // para o passo 4 (Questões) já com este assunto pré-selecionado no upload JSON.
+                    if (typeof avancarCadastroGuiadoAposAssunto === 'function') {
+                        avancarCadastroGuiadoAposAssunto(newAssuntoId);
+                    }
                 };
             };
 
@@ -14756,12 +14964,18 @@ const loadAllData = () => {
                             `;
                             fileRowCount = 1;
                             invalidateSimuladoCache(); loadAllData();
-                            
+
                             // Auto-load in the view table
                             const selectView = document.getElementById('select-view-banco-assunto');
                             if (selectView) {
                                 selectView.value = assuntoId;
                                 renderBancoQuestoesList();
+                            }
+
+                            // Item 12 (10/12/2026): se o Cadastro Guiado estiver ativo no passo 4,
+                            // encerra o fluxo indo direto pra tela de revisão de questões deste assunto.
+                            if (typeof finalizarCadastroGuiadoAposQuestoes === 'function') {
+                                finalizarCadastroGuiadoAposQuestoes(assuntoId);
                             }
                         }
                     };
@@ -15026,17 +15240,23 @@ const loadAllData = () => {
                                 <i data-lucide="key" class="w-3 h-3"></i>
                                 <span>Mostrar Gabarito</span>
                             </button>
+                            <!-- Item 16 (10/12/2026): dois grupos que não quebram por dentro — se precisar
+                                 quebrar linha, quebra entre os grupos, nunca dentro de um grupo. -->
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <button id="btn-edit-sessao-q-${q.id}" onclick="abrirEditarQuestaoModal(${q.id})" class="text-xxs bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 py-1 px-2.5 rounded transition font-bold flex items-center space-x-1 ${q.ja_computou ? '' : 'opacity-40 pointer-events-none'}" ${q.ja_computou ? '' : 'disabled'} title="Editar dados desta questão (Habilita após responder)">
-                                    <i data-lucide="edit-3" class="w-3 h-3 text-yellow-400"></i>
-                                    <span>Editar Questão</span>
-                                </button>
-                                <button onclick="abrirModalAnotarInsight(${q.id}, 'questoes', ${q.assunto_id || 'activeRevisaoAssunto.assunto_id'})" class="text-xxs bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 py-1 px-2.5 rounded transition font-bold flex items-center space-x-1" title="Anotar pegadinha ou insight para esta questão">
-                                    <i data-lucide="lightbulb" class="w-3 h-3 text-yellow-400"></i>
-                                    <span>Anotar Insight</span>
-                                </button>
-                                <button onclick="julgarQuestaoSessao(${q.id}, 'Correto')" class="bg-green-700 hover:bg-green-600 text-white text-xxs py-1 px-2.5 rounded transition font-bold">Acertei</button>
-                                <button onclick="julgarQuestaoSessao(${q.id}, 'Errado')" class="bg-red-700 hover:bg-red-600 text-white text-xxs py-1 px-2.5 rounded transition font-bold">Errei</button>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button id="btn-edit-sessao-q-${q.id}" onclick="abrirEditarQuestaoModal(${q.id})" class="text-xxs bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 py-1 px-2.5 rounded transition font-bold flex items-center space-x-1 ${q.ja_computou ? '' : 'opacity-40 pointer-events-none'}" ${q.ja_computou ? '' : 'disabled'} title="Editar dados desta questão (Habilita após responder)">
+                                        <i data-lucide="edit-3" class="w-3 h-3 text-yellow-400"></i>
+                                        <span>Editar Questão</span>
+                                    </button>
+                                    <button onclick="abrirModalAnotarInsight(${q.id}, 'questoes', ${q.assunto_id || 'activeRevisaoAssunto.assunto_id'})" class="text-xxs bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 py-1 px-2.5 rounded transition font-bold flex items-center space-x-1" title="Anotar pegadinha ou insight para esta questão">
+                                        <i data-lucide="lightbulb" class="w-3 h-3 text-yellow-400"></i>
+                                        <span>Anotar Insight</span>
+                                    </button>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button onclick="julgarQuestaoSessao(${q.id}, 'Correto')" class="bg-green-700 hover:bg-green-600 text-white text-xxs py-1 px-2.5 rounded transition font-bold">Acertei</button>
+                                    <button onclick="julgarQuestaoSessao(${q.id}, 'Errado')" class="bg-red-700 hover:bg-red-600 text-white text-xxs py-1 px-2.5 rounded transition font-bold">Errei</button>
+                                </div>
                             </div>
                         </div>
 
@@ -15783,12 +16003,14 @@ const loadAllData = () => {
                 }
 
                 html += `
-                    <div id="card-caderno-erro-${err.id}" class="bg-gray-800 border-l-4 border-yellow-500 rounded-r-xl p-5 shadow-lg space-y-4">
+                    <!-- Item 8 (10/12/2026): removido o excesso de dourado (barra lateral, badges e
+                         botões secundários) — mantém cor só em Acertei/Errei (ação principal, semântica). -->
+                    <div id="card-caderno-erro-${err.id}" class="bg-gray-800 border border-gray-750 rounded-xl p-5 shadow-lg space-y-4">
                         <!-- Header with Item Number -->
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-gray-700 pb-3 gap-2">
                             <div>
                                 <div class="flex items-center space-x-2">
-                                    <span class="text-xs bg-yellow-950 text-yellow-300 py-0.5 px-2.5 rounded-full font-mono font-bold uppercase border border-yellow-800">
+                                    <span class="text-xs text-gray-400 py-0.5 px-2.5 rounded-full font-mono font-bold uppercase border border-gray-750">
                                         Erro #${err.id} — Etapa ${err.nivel_revisao} de 5
                                     </span>
                                     <span class="text-xs bg-blue-950 text-blue-300 py-0.5 px-2.5 rounded-full font-mono font-bold">
@@ -15816,8 +16038,8 @@ const loadAllData = () => {
 
                                 <!-- Campo de Rascunho Temporário (5 Linhas / Sem DB) -->
                                 <div class="mt-3 text-left border-t border-gray-800/80 pt-2.5">
-                                    <label class="block text-xxs font-bold text-yellow-400 uppercase font-mono mb-1">Rascunho Temporário (Raciocínio & Eliminações)</label>
-                                    <textarea rows="5" placeholder="Digite aqui seu rascunho de raciocínio, eliminação de alternativas ou justificativas enquanto pensa na resposta..." class="w-full bg-gray-950 border border-gray-750 rounded-lg p-2.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-yellow-500 font-mono shadow-inner resize-y custom-scrollbar"></textarea>
+                                    <label class="block text-xxs font-bold text-gray-400 uppercase font-mono mb-1">Rascunho Temporário (Raciocínio & Eliminações)</label>
+                                    <textarea rows="5" placeholder="Digite aqui seu rascunho de raciocínio, eliminação de alternativas ou justificativas enquanto pensa na resposta..." class="w-full bg-gray-950 border border-gray-750 rounded-lg p-2.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-gray-600 font-mono shadow-inner resize-y custom-scrollbar"></textarea>
                                 </div>
 
                                 <!-- Gabarito Revelado & Botão Editar Questão -->
@@ -15841,9 +16063,9 @@ const loadAllData = () => {
                             <!-- Active Recall Hide-and-Reveal Panel (Ajuste validado - item 3: caixa mais
                                  discreta/compacta, para não competir visualmente com a questão) -->
                             <div id="feedback-oculto-err-${err.id}" class="bg-gray-900 border border-gray-750 rounded-lg p-3 flex flex-col justify-center items-center text-center space-y-1.5 min-h-[100px] w-full">
-                                <i data-lucide="eye-off" class="w-5 h-5 text-yellow-500/80"></i>
-                                <p class="font-bold text-yellow-500/90 text-xxs uppercase tracking-wide font-mono">Autoexplicação Ativa</p>
-                                <button onclick="document.getElementById('feedback-oculto-err-${err.id}').classList.add('hidden'); document.getElementById('feedback-revelado-err-${err.id}').classList.remove('hidden'); document.getElementById('gabarito-revelar-err-${err.id}').classList.remove('hidden'); if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();" class="bg-yellow-600/90 hover:bg-yellow-600 text-yellow-100 hover:text-white font-bold py-1 px-3 rounded text-xxs transition flex items-center space-x-1.5 shadow-md">
+                                <i data-lucide="eye-off" class="w-5 h-5 text-gray-500"></i>
+                                <p class="font-bold text-gray-400 text-xxs uppercase tracking-wide font-mono">Autoexplicação Ativa</p>
+                                <button onclick="document.getElementById('feedback-oculto-err-${err.id}').classList.add('hidden'); document.getElementById('feedback-revelado-err-${err.id}').classList.remove('hidden'); document.getElementById('gabarito-revelar-err-${err.id}').classList.remove('hidden'); if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-bold py-1 px-3 rounded text-xxs transition flex items-center space-x-1.5 shadow">
                                     <i data-lucide="eye" class="w-3 h-3"></i>
                                     <span>Revelar Gabarito & Comentários</span>
                                 </button>
@@ -15913,32 +16135,35 @@ const loadAllData = () => {
                         <div class="bg-gray-900 border border-gray-750 p-3 rounded-lg space-y-2.5">
                             <div class="flex flex-col sm:flex-row items-center gap-2.5">
                                 <span class="text-xs text-gray-300 font-semibold shrink-0">Como foi o seu desempenho nesta revisão?</span>
-                                <div id="julgamento-btn-box-${err.id}" class="flex gap-2.5 w-full sm:w-auto sm:ml-auto">
-                                    <button onclick="julgarErroSessao(${err.id}, true)" class="bg-green-700 hover:bg-green-600 text-white text-xs sm:text-sm font-bold py-2 px-3 sm:py-2.5 sm:px-5 rounded-lg shadow transition flex items-center justify-center space-x-1.5">
+                                <!-- Item 9 (10/12/2026): texto longo só a partir de lg (telas realmente largas,
+                                     evita o aperto em navegador ocupando só parte de um monitor) + flex-wrap
+                                     como segurança extra caso ainda não caiba em alguma largura. -->
+                                <div id="julgamento-btn-box-${err.id}" class="flex flex-wrap gap-2.5 w-full sm:w-auto sm:ml-auto">
+                                    <button onclick="julgarErroSessao(${err.id}, true)" class="bg-green-700 hover:bg-green-600 text-white text-xs sm:text-sm font-bold py-2 px-3 sm:py-2.5 sm:px-5 rounded-lg shadow transition flex items-center justify-center space-x-1.5 shrink-0">
                                         <i data-lucide="check" class="w-4 h-4"></i>
-                                        <span class="sm:hidden">Acertei</span>
-                                        <span class="hidden sm:inline">Acertei Desta Vez</span>
+                                        <span class="lg:hidden">Acertei</span>
+                                        <span class="hidden lg:inline">Acertei Desta Vez</span>
                                     </button>
-                                    <button onclick="document.getElementById('form-reincidencia-${err.id}').classList.toggle('hidden'); if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();" class="bg-red-700 hover:bg-red-600 text-white text-xs sm:text-sm font-bold py-2 px-3 sm:py-2.5 sm:px-5 rounded-lg shadow transition flex items-center justify-center space-x-1.5">
+                                    <button onclick="document.getElementById('form-reincidencia-${err.id}').classList.toggle('hidden'); if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();" class="bg-red-700 hover:bg-red-600 text-white text-xs sm:text-sm font-bold py-2 px-3 sm:py-2.5 sm:px-5 rounded-lg shadow transition flex items-center justify-center space-x-1.5 shrink-0">
                                         <i data-lucide="x" class="w-4 h-4"></i>
-                                        <span class="sm:hidden">Errei</span>
-                                        <span class="hidden sm:inline">Errei Novamente</span>
+                                        <span class="lg:hidden">Errei</span>
+                                        <span class="hidden lg:inline">Errei Novamente</span>
                                     </button>
                                 </div>
                             </div>
                             <div class="flex flex-wrap gap-2 justify-center sm:justify-end items-center border-t border-gray-800 pt-2.5">
                                 ${ass.id ? `
-                                    <a href="#resumo-${ass.id}" target="_blank" onclick="if(!event.ctrlKey && !event.metaKey && event.button === 0){ event.preventDefault(); carregarSessaoTeoria(${ass.id}); switchTab('revisar-teoria'); }" class="bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 text-xxs font-bold py-1 px-2.5 rounded shadow transition flex items-center space-x-1" title="Estudar Teoria deste assunto (Clique com botão direito para abrir resumo em nova aba)">
-                                        <i data-lucide="book-open" class="w-3.5 h-3.5 text-yellow-400"></i>
+                                    <a href="#resumo-${ass.id}" target="_blank" onclick="if(!event.ctrlKey && !event.metaKey && event.button === 0){ event.preventDefault(); carregarSessaoTeoria(${ass.id}); switchTab('revisar-teoria'); }" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xxs font-bold py-1 px-2.5 rounded shadow transition flex items-center space-x-1" title="Estudar Teoria deste assunto (Clique com botão direito para abrir resumo em nova aba)">
+                                        <i data-lucide="book-open" class="w-3.5 h-3.5 text-gray-400"></i>
                                         <span>Estudar Assunto</span>
                                     </a>
                                 ` : ''}
-                                <button onclick="abrirModalAnotarInsight(${q.id}, 'erros', ${ass.id || 'null'})" class="bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 text-xxs font-bold py-1 px-2.5 rounded shadow transition flex items-center space-x-1">
-                                    <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-yellow-400"></i>
+                                <button onclick="abrirModalAnotarInsight(${q.id}, 'erros', ${ass.id || 'null'})" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xxs font-bold py-1 px-2.5 rounded shadow transition flex items-center space-x-1">
+                                    <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-gray-400"></i>
                                     <span>Anotar Insight</span>
                                 </button>
-                                <button onclick="adiarErroParaAmanha(${err.id})" class="bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 text-xxs font-bold py-1 px-2.5 rounded shadow transition flex items-center space-x-1">
-                                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-yellow-400"></i>
+                                <button onclick="adiarErroParaAmanha(${err.id})" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xxs font-bold py-1 px-2.5 rounded shadow transition flex items-center space-x-1">
+                                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-gray-400"></i>
                                     <span>Adiar p/ Amanhã</span>
                                 </button>
                             </div>
@@ -20651,13 +20876,16 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
             const x = (peso) => padLeft + (maxPeso > 0 ? (peso / maxPeso) * areaLargura : 0);
             const y = (pct) => padTop + areaAltura - (pct / 100) * areaAltura;
 
+            // Item 13 (10/12/2026): padroniza com a mesma fonte mono usada nos gráficos mais novos
+            // (ex. tempo de estudo), em vez do "monospace" genérico.
+            const _monoFont = "JetBrains Mono, ui-monospace, monospace";
             const linhasGuiaY = [0, 25, 50, 75, 100].map(pct => `
                 <line x1="${padLeft}" y1="${y(pct).toFixed(1)}" x2="${largura - padRight}" y2="${y(pct).toFixed(1)}" stroke="#374151" stroke-width="1" stroke-dasharray="3,3" />
-                <text x="2" y="${(y(pct) + 3).toFixed(1)}" fill="#6b7280" font-size="9" font-family="monospace">${pct}%</text>
+                <text x="2" y="${(y(pct) + 3).toFixed(1)}" fill="#6b7280" font-size="9" font-family="${_monoFont}">${pct}%</text>
             `).join('');
 
-            const eixoXLabel = `<text x="${largura / 2}" y="${altura - 6}" fill="#6b7280" font-size="9" font-family="monospace" text-anchor="middle">Peso no edital (%) →</text>`;
-            const eixoYLabel = `<text x="${padLeft}" y="${padTop - 5}" fill="#6b7280" font-size="9" font-family="monospace" text-anchor="start">Desempenho (%) ↑</text>`;
+            const eixoXLabel = `<text x="${largura / 2}" y="${altura - 6}" fill="#6b7280" font-size="9" font-family="${_monoFont}" text-anchor="middle">Peso no edital (%) →</text>`;
+            const eixoYLabel = `<text x="${padLeft}" y="${padTop - 5}" fill="#6b7280" font-size="9" font-family="${_monoFont}" text-anchor="start">Desempenho (%) ↑</text>`;
 
             const pontosHtml = pontos.map(p => {
                 let cor = '#9ca3af';
@@ -23461,7 +23689,8 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                             <td class="p-3 text-gray-400">${oficialName}</td>
                             <td class="p-3 text-center font-mono">${total > 0 ? `${concluidasCount} / ${total}` : 'Livre'}</td>
                             <td class="p-3 text-center">
-                                <span class="bg-green-950 text-green-300 border border-green-800 px-2.5 py-1 rounded-full text-xxs font-mono font-semibold">
+                                <!-- Item 18 (10/12/2026): raio menor (badge, não mais "pílula" arredondada demais). -->
+                                <span class="bg-green-950 text-green-300 border border-green-800 px-2.5 py-1 rounded-md text-xxs font-mono font-semibold">
                                     Concluída ${m.data_conclusao ? `em ${m.data_conclusao.split('-').reverse().join('/')}` : ''}
                                 </span>
                             </td>
@@ -24578,8 +24807,8 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                             if (isFullHtml) {
                                 const statusBannerHtml = hasError 
-                                    ? `<div style="background-color: #451a03; color: #fef3c7; border: 1px solid #78350f; padding: 10px 16px; font-weight: bold; font-size: 13px; font-family: sans-serif; text-align: center; margin: 10px auto; max-width: 960px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">ATENÇÃO: ERRO DETECTADO NESTE TÓPICO NO SIMULADO</div>`
-                                    : `<div style="background-color: #064e3b; color: #a7f3d0; border: 1px solid #065f46; padding: 10px 16px; font-weight: bold; font-size: 13px; font-family: sans-serif; text-align: center; margin: 10px auto; max-width: 960px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);"><i class="dot dot-pos"></i>TÓPICO DOMINADO (100% de Acerto no Simulado)</div>`;
+                                    ? `<div style="background-color: #451a03; color: #fef3c7; border: 1px solid #78350f; padding: 10px 16px; font-weight: bold; font-size: 13px; font-family: 'Open Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; text-align: center; margin: 10px auto; max-width: 960px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">ATENÇÃO: ERRO DETECTADO NESTE TÓPICO NO SIMULADO</div>`
+                                    : `<div style="background-color: #064e3b; color: #a7f3d0; border: 1px solid #065f46; padding: 10px 16px; font-weight: bold; font-size: 13px; font-family: 'Open Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; text-align: center; margin: 10px auto; max-width: 960px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);"><i class="dot dot-pos"></i>TÓPICO DOMINADO (100% de Acerto no Simulado)</div>`;
 
                                 if (/<body[^>]*>/i.test(rawContent)) {
                                     singleSubDocHtml = rawContent.replace(/<body[^>]*>/i, (match) => `${match}\n${statusBannerHtml}\n`);
@@ -25854,6 +26083,18 @@ function sortearProximaQuestaoAleatoria() {
     const mNome = state.materiaAtual ? state.materiaAtual.nome : 'Matéria';
     document.getElementById('aleatoria-materia-badge').textContent = mNome;
 
+    // Item 14 (10/12/2026): mostra/esconde o link do Caderno NotebookLM da matéria atual.
+    const nbLinkEl = document.getElementById('aleatoria-nblink');
+    if (nbLinkEl) {
+        const nbLink = state.materiaAtual && state.materiaAtual.link_notebooklm ? String(state.materiaAtual.link_notebooklm).trim() : '';
+        if (nbLink) {
+            nbLinkEl.href = nbLink;
+            nbLinkEl.classList.remove('hidden');
+        } else {
+            nbLinkEl.classList.add('hidden');
+        }
+    }
+
     let hierarquia = mNome;
     const ass = state.assuntoAtual;
     if (ass) {
@@ -25879,6 +26120,7 @@ function sortearProximaQuestaoAleatoria() {
     document.getElementById('aleatoria-form-erro').classList.add('hidden');
     document.getElementById('btn-aleatoria-acertei').disabled = false;
     document.getElementById('btn-aleatoria-errei').disabled = false;
+    atualizarBotaoGabaritoAleatoria();
 
     if (typeof lucide !== 'undefined') lucide.createIcons();
 }
@@ -25890,6 +26132,33 @@ function verGabaritoAleatoria() {
     document.getElementById('aleatoria-comentarios').textContent = q.comentarios || q.comentario || '';
     document.getElementById('aleatoria-gabarito-box').classList.remove('hidden');
     window._aleatoriaState.gabaritoVisivel = true;
+    atualizarBotaoGabaritoAleatoria();
+}
+
+// Item 6 (10/12/2026): permite esconder o gabarito de volta depois de revelado — antes só existia
+// "Ver Gabarito" (que só revela). O botão alterna texto/ícone conforme o estado atual.
+function esconderGabaritoAleatoria() {
+    document.getElementById('aleatoria-gabarito-box').classList.add('hidden');
+    window._aleatoriaState.gabaritoVisivel = false;
+    atualizarBotaoGabaritoAleatoria();
+}
+
+function alternarGabaritoAleatoria() {
+    if (window._aleatoriaState.gabaritoVisivel) {
+        esconderGabaritoAleatoria();
+    } else {
+        verGabaritoAleatoria();
+    }
+}
+
+function atualizarBotaoGabaritoAleatoria() {
+    const btn = document.getElementById('btn-aleatoria-ver-gabarito');
+    if (!btn) return;
+    const visivel = window._aleatoriaState.gabaritoVisivel;
+    btn.innerHTML = visivel
+        ? '<i data-lucide="eye-off" class="w-4 h-4"></i><span>Esconder Gabarito</span>'
+        : '<i data-lucide="eye" class="w-4 h-4"></i><span>Ver Gabarito</span>';
+    if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
 function responderQuestaoAleatoria(isAcerto) {
@@ -25973,6 +26242,8 @@ function salvarCadernoErrosAleatoria() {
 window.iniciarTelaQuestoesAleatorias = iniciarTelaQuestoesAleatorias;
 window.sortearProximaQuestaoAleatoria = sortearProximaQuestaoAleatoria;
 window.verGabaritoAleatoria = verGabaritoAleatoria;
+window.esconderGabaritoAleatoria = esconderGabaritoAleatoria;
+window.alternarGabaritoAleatoria = alternarGabaritoAleatoria;
 window.responderQuestaoAleatoria = responderQuestaoAleatoria;
 window.salvarCadernoErrosAleatoria = salvarCadernoErrosAleatoria;
 
