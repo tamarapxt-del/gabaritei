@@ -312,6 +312,13 @@ Check your Browserslist config to be sure that your targets are set up correctly
         @media (max-width: 480px) {
             .chart-dia-label { font-size: 9px !important; letter-spacing: -0.2px; }
         }
+        /* Item 1 (11/12/2026): no celular, só o dia de hoje mostra o número por padrão —
+           os outros 6 dias mostram ao tocar/segurar a coluna (classe .mostrar-rotulo),
+           evitando a colisão dos 7 rótulos espremidos lado a lado. */
+        @media (max-width: 767px) {
+            .chart-dia-col:not(.dia-hoje) .chart-dia-label { display: none; }
+            .chart-dia-col.mostrar-rotulo .chart-dia-label { display: inline-block !important; }
+        }
 
         /* Item 10 (10/12/2026): a classe já era usada em dezenas de elementos com rolagem, mas
            nunca tinha sido definida — todos caíam na barra padrão clara do navegador/sistema. */
@@ -462,9 +469,16 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
         #table-todos-erros tbody tr:last-child td, #table-revisoes-hoje tbody tr:last-child td, #table-erros-hoje tbody tr:last-child td {
             border-bottom: none !important;
         }
-        html, body {
+        /* Item 11 (11/12/2026): overflow-x: hidden ficava em html E body ao mesmo tempo,
+           o que força os dois a virarem containers de rolagem independentes (rolagem
+           aninhada) e quebra position: sticky no celular (header não ficava fixo).
+           Mantido só no html; o body também não leva mais a classe overflow-x-hidden. */
+        html {
             max-width: 100vw !important;
             overflow-x: hidden !important;
+        }
+        body {
+            max-width: 100vw !important;
         }
         main {
             max-width: 100% !important;
@@ -615,7 +629,7 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
 if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 </script>
 </head>
-<body class="bg-gray-900 text-gray-100 font-sans min-h-screen flex flex-col overflow-x-hidden">
+<body class="bg-gray-900 text-gray-100 font-sans min-h-screen flex flex-col">
 
     <datalist id="lista-bancas-conhecidas"></datalist>
 
@@ -702,7 +716,12 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             // Item 11: configurações que antes ficavam só no localStorage (banca prioritária,
             // intervalos, etc.) agora entram como uma coleção sincronizada de verdade — ver
             // window.__configLocalSalvar/__configLocalCarregar mais abaixo.
-            'config_usuario'
+            'config_usuario',
+            // Item 7 (11/12/2026): aba "Anotações" — lista livre de anotações (título + texto).
+            'anotacoes_gerais',
+            // Item 12 (11/12/2026): biblioteca de prompts salvos (inclui o que era o prompt de
+            // correção de Discursivas, agora unificado aqui).
+            'prompts_salvos'
         ];
 
         // Item 2 (09/12/2026): a tentativa anterior (comentário "Item 9" acima) não atacou o
@@ -1421,6 +1440,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <i data-lucide="library"></i>
                     <span>Minha Biblioteca</span>
                 </button>
+                <button onclick="switchTab('anotacoes')" id="btn-anotacoes" class="nav-item">
+                    <i data-lucide="notebook-pen"></i>
+                    <span>Anotações</span>
+                </button>
                 <button onclick="switchTab('configuracoes')" id="btn-configuracoes" class="nav-item">
                     <i data-lucide="settings"></i>
                     <span>Configurações</span>
@@ -1429,14 +1452,17 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
         </aside>
 
         <!-- MAIN CONTENT AREA -->
-        <main class="flex-1 p-6 md:p-8 pb-24 md:pb-8 overflow-y-auto overflow-x-hidden w-full max-w-full min-w-0">
+        <main class="flex-1 p-6 md:p-8 pb-24 md:pb-8 overflow-y-auto overflow-x-hidden w-full max-w-full min-w-0 custom-scrollbar">
             
             <!-- 1. DASHBOARD -->
             <section id="tab-dashboard" class="space-y-6 w-full min-w-0 overflow-hidden max-w-[1440px]">
-                <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pt-2">
+                <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-gray-800 pb-4">
                     <div class="min-w-0">
-                        <h2 class="text-[28px] leading-tight font-medium text-gray-100">Painel Geral</h2>
-                        <p id="dashboard-concursos-foco-info" class="text-[13px] leading-5 text-gray-400 mt-1"></p>
+                        <h2 class="text-[28px] leading-tight font-medium text-gray-100 flex items-center space-x-2">
+                            <i data-lucide="layout-dashboard" class="w-6 h-6 text-gray-400"></i>
+                            <span>Painel Geral</span>
+                        </h2>
+                        <p id="dashboard-concursos-foco-info" class="text-sm text-gray-400 mt-1"></p>
                         <!-- Item 2: avisa que questões/erros/revisões/histórico ainda estão chegando
                              em segundo plano, em vez dos números parecerem simplesmente zerados. -->
                         <p id="dashboard-carregando-pesados-aviso" class="hidden meta mt-2 flex items-center gap-2">
@@ -1570,16 +1596,52 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 </div>
 
                 <!-- Item 4: sequência de dias de estudo — indicador passivo, sem
-                     notificações/alertas, calculado em cima de historico_tentativas. -->
+                     notificações/alertas, calculado em cima de historico_tentativas.
+                     Item 6 (11/12/2026): Recorde/Constância/Total de dias ficam numa segunda
+                     linha fixa, sempre agrupados, em vez de disputar espaço com as bolhas
+                     e quebrar sozinhos (o que ficava estranho no celular). -->
                 <div class="card !py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div class="flex items-baseline gap-4 flex-wrap">
-                        <span id="streak-dias-texto" class="text-[15px] font-medium text-gray-100">…</span>
-                        <span id="streak-recorde-texto" class="meta"></span>
-                        <!-- Item 19 (10/12/2026): Constância — % de dias estudados nos últimos 30 dias,
-                             exibida junto do cartão de sequência já existente (não é um card novo). -->
-                        <span id="streak-constancia-texto" class="meta"></span>
+                    <div class="min-w-0">
+                        <span id="streak-dias-texto" class="text-[15px] font-medium text-gray-100 block">…</span>
+                        <div class="flex items-center gap-4 flex-wrap mt-1.5">
+                            <span id="streak-recorde-texto" class="meta"></span>
+                            <!-- Item 19 (10/12/2026): Constância — % de dias estudados nos últimos 30 dias,
+                                 exibida junto do cartão de sequência já existente (não é um card novo). -->
+                            <span id="streak-constancia-texto" class="meta"></span>
+                            <!-- Item 6 (11/12/2026): total de dias de estudo (contagem geral, não só os
+                                 últimos 30 dias) — reaproveita o diasEstudados já calculado pro streak. -->
+                            <span id="streak-total-dias-texto" class="meta"></span>
+                        </div>
                     </div>
-                    <div id="streak-bolhas" class="bolhas" aria-label="Dias estudados nas últimas três semanas"></div>
+                    <div id="streak-bolhas" class="bolhas shrink-0" aria-label="Dias estudados nas últimas três semanas"></div>
+                </div>
+
+                <!-- Item 9 (11/12/2026): metas semanais de questões e de tempo de estudo —
+                     cada card só aparece se a meta correspondente estiver ativada em
+                     Configurações. Lado a lado no desktop, empilhados no celular. -->
+                <div id="container-metas-semanais" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div id="card-meta-questoes" class="card space-y-3 hidden">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="card-title flex items-center gap-2">
+                                <i data-lucide="list-checks" class="w-4 h-4 text-gray-400"></i>
+                                <span>Meta semanal de questões</span>
+                            </h3>
+                            <span id="meta-questoes-contador" class="meta"></span>
+                        </div>
+                        <div id="container-meta-questoes-chart" class="flex items-end justify-between gap-2 h-28"></div>
+                        <div class="bar-track"><div id="meta-questoes-progresso" class="bar-fill" style="width:0%; background: var(--gold);"></div></div>
+                    </div>
+                    <div id="card-meta-tempo" class="card space-y-3 hidden">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="card-title flex items-center gap-2">
+                                <i data-lucide="hourglass" class="w-4 h-4 text-gray-400"></i>
+                                <span>Meta semanal de tempo</span>
+                            </h3>
+                            <span id="meta-tempo-contador" class="meta"></span>
+                        </div>
+                        <div id="container-meta-tempo-chart" class="flex items-end justify-between gap-2 h-28"></div>
+                        <div class="bar-track"><div id="meta-tempo-progresso" class="bar-fill" style="width:0%; background: var(--gold);"></div></div>
+                    </div>
                 </div>
 
                 <!-- ESTATÍSTICAS DE DESEMPENHO (QUESTÕES) -->
@@ -1651,7 +1713,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             <!-- 2. CADASTROS -->
             <section id="tab-cadastro" class="space-y-6 hidden w-full min-w-0 overflow-hidden">
                 <div class="border-b border-gray-800 pb-4">
-                    <h2 class="text-[28px] leading-tight font-medium text-gray-100">Cadastros de Estudos</h2>
+                    <h2 class="text-[28px] leading-tight font-medium text-gray-100 flex items-center space-x-2">
+                        <i data-lucide="folder-plus" class="w-6 h-6 text-gray-400"></i>
+                        <span>Cadastros de Estudos</span>
+                    </h2>
                     <p class="text-gray-400 text-sm">Estruture seus concursos, matérias, assuntos de estudo, HTML e arquivos PDF</p>
                 </div>
 
@@ -1927,7 +1992,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <label class="block text-sm font-medium text-gray-300">Resumo em HTML (Você pode colar o HTML gerado pelo Gemini aqui)</label>
                             <span class="text-xxs text-blue-400 font-semibold cursor-help" title="Para adicionar múltiplos resumos, insira a linha de marcação <!-- RESUMO: Título do Resumo --> no início de cada seção de HTML.">Como inserir vários resumos?</span>
                         </div>
-                        <textarea id="textarea-assunto-html" rows="8" placeholder="<div style='font-family: Arial, sans-serif;'><h2>Título do Resumo</h2><p>Cole o HTML formatado aqui...</p></div>" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white font-mono focus:outline-none focus:border-blue-500"></textarea>
+                        <textarea class="custom-scrollbar" id="textarea-assunto-html" rows="8" placeholder="<div style='font-family: Arial, sans-serif;'><h2>Título do Resumo</h2><p>Cole o HTML formatado aqui...</p></div>" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white font-mono focus:outline-none focus:border-blue-500"></textarea>
                     </div>
 
                     <!-- RESUMO DE VÉSPERA EDITOR -->
@@ -1963,7 +2028,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <!-- PDF Google Drive Link Input (Textarea for Multiple Links) -->
                     <div>
                         <label class="block text-sm font-medium text-gray-300 mb-1">Link(s) da(s) Aula(s) ou Pasta(s) no Google Drive</label>
-                        <textarea id="input-assunto-pdf" rows="3" placeholder="Insira o(s) link(s) das aulas ou pastas no Google Drive (um por linha ou separados por vírgula). Ex:&#10;Aula 1: https://drive.google.com/...&#10;Aula 2: https://drive.google.com/..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white placeholder-gray-600 focus:outline-none focus:border-blue-500"></textarea>
+                        <textarea id="input-assunto-pdf" rows="3" placeholder="Insira o(s) link(s) das aulas ou pastas no Google Drive (um por linha ou separados por vírgula). Ex:&#10;Aula 1: https://drive.google.com/...&#10;Aula 2: https://drive.google.com/..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white placeholder-gray-600 focus:outline-none focus:border-blue-500 custom-scrollbar"></textarea>
                         <p class="text-xs text-gray-400 mt-1">Você pode inserir vários links, um por linha ou separados por vírgula. Para dar nomes personalizados aos botões de cada link, use dois pontos (ex: "Aula 1: https://drive.google.com/...").</p>
                     </div>
 
@@ -2037,7 +2102,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
                     <div>
                         <label class="block text-sm font-medium text-gray-300 mb-1">Enunciado da Questão / Questão da Banca / Fonte *</label>
-                        <textarea id="textarea-questao-enunciado" rows="5" placeholder="Digite o enunciado completo da questão, alternativas (se houver) e os detalhes de fonte." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-blue-500"></textarea>
+                        <textarea id="textarea-questao-enunciado" rows="5" placeholder="Digite o enunciado completo da questão, alternativas (se houver) e os detalhes de fonte." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-blue-500 custom-scrollbar"></textarea>
                     </div>
 
                     <div>
@@ -2047,7 +2112,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
                     <div>
                         <label class="block text-sm font-medium text-gray-300 mb-1">Comentários / Explicação da Resposta (Opcional)</label>
-                        <textarea id="textarea-questao-comentarios" rows="3" placeholder="Insira a resolução comentada pelo professor ou detalhes de fundamentação aqui..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-blue-500"></textarea>
+                        <textarea id="textarea-questao-comentarios" rows="3" placeholder="Insira a resolução comentada pelo professor ou detalhes de fundamentação aqui..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-blue-500 custom-scrollbar"></textarea>
                     </div>
 
                     <button onclick="addQuestao()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 px-4 rounded-lg shadow-md transition flex items-center justify-center space-x-2">
@@ -2149,7 +2214,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
                     <div class="pt-2">
                         <label class="block text-xs font-medium text-gray-300 mb-1">OU Cole o Código JSON da Prova Direta Aqui (Opcional)</label>
-                        <textarea id="textarea-import-prova-json" rows="6" placeholder='[&#10;  {&#10;    "materia": "Direito Constitucional",&#10;    "assunto": "Direitos Fundamentais",&#10;    "subassunto_1": "Remédios Constitucionais",&#10;    "enunciado": "Conceder-se-á habeas corpus...",&#10;    "gabarito": "CERTO",&#10;    "comentarios": "Art. 5º, LXVIII..."&#10;  }&#10;]' class="w-full bg-gray-950 border border-gray-750 rounded-lg p-3 text-xs text-green-400 font-mono focus:outline-none focus:border-green-500"></textarea>
+                        <textarea id="textarea-import-prova-json" rows="6" placeholder='[&#10;  {&#10;    "materia": "Direito Constitucional",&#10;    "assunto": "Direitos Fundamentais",&#10;    "subassunto_1": "Remédios Constitucionais",&#10;    "enunciado": "Conceder-se-á habeas corpus...",&#10;    "gabarito": "CERTO",&#10;    "comentarios": "Art. 5º, LXVIII..."&#10;  }&#10;]' class="w-full bg-gray-950 border border-gray-750 rounded-lg p-3 text-xs text-green-400 font-mono focus:outline-none focus:border-green-500 custom-scrollbar"></textarea>
                     </div>
 
                     <button onclick="analisarEIrParaValidacaoProva()" class="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition flex items-center justify-center space-x-2 text-sm">
@@ -2558,7 +2623,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             <!-- 4. REVISÃO DO DIA -->
             <section id="tab-revisao-dia" class="space-y-6 hidden w-full min-w-0 overflow-hidden">
                 <div class="border-b border-gray-800 pb-4">
-                    <h2 class="text-[28px] leading-tight font-medium text-gray-100">Revisar Questões (Sessões)</h2>
+                    <h2 class="text-[28px] leading-tight font-medium text-gray-100 flex items-center space-x-2">
+                        <i data-lucide="repeat" class="w-6 h-6 text-gray-400"></i>
+                        <span>Revisar Questões (Sessões)</span>
+                    </h2>
                     <p class="text-gray-400 text-sm">Responda à sessão diária de questões alternadas para cada assunto</p>
                 </div>
 
@@ -2787,7 +2855,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             <!-- 4B. REVISAR TEORIA -->
             <section id="tab-revisar-teoria" class="space-y-6 hidden w-full min-w-0 overflow-hidden">
                 <div class="border-b border-gray-800 pb-4">
-                    <h2 class="text-[28px] leading-tight font-medium text-gray-100">Revisar Teoria (Resumos)</h2>
+                    <h2 class="text-[28px] leading-tight font-medium text-gray-100 flex items-center space-x-2">
+                        <i data-lucide="book-open" class="w-6 h-6 text-gray-400"></i>
+                        <span>Revisar Teoria (Resumos)</span>
+                    </h2>
                     <p class="text-gray-400 text-sm">Estude seus resumos teóricos e integre insights de estudos de forma adaptativa</p>
                 </div>
 
@@ -2963,12 +3034,12 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 </div>
                             </div>
 
-                            <div id="teoria-html-container"  class="w-full bg-white text-gray-900 rounded-lg p-4 overflow-auto shadow-inner font-sans prose max-w-none text-sm leading-relaxed flex-1 min-h-[350px]">
+                            <div id="teoria-html-container"  class="w-full bg-white text-gray-900 rounded-lg p-4 overflow-auto shadow-inner font-sans prose max-w-none text-sm leading-relaxed flex-1 min-h-[350px] custom-scrollbar">
                                     <!-- HTML content -->
                                 </div>
                                 <!-- Hidden Rich Text Editor for Teoria (v71) -->
                                 <div id="teor-html-edit-div" class="hidden flex-1 flex flex-col space-y-2 min-h-0 h-full w-full">
-                                    <textarea id="teor-html-editor-textarea" class="flex-1 w-full bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg border border-gray-700 focus:outline-none focus:border-blue-500 min-h-[250px] h-full" placeholder="Cole seu HTML de resumo aqui..."></textarea>
+                                    <textarea id="teor-html-editor-textarea" class="flex-1 w-full bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg border border-gray-700 focus:outline-none focus:border-blue-500 min-h-[250px] h-full custom-scrollbar" placeholder="Cole seu HTML de resumo aqui..."></textarea>
                                     <div class="flex justify-end space-x-2">
                                         <button onclick="toggleEditTeorHTML(true)" class="bg-gray-700 hover:bg-gray-600 text-white text-xxs font-bold py-1 px-3 rounded-lg transition">Cancelar</button>
                                         <button onclick="salvarTeorHTML()" class="bg-green-700 hover:bg-green-600 text-white text-xxs font-bold py-1 px-4 rounded-lg transition">Salvar Alterações</button>
@@ -3005,7 +3076,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             <!-- QUESTÕES ALEATÓRIAS (TEMPO LIVRE) -->
             <section id="tab-questoes-aleatorias" class="space-y-6 hidden w-full max-w-full min-w-0 overflow-hidden">
                 <div class="border-b border-gray-800 pb-4">
-                    <h2 class="text-[28px] leading-tight font-medium text-gray-100">Questões Aleatórias</h2>
+                    <h2 class="text-[28px] leading-tight font-medium text-gray-100 flex items-center space-x-2">
+                        <i data-lucide="shuffle" class="w-6 h-6 text-gray-400"></i>
+                        <span>Questões Aleatórias</span>
+                    </h2>
                     <p class="text-gray-400 text-sm">Para quando você tiver um tempinho livre: puxa questões de qualquer assunto dos seus concursos em foco, priorizando o que você mais erra</p>
                 </div>
 
@@ -3091,7 +3165,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             <!-- 5. CADERNO DE ERROS -->
             <section id="tab-caderno-erros" class="space-y-6 hidden w-full max-w-full min-w-0 overflow-hidden">
                 <div class="border-b border-gray-800 pb-4">
-                    <h2 class="text-[28px] leading-tight font-medium text-gray-100">Caderno de Erros</h2>
+                    <h2 class="text-[28px] leading-tight font-medium text-gray-100 flex items-center space-x-2">
+                        <i data-lucide="book-x" class="w-6 h-6 text-gray-400"></i>
+                        <span>Caderno de Erros</span>
+                    </h2>
                     <p class="text-gray-400 text-sm">Metodologia de Repetição Espaçada focada nos seus erros diários (1, 7, 15, 30 e 60 dias)</p>
                 </div>
 
@@ -3108,7 +3185,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <!-- 6. LISTA DE TAREFAS (SIDEBAR TAB) -->
             <section id="tab-tarefas" class="space-y-6 hidden w-full min-w-0 overflow-hidden">
                 <div class="border-b border-gray-800 pb-4">
-                    <h2 class="text-[28px] leading-tight font-medium text-gray-100">Lista de Tarefas de Estudo</h2>
+                    <h2 class="text-[28px] leading-tight font-medium text-gray-100 flex items-center space-x-2">
+                        <i data-lucide="clipboard-list" class="w-6 h-6 text-gray-400"></i>
+                        <span>Lista de Tarefas de Estudo</span>
+                    </h2>
                     <p class="text-gray-400 text-sm">Gerencie seus prazos, simulados, leituras de lei seca e tarefas extras</p>
                 </div>
 
@@ -3217,7 +3297,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
             <section id="tab-biblioteca" class="space-y-6 hidden w-full min-w-0 overflow-hidden">
                 <div class="border-b border-gray-800 pb-4">
-                    <h2 class="text-[28px] leading-tight font-medium text-gray-100">Minha Biblioteca</h2>
+                    <h2 class="text-[28px] leading-tight font-medium text-gray-100 flex items-center space-x-2">
+                        <i data-lucide="library" class="w-6 h-6 text-gray-400"></i>
+                        <span>Minha Biblioteca</span>
+                    </h2>
                     <p class="text-gray-400 text-sm">Navegue e estude seus resumos e arquivos PDF quando quiser</p>
                 </div>
 
@@ -3359,11 +3442,11 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                     </div>
                                     <!-- v-redesign: linha de botões de aula (links cadastrados), rápido acesso junto do resumo -->
                                     <div id="bib-links-aula-botoes-row" class="flex flex-wrap items-center gap-2 mb-2"></div>
-                                    <div id="bib-html-container" class="flex-1 bg-white text-gray-900 rounded-lg p-4 overflow-auto shadow-inner"></div>
+                                    <div id="bib-html-container" class="flex-1 bg-white text-gray-900 rounded-lg p-4 overflow-auto shadow-inner custom-scrollbar"></div>
                                     
                                     <!-- Hidden Rich Text Editor -->
                                     <div id="bib-html-edit-div" class="hidden flex-1 flex flex-col space-y-2 min-h-0">
-                                        <textarea id="bib-html-editor-textarea" class="flex-1 w-full bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg border border-gray-700 focus:outline-none focus:border-blue-500 h-full" placeholder="Cole seu HTML de resumo aqui..."></textarea>
+                                        <textarea id="bib-html-editor-textarea" class="flex-1 w-full bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg border border-gray-700 focus:outline-none focus:border-blue-500 h-full custom-scrollbar" placeholder="Cole seu HTML de resumo aqui..."></textarea>
                                         <div class="flex space-x-2 justify-end">
                                             <button onclick="salvarAlteracaoBibHTML()" class="bg-green-700 hover:bg-green-600 text-white font-semibold py-1.5 px-4 rounded shadow text-xs transition flex items-center space-x-1">
                                                 <i data-lucide="save" class="w-3.5 h-3.5"></i>
@@ -3379,7 +3462,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 
                                 <div class="flex flex-col h-full min-h-0">
                                     <span class="text-xs text-gray-400 font-mono mb-1">DETALHES DE ESTUDO:</span>
-                                    <div class="flex-1 bg-gray-900 border border-gray-750 rounded-lg p-4 space-y-3 overflow-y-auto text-sm text-gray-300">
+                                    <div class="flex-1 bg-gray-900 border border-gray-750 rounded-lg p-4 space-y-3 overflow-y-auto text-sm text-gray-300 custom-scrollbar">
                                         <!-- View mode details (Nível/Próxima/Ajustar Revisão agora ficam acima do resumo HTML) -->
                                         <div id="bib-detalhes-extra-div" class="space-y-3">
                                             <button onclick="toggleEditBibHierarchy()" class="w-full bg-gray-800 hover:bg-gray-750 text-gray-200 border border-gray-700 text-xs py-1.5 px-2 rounded-lg flex items-center justify-center space-x-1.5 transition mt-2">
@@ -3412,7 +3495,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                                     <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i>
                                                     <span>Insights / Notas Manuais:</span>
                                                 </span>
-                                                <textarea id="textarea-bib-insight-manual" rows="2" placeholder="Anotar nota de aula, PDF ou detalhe importante..." class="w-full bg-gray-950 border border-gray-750 rounded text-xxs py-1 px-2 text-white placeholder-gray-600 focus:outline-none focus:border-yellow-500"></textarea>
+                                                <textarea id="textarea-bib-insight-manual" rows="2" placeholder="Anotar nota de aula, PDF ou detalhe importante..." class="w-full bg-gray-950 border border-gray-750 rounded text-xxs py-1 px-2 text-white placeholder-gray-600 focus:outline-none focus:border-yellow-500 custom-scrollbar"></textarea>
                                                 <button onclick="adicionarInsightManualDesdeBiblioteca()" class="w-full bg-yellow-600/20 hover:bg-yellow-600/40 border border-yellow-800/60 text-yellow-300 text-xxs py-1 px-3 rounded shadow transition flex items-center justify-center space-x-1.5 h-7 font-bold">
                                                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                                                     <span>Salvar Nota Teórica</span>
@@ -3425,7 +3508,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                             <!-- Dedicated section for custom Drive links list with on-the-fly edit option -->
                                             <div class="pt-3 border-t border-gray-800 space-y-2">
                                                 <span class="text-xs text-gray-500 font-bold block uppercase">LINKS DE AULA E DRIVE</span>
-                                                <div id="bib-links-list" class="space-y-1.5 max-h-36 overflow-y-auto">
+                                                <div id="bib-links-list" class="space-y-1.5 max-h-36 overflow-y-auto custom-scrollbar">
                                                     <!-- Dynamic list of links will be loaded here -->
                                                 </div>
                                                 <button onclick="toggleEditBibLinks()" class="w-full bg-gray-800 hover:bg-gray-755 text-gray-300 border border-gray-700 text-xxs py-1.5 px-2 rounded-lg flex items-center justify-center space-x-1 transition mt-1">
@@ -3475,7 +3558,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                             </span>
                                             <div>
                                                 <label class="block text-xxs font-bold text-gray-500 uppercase mb-1">Links de Aula (um por linha)</label>
-                                                <textarea id="input-bib-edit-links" rows="5" placeholder="Ex:&#10;Aula 1: https://drive...&#10;Aula 2: https://drive..." class="w-full bg-gray-900 border border-gray-750 rounded-lg p-2 text-white text-xs focus:outline-none focus:border-blue-500 font-mono"></textarea>
+                                                <textarea id="input-bib-edit-links" rows="5" placeholder="Ex:&#10;Aula 1: https://drive...&#10;Aula 2: https://drive..." class="w-full bg-gray-900 border border-gray-750 rounded-lg p-2 text-white text-xs focus:outline-none focus:border-blue-500 font-mono custom-scrollbar"></textarea>
                                             </div>
                                             <div class="flex space-x-2 pt-1">
                                                 <button onclick="salvarAlteracaoBibLinks()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-1.5 px-2 rounded text-xs transition">
@@ -3773,7 +3856,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 <div class="border-b border-gray-800 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div>
                         <h2 class="text-[28px] leading-tight font-medium text-gray-100 flex items-center space-x-2">
-                            <i data-lucide="target" class="w-7 h-7 text-gray-400"></i>
+                            <i data-lucide="target" class="w-6 h-6 text-gray-400"></i>
                             <span>Diagnóstico de Prova</span>
                         </h2>
                         <p class="text-gray-400 text-sm">Simulação realista da sua pontuação final baseada na última execução de cada questão e nos pesos do edital</p>
@@ -3964,8 +4047,11 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 <!-- Sub Header Navigation inside Simulado Tab -->
                 <div class="border-b border-gray-800 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
                     <div>
-                        <h2 class="text-[28px] leading-tight font-medium text-gray-100">Simulados & Treinamento</h2>
-                        <p class="text-gray-400 text-xs">Monte simulados personalizados com filtros flexíveis, responda em folha contínua e acompanhe seu rendimento</p>
+                        <h2 class="text-[28px] leading-tight font-medium text-gray-100 flex items-center space-x-2">
+                            <i data-lucide="file-check" class="w-6 h-6 text-gray-400"></i>
+                            <span>Simulados & Treinamento</span>
+                        </h2>
+                        <p class="text-gray-400 text-sm">Monte simulados personalizados com filtros flexíveis, responda em folha contínua e acompanhe seu rendimento</p>
                     </div>
 
                     <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 w-full md:w-auto">
@@ -4288,7 +4374,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 <div class="border-b border-gray-800 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
                         <h2 class="text-[28px] leading-tight font-medium text-gray-100 flex items-center space-x-2">
-                            <i data-lucide="rotate-cw" class="w-7 h-7 text-gray-400"></i>
+                            <i data-lucide="rotate-cw" class="w-6 h-6 text-gray-400"></i>
                             <span>Ciclo de Estudos Intercalado</span>
                         </h2>
                         <p class="text-gray-400 text-sm">Rodízio dinâmico e equilibrado das suas matérias de estudo</p>
@@ -4402,11 +4488,11 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             </div>
                             <div class="col-span-1 md:col-span-2 lg:col-span-3">
                                 <label class="block text-xs font-medium text-gray-400 mb-1">Anotações da Aula (Resumos / Conceitos)</label>
-                                <textarea id="textarea-ciclo-materia-anotacoes" rows="3" placeholder="Resumos, tópicos ou conceitos principais..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-indigo-500 font-sans"></textarea>
+                                <textarea id="textarea-ciclo-materia-anotacoes" rows="3" placeholder="Resumos, tópicos ou conceitos principais..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-indigo-500 font-sans custom-scrollbar"></textarea>
                             </div>
                             <div class="col-span-1 md:col-span-2 lg:col-span-3">
                                 <label class="block text-xs font-medium text-gray-400 mb-1">Observações (Ponto de Parada / Recados)</label>
-                                <textarea id="textarea-ciclo-materia-obs" rows="2" placeholder="Onde parei na última aula, página, vídeo, recados..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-indigo-500 font-sans"></textarea>
+                                <textarea id="textarea-ciclo-materia-obs" rows="2" placeholder="Onde parei na última aula, página, vídeo, recados..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-indigo-500 font-sans custom-scrollbar"></textarea>
                             </div>
                         </div>
                         
@@ -4442,7 +4528,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             <section id="tab-discursivas" class="space-y-6 hidden w-full min-w-0 overflow-hidden">
                 <div class="border-b border-gray-800 pb-4">
                     <h2 class="text-[28px] leading-tight font-medium text-gray-100 flex items-center space-x-2">
-                        <i data-lucide="pen-line" class="w-6 h-6"></i>
+                        <i data-lucide="pen-line" class="w-6 h-6 text-gray-400"></i>
                         <span>Discursivas</span>
                     </h2>
                     <p class="text-gray-400 text-sm">Pratique redação de textos dissertativo-argumentativos, cadastre temas e acompanhe sua evolução</p>
@@ -4507,7 +4593,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
                         <div>
                             <label class="block text-xs text-gray-400 mb-1">Sua resposta</label>
-                            <textarea id="disc-tentativa-resposta" rows="5" placeholder="Cole ou digite aqui o texto que você escreveu à mão" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-white text-sm"></textarea>
+                            <textarea id="disc-tentativa-resposta" rows="5" placeholder="Cole ou digite aqui o texto que você escreveu à mão" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-white text-sm custom-scrollbar"></textarea>
                         </div>
                         <div class="flex flex-wrap gap-4">
                             <div class="flex items-center gap-2">
@@ -4528,7 +4614,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                     <span>Copiar prompt de correção</span>
                                 </button>
                             </div>
-                            <textarea id="disc-tentativa-analise-ia" rows="4" placeholder="Cole aqui a devolutiva da IA sobre esta tentativa" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-white text-sm"></textarea>
+                            <textarea id="disc-tentativa-analise-ia" rows="4" placeholder="Cole aqui a devolutiva da IA sobre esta tentativa" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-white text-sm custom-scrollbar"></textarea>
                         </div>
 
                         <button onclick="salvarTentativaDiscursiva()" class="w-full bg-purple-700 hover:bg-purple-600 text-white font-bold py-2.5 rounded-lg">Salvar tentativa</button>
@@ -4584,15 +4670,15 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         </div>
                         <div>
                             <label class="block text-xs text-gray-400 mb-1">Enunciado</label>
-                            <textarea id="disc-tema-enunciado" rows="3" placeholder="Redija um texto dissertativo apontando..." class="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-white text-sm"></textarea>
+                            <textarea id="disc-tema-enunciado" rows="3" placeholder="Redija um texto dissertativo apontando..." class="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-white text-sm custom-scrollbar"></textarea>
                         </div>
                         <div>
                             <label class="block text-xs text-gray-400 mb-1">Padrão de resposta da banca/professor (opcional)</label>
-                            <textarea id="disc-tema-gabarito-banca" rows="3" placeholder="Cole aqui o gabarito oficial, se houver" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-white text-sm"></textarea>
+                            <textarea id="disc-tema-gabarito-banca" rows="3" placeholder="Cole aqui o gabarito oficial, se houver" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-white text-sm custom-scrollbar"></textarea>
                         </div>
                         <div>
                             <label class="block text-xs text-gray-400 mb-1">Padrão de resposta da IA (opcional, pode preencher depois)</label>
-                            <textarea id="disc-tema-padrao-ia" rows="3" placeholder="Opcional" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-white text-sm"></textarea>
+                            <textarea id="disc-tema-padrao-ia" rows="3" placeholder="Opcional" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-white text-sm custom-scrollbar"></textarea>
                         </div>
                         <button onclick="salvarTemaDiscursiva()" class="w-full bg-purple-700 hover:bg-purple-600 text-white font-bold py-2.5 rounded-lg">Salvar tema</button>
                     </div>
@@ -4653,7 +4739,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
             <section id="tab-configuracoes" class="space-y-6 hidden w-full min-w-0 overflow-hidden">
                 <div class="border-b border-gray-800 pb-4">
-                    <h2 class="text-[28px] leading-tight font-medium text-gray-100">Configurações do Sistema</h2>
+                    <h2 class="text-[28px] leading-tight font-medium text-gray-100 flex items-center space-x-2">
+                        <i data-lucide="settings" class="w-6 h-6 text-gray-400"></i>
+                        <span>Configurações do Sistema</span>
+                    </h2>
                     <p class="text-gray-400 text-sm">Personalize os intervalos de revisão (em dias) e gerencie suas metas</p>
                 </div>
                 
@@ -4709,18 +4798,24 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <p id="cfg-vincular-status" class="text-xxs mt-1"></p>
                     </div>
 
-                    <!-- Prompt de Correção de Discursivas -->
-                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-4 w-full max-w-full min-w-0 overflow-hidden">
-                        <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
-                            <i data-lucide="pen-line" class="w-5 h-5 text-gray-400"></i>
-                            <span>Prompt de Correção (Discursivas)</span>
-                        </h3>
-                        <p class="text-xs text-gray-400">Esse prompt é usado no botão "Copiar prompt de correção" das tentativas de Discursivas, junto com o enunciado, sua resposta e o gabarito da banca (se houver).</p>
-                        <textarea id="cfg-disc-prompt-correcao" rows="6" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-white text-sm" placeholder="Ex: Você é um corretor de provas discursivas de concursos públicos. Avalie a resposta abaixo, aponte pontos fortes e fracos, e dê uma nota de 0 a 100..."></textarea>
-                        <button onclick="salvarPromptCorrecaoDiscursiva()" class="bg-purple-700 hover:bg-purple-600 text-white text-sm font-semibold px-4 py-2 rounded-lg flex items-center gap-2 transition-colors">
-                            <i data-lucide="save" class="w-4 h-4"></i>
-                            Salvar prompt
-                        </button>
+                    <!-- Item 12 (11/12/2026): biblioteca de prompts salvos — unifica o antigo
+                         "Prompt de Correção de Discursivas" como item protegido (sempre ativo,
+                         não pode ser excluído) dentro de uma lista de prompts livres. -->
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-4 w-full max-w-full min-w-0 overflow-hidden lg:col-span-2">
+                        <div class="flex items-center justify-between gap-3 flex-wrap">
+                            <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
+                                <i data-lucide="scroll-text" class="w-5 h-5 text-gray-400"></i>
+                                <span>Prompts</span>
+                            </h3>
+                            <button onclick="abrirModalPromptSalvo(null)" class="text-xs bg-blue-600 hover:bg-blue-500 text-white font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                Novo prompt
+                            </button>
+                        </div>
+                        <p class="text-xs text-gray-400">Guarde prompts prontos pra usar em outras ferramentas (como um corretor de IA). Desative os que não quiser ver, e use o botão de copiar sem precisar selecionar o texto.</p>
+                        <div id="cfg-lista-prompts-salvos" class="space-y-2">
+                            <!-- Dynamic prompts list -->
+                        </div>
                     </div>
 
                     <!-- Intervalos de Revisão das Matérias -->
@@ -4998,7 +5093,33 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     </div>
                 </div>
 
-                
+
+                    <!-- Item 9 (11/12/2026): metas semanais de questões e de tempo de estudo —
+                         cada meta é independente, desativada por padrão. O card correspondente
+                         no Painel Geral só aparece quando a meta está ativada aqui. -->
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-4 lg:col-span-2">
+                        <div class="flex items-center space-x-2 text-blue-400 border-b border-gray-700 pb-2">
+                            <i data-lucide="target" class="w-5 h-5"></i>
+                            <h3 class="text-[16px] leading-6 font-medium text-gray-100">Metas Semanais</h3>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="space-y-2">
+                                <label class="flex items-center justify-between gap-2 cursor-pointer">
+                                    <span class="text-sm text-gray-200">Meta de questões por semana</span>
+                                    <input type="checkbox" id="cfg-meta-questoes-ativa" class="rounded border-gray-700 bg-gray-900 text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer" onchange="salvarMetasSemanais()">
+                                </label>
+                                <input type="number" min="1" id="cfg-meta-questoes-valor" placeholder="Ex: 150" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-3 text-white text-sm focus:outline-none focus:border-blue-500" onchange="salvarMetasSemanais()">
+                            </div>
+                            <div class="space-y-2">
+                                <label class="flex items-center justify-between gap-2 cursor-pointer">
+                                    <span class="text-sm text-gray-200">Meta de tempo de estudo por semana (em horas)</span>
+                                    <input type="checkbox" id="cfg-meta-tempo-ativa" class="rounded border-gray-700 bg-gray-900 text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer" onchange="salvarMetasSemanais()">
+                                </label>
+                                <input type="number" min="1" step="0.5" id="cfg-meta-tempo-valor" placeholder="Ex: 20" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-3 text-white text-sm focus:outline-none focus:border-blue-500" onchange="salvarMetasSemanais()">
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Gerenciamento de Categorias Customizadas de Estudo -->
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-4 lg:col-span-2">
                         <div class="flex items-center space-x-2 text-blue-400 border-b border-gray-700 pb-2">
@@ -5029,6 +5150,36 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <span>Salvar Configurações</span>
                 </button>
             </section>
+
+            <!-- Item 7 (11/12/2026): nova aba "Anotações" — lista livre (título + texto), sem
+                 vínculo com questão/assunto nenhum (diferente dos "Insights", que são amarrados
+                 a uma questão específica). -->
+            <section id="tab-anotacoes" class="space-y-6 hidden w-full min-w-0 overflow-hidden">
+                <div class="border-b border-gray-800 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h2 class="text-[28px] leading-tight font-medium text-gray-100 flex items-center space-x-2">
+                            <i data-lucide="notebook-pen" class="w-6 h-6 text-gray-400"></i>
+                            <span>Anotações</span>
+                        </h2>
+                        <p class="text-gray-400 text-sm">Qualquer coisa que você queira anotar, livre, com título e texto</p>
+                    </div>
+                    <button onclick="abrirModalAnotacaoGeral(null)" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-4 rounded-lg text-sm transition flex items-center justify-center gap-2 shrink-0">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Nova Anotação</span>
+                    </button>
+                </div>
+
+                <div id="lista-anotacoes-gerais" class="space-y-3">
+                    <!-- Dynamic notes list -->
+                </div>
+
+                <div id="anotacoes-gerais-vazio" class="hidden bg-gray-800 border border-gray-700 rounded-xl p-10 text-center space-y-3 shadow-lg">
+                    <div class="text-gray-500 inline-block bg-gray-900 p-4 rounded-full">
+                        <i data-lucide="notebook-pen" class="w-10 h-10"></i>
+                    </div>
+                    <p class="text-gray-400">Você ainda não tem nenhuma anotação. Clique em "Nova Anotação" pra começar</p>
+                </div>
+            </section>
         </main>
     </div>
 
@@ -5057,10 +5208,60 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 <span>Anotar Insight Importante</span>
             </h4>
             <p class="text-gray-400 text-xs">Este insight ficará pendente para o assunto até ser incluído no seu material teórico.</p>
-            <textarea id="textarea-modal-insight" rows="4" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-sm focus:outline-none focus:border-yellow-500 font-mono" placeholder="Ex: Cuidado! O prazo prescricional para interposição de recurso administrativo é de X dias (Lei 9.784)..."></textarea>
+            <textarea id="textarea-modal-insight" rows="4" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-sm focus:outline-none focus:border-yellow-500 font-mono custom-scrollbar" placeholder="Ex: Cuidado! O prazo prescricional para interposição de recurso administrativo é de X dias (Lei 9.784)..."></textarea>
             <div class="flex justify-end space-x-2 text-xs">
                 <button onclick="fecharModalInsight()" class="bg-gray-700 hover:bg-gray-600 text-gray-300 font-bold py-2 px-4 rounded-lg transition">Cancelar</button>
                 <button onclick="salvarInsightModal()" class="bg-yellow-600 hover:bg-yellow-500 text-gray-900 font-bold py-2 px-4 rounded-lg shadow transition">Salvar Insight</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Item 7 (11/12/2026): modal de criar/editar anotação geral (aba "Anotações"). -->
+    <div id="modal-anotacao-geral" class="fixed inset-0 bg-black/75 flex items-center justify-center z-50 hidden p-4">
+        <div class="bg-gray-800 border border-gray-750 rounded-xl p-5 shadow-2xl max-w-lg w-full space-y-4">
+            <h4 id="modal-anotacao-geral-titulo-modal" class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
+                <i data-lucide="notebook-pen" class="w-5 h-5 text-gray-400"></i>
+                <span>Nova Anotação</span>
+            </h4>
+            <input type="hidden" id="input-anotacao-geral-id" value="">
+            <div>
+                <label class="block text-xxs text-gray-400 mb-1">Título</label>
+                <input type="text" id="input-anotacao-geral-titulo" placeholder="Ex: Prazo pra recurso, ideia pra redação..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-sm focus:outline-none focus:border-blue-500">
+            </div>
+            <div>
+                <label class="block text-xxs text-gray-400 mb-1">Texto</label>
+                <textarea id="input-anotacao-geral-texto" rows="8" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-sm focus:outline-none focus:border-blue-500 custom-scrollbar" placeholder="Escreva aqui..."></textarea>
+            </div>
+            <div class="flex justify-end space-x-2 text-xs">
+                <button onclick="fecharModalAnotacaoGeral()" class="bg-gray-700 hover:bg-gray-600 text-gray-300 font-bold py-2 px-4 rounded-lg transition">Cancelar</button>
+                <button onclick="salvarAnotacaoGeral()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-4 rounded-lg shadow transition">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Item 12 (11/12/2026): modal de criar/editar prompt salvo (aba Configurações > Prompts). -->
+    <div id="modal-prompt-salvo" class="fixed inset-0 bg-black/75 flex items-center justify-center z-50 hidden p-4">
+        <div class="bg-gray-800 border border-gray-750 rounded-xl p-5 shadow-2xl max-w-lg w-full space-y-4">
+            <h4 id="modal-prompt-salvo-titulo-modal" class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
+                <i data-lucide="scroll-text" class="w-5 h-5 text-gray-400"></i>
+                <span>Novo Prompt</span>
+            </h4>
+            <input type="hidden" id="input-prompt-salvo-id" value="">
+            <div>
+                <label class="block text-xxs text-gray-400 mb-1">Título</label>
+                <input type="text" id="input-prompt-salvo-titulo" placeholder="Ex: Corrigir redação, Resumir texto..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-sm focus:outline-none focus:border-blue-500">
+            </div>
+            <div>
+                <label class="block text-xxs text-gray-400 mb-1">Em uma frase, pra que serve</label>
+                <input type="text" id="input-prompt-salvo-descricao" placeholder="Ex: Usa pra pedir correção detalhada de uma redação dissertativa" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-sm focus:outline-none focus:border-blue-500">
+            </div>
+            <div>
+                <label class="block text-xxs text-gray-400 mb-1">Texto do prompt</label>
+                <textarea id="input-prompt-salvo-texto" rows="7" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-sm focus:outline-none focus:border-blue-500 custom-scrollbar" placeholder="Escreva aqui o prompt..."></textarea>
+            </div>
+            <div class="flex justify-end space-x-2 text-xs">
+                <button onclick="fecharModalPromptSalvo()" class="bg-gray-700 hover:bg-gray-600 text-gray-300 font-bold py-2 px-4 rounded-lg transition">Cancelar</button>
+                <button onclick="salvarPromptSalvo()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-4 rounded-lg shadow transition">Salvar</button>
             </div>
         </div>
     </div>
@@ -5182,15 +5383,35 @@ let db;
         function getConcursosFocoIdsAtivos(listaConcursosOverride) {
             const lista = Array.isArray(listaConcursosOverride) ? listaConcursosOverride
                 : ((typeof globalConcursosCache !== 'undefined' && Array.isArray(globalConcursosCache)) ? globalConcursosCache : []);
-            const jaMigrado = lista.some(c => c && c.eh_foco !== undefined);
-            if (jaMigrado) {
-                return lista.filter(c => c.eh_foco === true).map(c => Number(c.id));
+            // Item 8 (11/12/2026): antes, se NENHUM concurso da lista tivesse eh_foco
+            // definido, a função toda caía pro localStorage (que não sincroniza entre
+            // aparelhos) — isso deixava o celular preso num estado de foco antigo
+            // (ex.: um concurso desmarcado na web continuava aparecendo como foco no
+            // celular). Agora decide por concurso: usa eh_foco quando o registro já
+            // tem esse campo (fonte sincronizada), e só cai no localStorage pros
+            // registros que ainda não foram migrados.
+            let focoIdsLocalStorage = null;
+            const getFocoIdsLocalStorage = () => {
+                if (focoIdsLocalStorage) return focoIdsLocalStorage;
+                try {
+                    const focusStr = localStorage.getItem('gabaritei_concursos_foco');
+                    const ids = focusStr ? JSON.parse(focusStr) : [];
+                    focoIdsLocalStorage = new Set(Array.isArray(ids) ? ids.map(id => parseInt(id, 10)).filter(id => !isNaN(id)) : []);
+                } catch (e) { focoIdsLocalStorage = new Set(); }
+                return focoIdsLocalStorage;
+            };
+
+            if (lista.length === 0) {
+                return Array.from(getFocoIdsLocalStorage());
             }
-            try {
-                const focusStr = localStorage.getItem('gabaritei_concursos_foco');
-                const ids = focusStr ? JSON.parse(focusStr) : [];
-                return Array.isArray(ids) ? ids.map(id => parseInt(id, 10)).filter(id => !isNaN(id)) : [];
-            } catch (e) { return []; }
+
+            return lista
+                .filter(c => {
+                    if (!c) return false;
+                    if (c.eh_foco !== undefined) return c.eh_foco === true;
+                    return getFocoIdsLocalStorage().has(Number(c.id));
+                })
+                .map(c => Number(c.id));
         }
         window.getConcursosFocoIdsAtivos = getConcursosFocoIdsAtivos;
 
@@ -8041,7 +8262,7 @@ const initDB = () => {
 
                                     <div class="space-y-1">
                                         <label class="block text-xxxs font-bold text-gray-400 uppercase">Minhas Anotações / Rascunho / Minha Resposta</label>
-                                        <textarea id="simulado-draft-${q.id}" oninput="atualizarRascunhoSimulado(${q.id}, this.value)" onkeyup="atualizarRascunhoSimulado(${q.id}, this.value)" onchange="atualizarRascunhoSimulado(${q.id}, this.value)" placeholder="Escreva seus cálculos, fundamentação ou a alternativa escolhida..." class="w-full bg-gray-950 border border-gray-750 rounded-lg p-2.5 text-xs text-gray-200 h-20 focus:outline-none focus:border-blue-500 font-mono">${item.rascunho || ''}</textarea>
+                                        <textarea id="simulado-draft-${q.id}" oninput="atualizarRascunhoSimulado(${q.id}, this.value)" onkeyup="atualizarRascunhoSimulado(${q.id}, this.value)" onchange="atualizarRascunhoSimulado(${q.id}, this.value)" placeholder="Escreva seus cálculos, fundamentação ou a alternativa escolhida..." class="w-full bg-gray-950 border border-gray-750 rounded-lg p-2.5 text-xs text-gray-200 h-20 focus:outline-none focus:border-blue-500 font-mono custom-scrollbar">${item.rascunho || ''}</textarea>
                                     </div>
 
                                     ${isImediata ? `
@@ -10536,7 +10757,7 @@ const reabrirResultadoSimulado = (simId) => {
             // Ao escolher uma aba, fecha o menu automaticamente para já mostrar o conteúdo.
             const sidebarEl = document.getElementById('sidebar-aside');
             if (sidebarEl) sidebarEl.classList.remove('mobile-open');
-            const sections = ['dashboard', 'cadastro', 'revisao-dia', 'revisar-teoria', 'revisao-vespera', 'questoes-aleatorias', 'caderno-erros', 'tarefas', 'biblioteca', 'diagnostico-prova', 'simulado', 'ciclo-estudos', 'configuracoes', 'discursivas'];
+            const sections = ['dashboard', 'cadastro', 'revisao-dia', 'revisar-teoria', 'revisao-vespera', 'questoes-aleatorias', 'caderno-erros', 'tarefas', 'biblioteca', 'diagnostico-prova', 'simulado', 'ciclo-estudos', 'configuracoes', 'discursivas', 'anotacoes'];
             sections.forEach(s => {
                 const el = document.getElementById(`tab-${s}`);
                 const btn = document.getElementById(`btn-${s}`);
@@ -10578,6 +10799,9 @@ const reabrirResultadoSimulado = (simId) => {
             }
             if (tabName === 'discursivas') {
                 switchSubDiscursivas('sub-tab-disc-praticar');
+            }
+            if (tabName === 'anotacoes') {
+                if (typeof renderAnotacoesGerais === 'function') renderAnotacoesGerais();
             }
             // Item 2: Caderno de Erros, Revisar Questões e Tarefas não têm chamada de render
             // direta acima — dependem só deste caminho genérico (invalidateSimuladoCache +
@@ -11578,6 +11802,7 @@ tbodyHtml += `
         function carregarDadosDiscursivas(callback) {
             if (!db) { if (callback) callback(); return; }
             const stores = ['discursivas_temas', 'discursivas_tentativas', 'materias', 'assuntos', 'discursivas_config'];
+            if (db.objectStoreNames.contains('prompts_salvos')) stores.push('prompts_salvos');
             const tx = db.transaction(stores, 'readonly');
             let result = {};
             let pending = stores.length;
@@ -11590,8 +11815,18 @@ tbodyHtml += `
                         discursivasCache.tentativas = result.discursivas_tentativas;
                         discursivasCache.materias = result.materias;
                         discursivasCache.assuntos = result.assuntos;
-                        const promptRec = (result.discursivas_config || []).find(r => r.id === 'prompt_correcao');
-                        discursivasCache.promptCorrecao = promptRec ? (promptRec.texto || '') : '';
+                        // Item 12 (11/12/2026): o prompt de correção agora mora unificado na
+                        // biblioteca de prompts salvos (entrada protegida, chave
+                        // 'discursivas_correcao'); discursivas_config fica só como fallback
+                        // pra quem ainda não passou pela migração automática (ver
+                        // garantirPromptCorrecaoNaLista).
+                        const promptSalvoRec = (result.prompts_salvos || []).find(r => r.chave === 'discursivas_correcao');
+                        if (promptSalvoRec) {
+                            discursivasCache.promptCorrecao = promptSalvoRec.texto || '';
+                        } else {
+                            const promptRec = (result.discursivas_config || []).find(r => r.id === 'prompt_correcao');
+                            discursivasCache.promptCorrecao = promptRec ? (promptRec.texto || '') : '';
+                        }
                         if (callback) callback();
                     }
                 };
@@ -12266,16 +12501,10 @@ tbodyHtml += `
         }
         window.renderDiscursivasVisaoGeral = renderDiscursivasVisaoGeral;
 
-        // --- Prompt de correção (Configurações) ---
-        function salvarPromptCorrecaoDiscursiva() {
-            const texto = (document.getElementById('cfg-disc-prompt-correcao').value || '').trim();
-            const tx = db.transaction(['discursivas_config'], 'readwrite');
-            tx.objectStore('discursivas_config').put({ id: 'prompt_correcao', texto: texto }).onsuccess = () => {
-                discursivasCache.promptCorrecao = texto;
-                showToast('Prompt de correção salvo', 'success');
-            };
-        }
-        window.salvarPromptCorrecaoDiscursiva = salvarPromptCorrecaoDiscursiva;
+        // Item 12 (11/12/2026): o antigo botão "Salvar prompt" de Configurações foi
+        // substituído pela biblioteca de prompts salvos — ver renderPromptsSalvos,
+        // abrirModalPromptSalvo/salvarPromptSalvo e garantirPromptCorrecaoNaLista mais abaixo.
+        // (O prompt de correção de Discursivas agora é um item protegido dessa lista.)
         // =================== FIM DISCURSIVAS ENGINE ===================
 
         // Item 4 (leva de 10/12/2026): vincula e-mail/senha à conta Firebase (Google) já logada,
@@ -12904,6 +13133,7 @@ const runAllRenderers = () => {
         const executeRunAllRenderersLogic = () => {
             try { updateDashboardKPIs(); } catch(e) { console.error("Error in updateDashboardKPIs:", e); }
             try { renderStreakEstudo(); } catch(e) { console.error("Error in renderStreakEstudo:", e); }
+            try { renderMetasSemanais(); } catch(e) { console.error("Error in renderMetasSemanais:", e); }
             try { renderSelectOptions(); } catch(e) { console.error("Error in renderSelectOptions:", e); }
             try { renderRevisoesHoje(); } catch(e) { console.error("Error in renderRevisoesHoje:", e); }
             try { renderErrosHoje(); } catch(e) { console.error("Error in renderErrosHoje:", e); }
@@ -13286,6 +13516,13 @@ const loadAllData = () => {
                     constanciaEl.innerText = `Constância ${pctConstancia}% (últimos 30 dias)`;
                 }
 
+                // Item 6 (11/12/2026): total de dias de estudo no geral (contagem completa,
+                // não só os últimos 30 dias) — reaproveita o mesmo diasEstudados.
+                const totalDiasEl = document.getElementById('streak-total-dias-texto');
+                if (totalDiasEl) {
+                    totalDiasEl.innerText = `${diasEstudados.size} ${diasEstudados.size === 1 ? 'dia de estudo no total' : 'dias de estudo no total'}`;
+                }
+
                 // Últimas três semanas como bolhas do cartão-resposta: preenchida = dia estudado
                 const bolhasEl = document.getElementById('streak-bolhas');
                 if (bolhasEl) {
@@ -13311,6 +13548,102 @@ const loadAllData = () => {
                 }
             };
         };
+
+        // Item 9 (11/12/2026): metas semanais de questões e de tempo de estudo. Cada meta
+        // é independente (toggle próprio em Configurações, desativada por padrão). Tanto
+        // questões (historico_tentativas, já grava 1 registro por questão respondida, com
+        // o campo `data`) quanto tempo (horas_estudo, campo `minutos`) já tinham os dados
+        // necessários — não foi preciso criar nenhum tracking novo, só somar por semana.
+        function renderMetasSemanaisChart(containerId, valoresPorDia, formatarValor) {
+            const el = document.getElementById(containerId);
+            if (!el) return;
+            el.innerHTML = '';
+            const diasLabels = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+            const maxVal = Math.max(1, ...valoresPorDia);
+            const hojeIdx = (new Date().getDay() + 6) % 7;
+            valoresPorDia.forEach((val, idx) => {
+                const heightPct = val > 0 ? Math.max(4, Math.round((val / maxVal) * 100)) : 0;
+                const label = val > 0 ? formatarValor(val) : '';
+                const ehHoje = idx === hojeIdx;
+                el.innerHTML += `
+                    <div class="flex-1 h-full flex flex-col items-center justify-end gap-1.5 min-w-0 chart-dia-col${ehHoje ? ' dia-hoje' : ''}" onclick="this.classList.toggle('mostrar-rotulo')">
+                        <div class="w-full max-w-[40px] flex-1 relative flex items-end border-b" style="border-color: var(--line-strong)">
+                            ${label ? `<span class="meta chart-dia-label absolute left-1/2 whitespace-nowrap ${ehHoje ? '!text-gray-100' : ''}" style="bottom: calc(${heightPct}% + 4px); transform: translateX(-50%);">${label}</span>` : ''}
+                            <div class="w-full rounded-t" style="height: ${heightPct}%; background: ${ehHoje ? 'var(--gold)' : '#3a414e'};"></div>
+                        </div>
+                        <span class="meta ${ehHoje ? '!text-gray-100' : ''}">${diasLabels[idx]}</span>
+                    </div>
+                `;
+            });
+            if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+        }
+
+        function renderMetasSemanais() {
+            if (!db || typeof window.__configLocalCarregar !== 'function') return;
+            window.__configLocalCarregar().then((cfg) => {
+                const cardQ = document.getElementById('card-meta-questoes');
+                const cardT = document.getElementById('card-meta-tempo');
+                const ativaQ = !!cfg.meta_questoes_ativa;
+                const ativaT = !!cfg.meta_tempo_ativa;
+                const wrapper = document.getElementById('container-metas-semanais');
+
+                if (cardQ) cardQ.classList.toggle('hidden', !ativaQ);
+                if (cardT) cardT.classList.toggle('hidden', !ativaT);
+                if (wrapper) wrapper.classList.toggle('hidden', !ativaQ && !ativaT);
+                if (!ativaQ && !ativaT) return;
+
+                const storesNecessarias = [];
+                if (ativaQ && db.objectStoreNames.contains('historico_tentativas')) storesNecessarias.push('historico_tentativas');
+                if (ativaT && db.objectStoreNames.contains('horas_estudo')) storesNecessarias.push('horas_estudo');
+                if (storesNecessarias.length === 0) return;
+
+                const tx = db.transaction(storesNecessarias, 'readonly');
+
+                if (ativaQ && storesNecessarias.includes('historico_tentativas')) {
+                    tx.objectStore('historico_tentativas').getAll().onsuccess = (e) => {
+                        const logs = (e.target.result || []).filter(l => isDateInCurrentWeek(l.data));
+                        const porDia = [0, 0, 0, 0, 0, 0, 0];
+                        logs.forEach(l => {
+                            const dParts = String(l.data).split('-');
+                            if (dParts.length === 3) {
+                                const dow = new Date(parseInt(dParts[0]), parseInt(dParts[1]) - 1, parseInt(dParts[2])).getDay();
+                                porDia[dow === 0 ? 6 : dow - 1]++;
+                            }
+                        });
+                        const total = logs.length;
+                        const meta = Number(cfg.meta_questoes_valor) || 0;
+                        renderMetasSemanaisChart('container-meta-questoes-chart', porDia, (v) => String(v));
+                        const contadorEl = document.getElementById('meta-questoes-contador');
+                        if (contadorEl) contadorEl.innerText = meta > 0 ? `${total} de ${meta}` : `${total}`;
+                        const progEl = document.getElementById('meta-questoes-progresso');
+                        if (progEl) progEl.style.width = (meta > 0 ? Math.min(100, Math.round((total / meta) * 100)) : 0) + '%';
+                    };
+                }
+
+                if (ativaT && storesNecessarias.includes('horas_estudo')) {
+                    tx.objectStore('horas_estudo').getAll().onsuccess = (e) => {
+                        const logs = (e.target.result || []).filter(l => isDateInCurrentWeek(l.data));
+                        const porDia = [0, 0, 0, 0, 0, 0, 0];
+                        logs.forEach(l => {
+                            const dParts = String(l.data).split('-');
+                            if (dParts.length === 3) {
+                                const dow = new Date(parseInt(dParts[0]), parseInt(dParts[1]) - 1, parseInt(dParts[2])).getDay();
+                                porDia[dow === 0 ? 6 : dow - 1] += parseInt(l.minutos) || 0;
+                            }
+                        });
+                        const totalMin = porDia.reduce((a, b) => a + b, 0);
+                        const metaHoras = Number(cfg.meta_tempo_valor_horas) || 0;
+                        const metaMin = metaHoras * 60;
+                        renderMetasSemanaisChart('container-meta-tempo-chart', porDia, (v) => fmtMinutos(v));
+                        const contadorEl = document.getElementById('meta-tempo-contador');
+                        if (contadorEl) contadorEl.innerText = metaHoras > 0 ? `${fmtMinutos(totalMin)} de ${metaHoras}h` : fmtMinutos(totalMin);
+                        const progEl = document.getElementById('meta-tempo-progresso');
+                        if (progEl) progEl.style.width = (metaMin > 0 ? Math.min(100, Math.round((totalMin / metaMin) * 100)) : 0) + '%';
+                    };
+                }
+            });
+        }
+        window.renderMetasSemanais = renderMetasSemanais;
 
         const updateDashboardKPIs = () => {
             const todayStr = getTodayStr();
@@ -13498,14 +13831,19 @@ const loadAllData = () => {
                         const maxMin = Math.max(1, ...minutesByDiaSemana);
                         // O dia de hoje leva o acento; os outros ficam em degraus neutros
                         const hojeIdx = diaSemanaOffset === 0 ? ((new Date().getDay() + 6) % 7) : -1;
+                        // Item 1 (11/12/2026): o rótulo agora fica dentro do contêiner relativo da
+                        // barra, ancorado dinamicamente acima do seu topo real (bottom: heightPct%)
+                        // em vez de fixo no topo da coluna — acompanha a altura variável da barra.
+                        // No celular, só o dia de hoje mostra o número por padrão; os outros dias
+                        // mostram ao tocar/segurar a coluna (evita a colisão de 7 rótulos espremidos).
                         minutesByDiaSemana.forEach((mins, idx) => {
                             const heightPct = mins > 0 ? Math.max(4, Math.round((mins / maxMin) * 100)) : 0;
                             const label = mins > 0 ? fmtMinutos(mins) : '';
                             const ehHoje = idx === hojeIdx;
                             diaChartContainer.innerHTML += `
-                                <div class="flex-1 h-full flex flex-col items-center justify-end gap-2 min-w-0">
-                                    <span class="meta chart-dia-label block w-full text-center min-h-[16px] whitespace-nowrap ${ehHoje ? '!text-gray-100' : ''}">${label}</span>
+                                <div class="flex-1 h-full flex flex-col items-center justify-end gap-2 min-w-0 chart-dia-col${ehHoje ? ' dia-hoje' : ''}" onclick="this.classList.toggle('mostrar-rotulo')">
                                     <div class="w-full max-w-[64px] flex-1 relative flex items-end border-b" style="border-color: var(--line-strong)">
+                                        ${label ? `<span class="meta chart-dia-label absolute left-1/2 whitespace-nowrap ${ehHoje ? '!text-gray-100' : ''}" style="bottom: calc(${heightPct}% + 4px); transform: translateX(-50%);">${label}</span>` : ''}
                                         <div class="w-full rounded-t" style="height: ${heightPct}%; background: ${ehHoje ? 'var(--gold)' : '#3a414e'};"></div>
                                     </div>
                                     <span class="meta ${ehHoje ? '!text-gray-100' : ''}">${diasLabels[idx]}</span>
@@ -15232,7 +15570,7 @@ const loadAllData = () => {
                         
                         <div>
                             <label class="block text-xxs text-gray-400 mb-0.5 font-bold">Rascunho de Resposta</label>
-                            <textarea id="rascunho-q-${q.id}" rows="4" oninput="updateRascunhoResposta(${q.id}, this.value)" class="w-full bg-gray-900 border border-gray-750 rounded text-xs py-1 px-2 text-white focus:outline-none focus:border-blue-500" placeholder="Escreva aqui sua resposta...">${q.resposta || ""}</textarea>
+                            <textarea id="rascunho-q-${q.id}" rows="4" oninput="updateRascunhoResposta(${q.id}, this.value)" class="w-full bg-gray-900 border border-gray-750 rounded text-xs py-1 px-2 text-white focus:outline-none focus:border-blue-500 custom-scrollbar" placeholder="Escreva aqui sua resposta...">${q.resposta || ""}</textarea>
                         </div>
 
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -17267,7 +17605,7 @@ const loadAllData = () => {
                 </button>
             </div>
             <!-- Modal Body -->
-            <div class="p-6 space-y-4 overflow-y-auto max-h-[70vh] text-left">
+            <div class="p-6 space-y-4 overflow-y-auto max-h-[70vh] text-left custom-scrollbar">
                 <input type="hidden" id="edit-questao-id">
                 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -17293,7 +17631,7 @@ const loadAllData = () => {
 
                 <div>
                     <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Enunciado da Questão / Fonte *</label>
-                    <textarea id="edit-questao-enunciado" rows="6" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-xs focus:outline-none focus:border-blue-500 font-sans leading-relaxed"></textarea>
+                    <textarea id="edit-questao-enunciado" rows="6" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-xs focus:outline-none focus:border-blue-500 font-sans leading-relaxed custom-scrollbar"></textarea>
                 </div>
 
                 <div>
@@ -17303,7 +17641,7 @@ const loadAllData = () => {
 
                 <div>
                     <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Comentários do Professor (Opcional)</label>
-                    <textarea id="edit-questao-comentarios" rows="5" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-xs focus:outline-none focus:border-blue-500 font-sans leading-relaxed"></textarea>
+                    <textarea id="edit-questao-comentarios" rows="5" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-xs focus:outline-none focus:border-blue-500 font-sans leading-relaxed custom-scrollbar"></textarea>
                 </div>
             </div>
             <!-- Modal Footer -->
@@ -17336,7 +17674,7 @@ const loadAllData = () => {
                 <p class="text-xs text-gray-300">Você marcou que errou esta questão novamente. Deseja acrescentar um comentário ou observação sobre o motivo deste novo erro?</p>
                 <div>
                     <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Novo Comentário / O que errei desta vez? (Opcional)</label>
-                    <textarea id="textarea-reincidencia-obs" rows="4" placeholder="Ex: Confundi novamente o prazo de vigência..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-xs focus:outline-none focus:border-red-500 font-sans leading-relaxed"></textarea>
+                    <textarea id="textarea-reincidencia-obs" rows="4" placeholder="Ex: Confundi novamente o prazo de vigência..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-xs focus:outline-none focus:border-red-500 font-sans leading-relaxed custom-scrollbar"></textarea>
                 </div>
             </div>
             <div class="bg-gray-750 px-6 py-4 flex justify-end space-x-2 border-t border-gray-700">
@@ -17393,7 +17731,7 @@ const loadAllData = () => {
 
                 <div>
                     <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Observações (Opcional)</label>
-                    <textarea id="edit-tarefa-obs" rows="3" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-xs focus:outline-none focus:border-blue-500 font-sans leading-relaxed"></textarea>
+                    <textarea id="edit-tarefa-obs" rows="3" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-xs focus:outline-none focus:border-blue-500 font-sans leading-relaxed custom-scrollbar"></textarea>
                 </div>
             </div>
             <!-- Modal Footer -->
@@ -18705,7 +19043,7 @@ const loadAllData = () => {
 
         const exportBackup = () => {
             const backupData = {};
-            const fullStoresList = ['concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes', 'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config', 'config_usuario'];
+            const fullStoresList = ['concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes', 'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config', 'config_usuario', 'anotacoes_gerais', 'prompts_salvos'];
             const storesList = fullStoresList.filter(s => db.objectStoreNames.contains(s));
             let completed = 0;
 
@@ -18744,7 +19082,7 @@ const loadAllData = () => {
             reader.onload = (e) => {
                 try {
                     const backupData = JSON.parse(e.target.result);
-                    const fullStoresList = ['concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes', 'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config', 'config_usuario'];
+                    const fullStoresList = ['concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes', 'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config', 'config_usuario', 'anotacoes_gerais', 'prompts_salvos'];
                     const storesList = fullStoresList.filter(s => db.objectStoreNames.contains(s));
 
                     // v-fix (Item 1): o shim de Firestore não implementa store.clear() — a
@@ -18849,7 +19187,7 @@ const loadAllData = () => {
         const _coletarDadosParaBackup = () => {
             return new Promise((resolve, reject) => {
                 const backupData = {};
-                const fullStoresList = ['concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes', 'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config', 'config_usuario'];
+                const fullStoresList = ['concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes', 'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config', 'config_usuario', 'anotacoes_gerais', 'prompts_salvos'];
                 const storesList = fullStoresList.filter(s => db.objectStoreNames.contains(s));
                 if (storesList.length === 0) { reject(new Error("Nenhuma tabela encontrada para exportar.")); return; }
                 let completed = 0;
@@ -18871,7 +19209,7 @@ const loadAllData = () => {
 
         const _restaurarDadosDoBackup = (backupData) => {
             return new Promise((resolve, reject) => {
-                const fullStoresList = ['concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes', 'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config', 'config_usuario'];
+                const fullStoresList = ['concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes', 'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config', 'config_usuario', 'anotacoes_gerais', 'prompts_salvos'];
                 const storesList = fullStoresList.filter(s => db.objectStoreNames.contains(s));
                 const transaction = db.transaction(storesList, 'readwrite');
 
@@ -19088,14 +19426,40 @@ const loadAllData = () => {
 
             carregarBancasPrioritariasSelects();
 
-            if (db && db.objectStoreNames && db.objectStoreNames.contains('discursivas_config')) {
-                db.transaction(['discursivas_config'], 'readonly').objectStore('discursivas_config').get('prompt_correcao').onsuccess = (e) => {
-                    const rec = e.target.result;
-                    const el = document.getElementById('cfg-disc-prompt-correcao');
-                    if (el) el.value = rec && rec.texto ? rec.texto : '';
-                };
+            if (typeof renderPromptsSalvos === 'function') renderPromptsSalvos();
+
+            if (typeof window.__configLocalCarregar === 'function') {
+                window.__configLocalCarregar().then((cfg) => {
+                    const elAtivaQ = document.getElementById('cfg-meta-questoes-ativa');
+                    const elValorQ = document.getElementById('cfg-meta-questoes-valor');
+                    const elAtivaT = document.getElementById('cfg-meta-tempo-ativa');
+                    const elValorT = document.getElementById('cfg-meta-tempo-valor');
+                    if (elAtivaQ) elAtivaQ.checked = !!cfg.meta_questoes_ativa;
+                    if (elValorQ) elValorQ.value = cfg.meta_questoes_valor || '';
+                    if (elAtivaT) elAtivaT.checked = !!cfg.meta_tempo_ativa;
+                    if (elValorT) elValorT.value = cfg.meta_tempo_valor_horas || '';
+                });
             }
 
+        };
+
+        // Item 9 (11/12/2026): salva as 4 configurações de metas semanais (questões e
+        // tempo, cada uma com um toggle ativo/inativo + valor-alvo) em config_usuario,
+        // e já atualiza os cards do Painel Geral.
+        window.salvarMetasSemanais = () => {
+            const ativaQ = document.getElementById('cfg-meta-questoes-ativa')?.checked || false;
+            const valorQ = Number(document.getElementById('cfg-meta-questoes-valor')?.value) || 0;
+            const ativaT = document.getElementById('cfg-meta-tempo-ativa')?.checked || false;
+            const valorT = Number(document.getElementById('cfg-meta-tempo-valor')?.value) || 0;
+
+            if (typeof window.__configLocalSalvar === 'function') {
+                window.__configLocalSalvar('meta_questoes_ativa', ativaQ);
+                window.__configLocalSalvar('meta_questoes_valor', valorQ);
+                window.__configLocalSalvar('meta_tempo_ativa', ativaT);
+                window.__configLocalSalvar('meta_tempo_valor_horas', valorT);
+            }
+            showToast('Metas salvas', 'success');
+            if (typeof renderMetasSemanais === 'function') renderMetasSemanais();
         };
 
         const renderConfiguracaoTiposErro = () => {
@@ -20351,6 +20715,322 @@ const loadAllData = () => {
                 fecharModalInsight();
                 invalidateSimuladoCache();
                 try { renderTeoriaHoje(); } catch(e) {}
+            };
+        };
+
+        // Item 7 (11/12/2026): nova aba "Anotações" — lista livre de anotações (título + texto),
+        // sem vínculo com questão/assunto (diferente dos Insights). Store: anotacoes_gerais.
+        function renderAnotacoesGerais() {
+            if (!db || !db.objectStoreNames.contains('anotacoes_gerais')) return;
+            const listaEl = document.getElementById('lista-anotacoes-gerais');
+            const vazioEl = document.getElementById('anotacoes-gerais-vazio');
+            if (!listaEl) return;
+
+            const tx = db.transaction(['anotacoes_gerais'], 'readonly');
+            tx.objectStore('anotacoes_gerais').getAll().onsuccess = (e) => {
+                const anotacoes = (e.target.result || []).sort((a, b) => {
+                    const da = a.data_atualizacao || a.data_criacao || '';
+                    const db_ = b.data_atualizacao || b.data_criacao || '';
+                    return db_.localeCompare(da);
+                });
+
+                if (anotacoes.length === 0) {
+                    listaEl.innerHTML = '';
+                    if (vazioEl) vazioEl.classList.remove('hidden');
+                    return;
+                }
+                if (vazioEl) vazioEl.classList.add('hidden');
+
+                listaEl.innerHTML = anotacoes.map(a => {
+                    const preview = (a.texto || '').slice(0, 140) + ((a.texto || '').length > 140 ? '…' : '');
+                    const dataRef = a.data_atualizacao || a.data_criacao || '';
+                    const [ano, mes, dia] = (dataRef || '').split('-');
+                    const dataFmt = (ano && mes && dia) ? `${dia}/${mes}/${ano}` : '';
+                    return `
+                        <div class="bg-gray-800 border border-gray-700 rounded-xl p-4 shadow-lg space-y-2 cursor-pointer hover:border-gray-600 transition" onclick="abrirModalAnotacaoGeral(${a.id})">
+                            <div class="flex items-start justify-between gap-3">
+                                <h4 class="text-[15px] font-medium text-gray-100 min-w-0 truncate">${a.titulo || '(Sem título)'}</h4>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <span class="text-xxs text-gray-500">${dataFmt}</span>
+                                    <button onclick="event.stopPropagation(); excluirAnotacaoGeral(${a.id})" class="text-gray-500 hover:text-red-400 transition p-1" title="Excluir anotação" aria-label="Excluir anotação">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <p class="text-xs text-gray-400 whitespace-pre-line">${preview}</p>
+                        </div>
+                    `;
+                }).join('');
+                if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+            };
+        }
+        window.renderAnotacoesGerais = renderAnotacoesGerais;
+
+        window.abrirModalAnotacaoGeral = (id) => {
+            const modal = document.getElementById('modal-anotacao-geral');
+            const tituloModalEl = document.getElementById('modal-anotacao-geral-titulo-modal');
+            const idInput = document.getElementById('input-anotacao-geral-id');
+            const tituloInput = document.getElementById('input-anotacao-geral-titulo');
+            const textoInput = document.getElementById('input-anotacao-geral-texto');
+            if (!modal) return;
+
+            const abrir = (anotacao) => {
+                idInput.value = anotacao ? anotacao.id : '';
+                tituloInput.value = anotacao ? (anotacao.titulo || '') : '';
+                textoInput.value = anotacao ? (anotacao.texto || '') : '';
+                if (tituloModalEl) {
+                    tituloModalEl.querySelector('span').textContent = anotacao ? 'Editar Anotação' : 'Nova Anotação';
+                }
+                modal.classList.remove('hidden');
+                if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+            };
+
+            if (!id) {
+                abrir(null);
+                return;
+            }
+            if (!db) return;
+            db.transaction(['anotacoes_gerais'], 'readonly').objectStore('anotacoes_gerais').get(Number(id)).onsuccess = (e) => {
+                abrir(e.target.result);
+            };
+        };
+
+        window.fecharModalAnotacaoGeral = () => {
+            const modal = document.getElementById('modal-anotacao-geral');
+            if (modal) modal.classList.add('hidden');
+        };
+
+        window.salvarAnotacaoGeral = () => {
+            const idInput = document.getElementById('input-anotacao-geral-id');
+            const titulo = (document.getElementById('input-anotacao-geral-titulo')?.value || '').trim();
+            const texto = (document.getElementById('input-anotacao-geral-texto')?.value || '').trim();
+            if (!titulo && !texto) {
+                showToast('Escreva ao menos um título ou texto pra salvar', 'warning');
+                return;
+            }
+            if (!db) return;
+
+            const tx = db.transaction(['anotacoes_gerais'], 'readwrite');
+            const store = tx.objectStore('anotacoes_gerais');
+            const idExistente = idInput.value ? Number(idInput.value) : null;
+            const agora = getTodayStr();
+
+            const salvar = (registro) => {
+                const op = idExistente ? store.put(registro) : store.add(registro);
+                op.onsuccess = () => {
+                    showToast('Anotação salva', 'success');
+                    fecharModalAnotacaoGeral();
+                    renderAnotacoesGerais();
+                };
+            };
+
+            if (idExistente) {
+                store.get(idExistente).onsuccess = (e) => {
+                    const existente = e.target.result || { data_criacao: agora };
+                    existente.titulo = titulo;
+                    existente.texto = texto;
+                    existente.data_atualizacao = agora;
+                    salvar(existente);
+                };
+            } else {
+                salvar({ titulo, texto, data_criacao: agora, data_atualizacao: agora });
+            }
+        };
+
+        window.excluirAnotacaoGeral = (id) => {
+            if (!confirm('Excluir esta anotação? Essa ação não pode ser desfeita.')) return;
+            if (!db) return;
+            db.transaction(['anotacoes_gerais'], 'readwrite').objectStore('anotacoes_gerais').delete(Number(id)).onsuccess = () => {
+                showToast('Anotação excluída', 'info');
+                renderAnotacoesGerais();
+            };
+        };
+
+        // Item 12 (11/12/2026): biblioteca de prompts salvos (aba Configurações > Prompts).
+        // Unifica o antigo prompt de correção de Discursivas como um item protegido
+        // (chave fixa 'discursivas_correcao'): sempre ativo, não pode ser excluído,
+        // mas pode ser editado normalmente como qualquer outro prompt da lista.
+        function garantirPromptCorrecaoNaLista(callback) {
+            if (!db || !db.objectStoreNames.contains('prompts_salvos')) { if (callback) callback(); return; }
+            const tx = db.transaction(['prompts_salvos'], 'readonly');
+            tx.objectStore('prompts_salvos').getAll().onsuccess = (e) => {
+                const lista = e.target.result || [];
+                const jaExiste = lista.some(p => p.chave === 'discursivas_correcao');
+                if (jaExiste) { if (callback) callback(); return; }
+
+                // Migração única: traz o texto que já estava em discursivas_config (se houver).
+                const seguirCriando = (textoMigrado) => {
+                    const txW = db.transaction(['prompts_salvos'], 'readwrite');
+                    txW.objectStore('prompts_salvos').add({
+                        titulo: 'Correção de Discursivas',
+                        descricao: 'Usado no botão "Copiar prompt de correção" das tentativas de Discursivas, junto com o enunciado, sua resposta e o gabarito da banca (se houver).',
+                        texto: textoMigrado || '',
+                        ativo: true,
+                        protegido: true,
+                        chave: 'discursivas_correcao'
+                    }).onsuccess = () => { if (callback) callback(); };
+                };
+
+                if (db.objectStoreNames.contains('discursivas_config')) {
+                    db.transaction(['discursivas_config'], 'readonly').objectStore('discursivas_config').get('prompt_correcao').onsuccess = (eOld) => {
+                        seguirCriando(eOld.target.result ? eOld.target.result.texto : '');
+                    };
+                } else {
+                    seguirCriando('');
+                }
+            };
+        }
+
+        function renderPromptsSalvos() {
+            const listaEl = document.getElementById('cfg-lista-prompts-salvos');
+            if (!listaEl || !db || !db.objectStoreNames.contains('prompts_salvos')) return;
+
+            garantirPromptCorrecaoNaLista(() => {
+                db.transaction(['prompts_salvos'], 'readonly').objectStore('prompts_salvos').getAll().onsuccess = (e) => {
+                    const prompts = (e.target.result || []).sort((a, b) => {
+                        if (!!a.protegido !== !!b.protegido) return a.protegido ? -1 : 1;
+                        return (a.titulo || '').localeCompare(b.titulo || '', 'pt-BR', { sensitivity: 'base' });
+                    });
+
+                    if (prompts.length === 0) {
+                        listaEl.innerHTML = '<p class="text-xs text-gray-500 italic">Nenhum prompt salvo ainda</p>';
+                        return;
+                    }
+
+                    listaEl.innerHTML = prompts.map(p => {
+                        const ativo = p.ativo !== false;
+                        return `
+                            <div class="bg-gray-900 border border-gray-700 rounded-lg p-3 flex items-start gap-3 ${ativo ? '' : 'opacity-50'}">
+                                <div class="min-w-0 flex-1 cursor-pointer" onclick="abrirModalPromptSalvo(${p.id})">
+                                    <div class="flex items-center gap-1.5">
+                                        <h5 class="text-sm font-medium text-gray-100 truncate">${p.titulo || '(Sem título)'}</h5>
+                                        ${p.protegido ? '<span class="text-xxs text-gray-500 border border-gray-700 rounded px-1.5 py-0.5 shrink-0">Padrão do sistema</span>' : ''}
+                                    </div>
+                                    ${p.descricao ? `<p class="text-xs text-gray-400 truncate">${p.descricao}</p>` : ''}
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button onclick="event.stopPropagation(); copiarPromptSalvo(${p.id})" class="text-gray-400 hover:text-blue-400 transition p-1.5" title="Copiar texto" aria-label="Copiar texto do prompt">
+                                        <i data-lucide="copy" class="w-4 h-4"></i>
+                                    </button>
+                                    <label class="relative inline-flex items-center cursor-pointer" title="${p.protegido ? 'Este prompt é sempre ativo' : 'Ativar/desativar'}">
+                                        <input type="checkbox" class="sr-only peer" ${ativo ? 'checked' : ''} ${p.protegido ? 'disabled' : ''} onchange="toggleAtivoPromptSalvo(${p.id}, this.checked)">
+                                        <div class="w-8 h-[18px] bg-gray-700 peer-checked:bg-blue-600 rounded-full peer-disabled:opacity-40 transition-colors"></div>
+                                        <div class="absolute left-0.5 top-0.5 w-3.5 h-3.5 bg-white rounded-full transition-transform peer-checked:translate-x-3.5"></div>
+                                    </label>
+                                    ${!p.protegido ? `<button onclick="event.stopPropagation(); excluirPromptSalvo(${p.id})" class="text-gray-500 hover:text-red-400 transition p-1.5" title="Excluir prompt" aria-label="Excluir prompt"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                    if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+                };
+            });
+        }
+        window.renderPromptsSalvos = renderPromptsSalvos;
+
+        window.abrirModalPromptSalvo = (id) => {
+            const modal = document.getElementById('modal-prompt-salvo');
+            const tituloModalEl = document.getElementById('modal-prompt-salvo-titulo-modal');
+            const idInput = document.getElementById('input-prompt-salvo-id');
+            const tituloInput = document.getElementById('input-prompt-salvo-titulo');
+            const descInput = document.getElementById('input-prompt-salvo-descricao');
+            const textoInput = document.getElementById('input-prompt-salvo-texto');
+            if (!modal) return;
+
+            const abrir = (prompt) => {
+                idInput.value = prompt ? prompt.id : '';
+                tituloInput.value = prompt ? (prompt.titulo || '') : '';
+                descInput.value = prompt ? (prompt.descricao || '') : '';
+                textoInput.value = prompt ? (prompt.texto || '') : '';
+                if (tituloModalEl) tituloModalEl.querySelector('span').textContent = prompt ? 'Editar Prompt' : 'Novo Prompt';
+                modal.classList.remove('hidden');
+                if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+            };
+
+            if (!id) { abrir(null); return; }
+            if (!db) return;
+            db.transaction(['prompts_salvos'], 'readonly').objectStore('prompts_salvos').get(Number(id)).onsuccess = (e) => abrir(e.target.result);
+        };
+
+        window.fecharModalPromptSalvo = () => {
+            const modal = document.getElementById('modal-prompt-salvo');
+            if (modal) modal.classList.add('hidden');
+        };
+
+        window.salvarPromptSalvo = () => {
+            const idInput = document.getElementById('input-prompt-salvo-id');
+            const titulo = (document.getElementById('input-prompt-salvo-titulo')?.value || '').trim();
+            const descricao = (document.getElementById('input-prompt-salvo-descricao')?.value || '').trim();
+            const texto = (document.getElementById('input-prompt-salvo-texto')?.value || '').trim();
+            if (!titulo || !texto) {
+                showToast('Preencha pelo menos o título e o texto do prompt', 'warning');
+                return;
+            }
+            if (!db) return;
+
+            const tx = db.transaction(['prompts_salvos'], 'readwrite');
+            const store = tx.objectStore('prompts_salvos');
+            const idExistente = idInput.value ? Number(idInput.value) : null;
+
+            const finalizar = () => {
+                showToast('Prompt salvo', 'success');
+                fecharModalPromptSalvo();
+                renderPromptsSalvos();
+                // O prompt protegido de Discursivas pode ter mudado de texto; atualiza o cache.
+                if (typeof carregarDadosDiscursivas === 'function') carregarDadosDiscursivas();
+            };
+
+            if (idExistente) {
+                store.get(idExistente).onsuccess = (e) => {
+                    const existente = e.target.result || {};
+                    existente.titulo = titulo;
+                    existente.descricao = descricao;
+                    existente.texto = texto;
+                    store.put(existente).onsuccess = finalizar;
+                };
+            } else {
+                store.add({ titulo, descricao, texto, ativo: true, protegido: false }).onsuccess = finalizar;
+            }
+        };
+
+        window.toggleAtivoPromptSalvo = (id, novoValor) => {
+            if (!db) return;
+            const tx = db.transaction(['prompts_salvos'], 'readwrite');
+            const store = tx.objectStore('prompts_salvos');
+            store.get(Number(id)).onsuccess = (e) => {
+                const prompt = e.target.result;
+                if (!prompt || prompt.protegido) return;
+                prompt.ativo = !!novoValor;
+                store.put(prompt).onsuccess = () => renderPromptsSalvos();
+            };
+        };
+
+        window.excluirPromptSalvo = (id) => {
+            if (!db) return;
+            db.transaction(['prompts_salvos'], 'readonly').objectStore('prompts_salvos').get(Number(id)).onsuccess = (e) => {
+                const prompt = e.target.result;
+                if (prompt && prompt.protegido) {
+                    showToast('Este prompt é padrão do sistema e não pode ser excluído', 'warning');
+                    return;
+                }
+                if (!confirm('Excluir este prompt? Essa ação não pode ser desfeita.')) return;
+                db.transaction(['prompts_salvos'], 'readwrite').objectStore('prompts_salvos').delete(Number(id)).onsuccess = () => {
+                    showToast('Prompt excluído', 'info');
+                    renderPromptsSalvos();
+                };
+            };
+        };
+
+        window.copiarPromptSalvo = (id) => {
+            if (!db) return;
+            db.transaction(['prompts_salvos'], 'readonly').objectStore('prompts_salvos').get(Number(id)).onsuccess = (e) => {
+                const prompt = e.target.result;
+                if (!prompt || !prompt.texto) return;
+                navigator.clipboard.writeText(prompt.texto).then(() => {
+                    showToast('Prompt copiado para a área de transferência', 'success');
+                }).catch(() => {
+                    showToast('Não foi possível copiar automaticamente. Copie manualmente o texto.', 'warning');
+                });
             };
         };
 
@@ -23147,20 +23827,22 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     </div>
 
                     <!-- TWO TEXT FIELDS -->
+                    <!-- Item 2 (11/12/2026): autosave com debounce — antes só salvava ao clicar em
+                         Avançar/Concluir Ciclo, e o texto se perdia se a pessoa saísse da página sem isso. -->
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 my-5">
                         <div>
-                            <label class="block text-xs font-bold text-indigo-300 mb-1 flex items-center space-x-1">
-                                <i data-lucide="file-text" class="w-4 h-4"></i>
-                                <span>Anotações da Aula (Resumos / Conceitos)</span>
+                            <label class="block text-xs font-bold text-indigo-300 mb-1 flex items-center justify-between">
+                                <span class="flex items-center space-x-1"><i data-lucide="file-text" class="w-4 h-4"></i><span>Anotações da Aula (Resumos / Conceitos)</span></span>
+                                <span id="ciclo-autosave-status" class="text-xxs font-normal text-gray-500"></span>
                             </label>
-                            <textarea id="ciclo-anotacoes-aula" rows="4" placeholder="Anote macetes, resumos, artigos de lei ou tópicos teóricos desta aula..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2.5 px-3 text-xs text-gray-200 focus:outline-none focus:border-indigo-500 leading-relaxed">${displayAnot}</textarea>
+                            <textarea id="ciclo-anotacoes-aula" rows="4" placeholder="Anote macetes, resumos, artigos de lei ou tópicos teóricos desta aula..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2.5 px-3 text-xs text-gray-200 focus:outline-none focus:border-indigo-500 leading-relaxed custom-scrollbar" oninput="agendarAutosaveCiclo(${currentMateria.id}, ${currentLesson ? currentLesson.id : 'null'}, ${totalAulas}, ${numeroAula})">${displayAnot}</textarea>
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-amber-300 mb-1 flex items-center space-x-1">
                                 <i data-lucide="bookmark" class="w-4 h-4"></i>
                                 <span>Observações (Ponto de Parada / Recados)</span>
                             </label>
-                            <textarea id="ciclo-observacoes-aula" rows="4" placeholder="Ex: Parei no vídeo 2 aos 18:40. Falta ler os últimos 3 tópicos do PDF..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2.5 px-3 text-xs text-gray-200 focus:outline-none focus:border-amber-500 leading-relaxed">${displayObs}</textarea>
+                            <textarea id="ciclo-observacoes-aula" rows="4" placeholder="Ex: Parei no vídeo 2 aos 18:40. Falta ler os últimos 3 tópicos do PDF..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2.5 px-3 text-xs text-gray-200 focus:outline-none focus:border-amber-500 leading-relaxed custom-scrollbar" oninput="agendarAutosaveCiclo(${currentMateria.id}, ${currentLesson ? currentLesson.id : 'null'}, ${totalAulas}, ${numeroAula})">${displayObs}</textarea>
                         </div>
                     </div>
 
@@ -23282,6 +23964,82 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 updateDashboardKPIs();
             };
         };
+
+        // Item 2 (11/12/2026): autosave das Anotações/Observações da Esteira do Ciclo, com
+        // debounce de 1s após parar de digitar — independente de avançar o ciclo. Guarda o id
+        // da aula recém-criada (quando ainda não existe) pra não duplicar registros a cada tecla.
+        window._cicloAutosaveTimer = null;
+        window._cicloAutosaveLessonIds = window._cicloAutosaveLessonIds || {};
+
+        function agendarAutosaveCiclo(materiaId, lessonId, totalAulas, numeroAula) {
+            clearTimeout(window._cicloAutosaveTimer);
+            const statusEl = document.getElementById('ciclo-autosave-status');
+            if (statusEl) statusEl.textContent = 'salvando…';
+            window._cicloAutosaveTimer = setTimeout(() => {
+                salvarAnotacoesObservacoesCicloSilencioso(materiaId, lessonId, totalAulas, numeroAula);
+            }, 1000);
+        }
+        window.agendarAutosaveCiclo = agendarAutosaveCiclo;
+
+        function salvarAnotacoesObservacoesCicloSilencioso(materiaId, lessonId, totalAulas, numeroAula) {
+            if (!db) return;
+            const textAnot = (document.getElementById('ciclo-anotacoes-aula')?.value || "").trim();
+            const textObs = (document.getElementById('ciclo-observacoes-aula')?.value || "").trim();
+
+            const chave = materiaId + '_' + numeroAula;
+            const lessonIdEfetivo = lessonId || window._cicloAutosaveLessonIds[chave] || null;
+
+            const tx = db.transaction(['planejamento_aulas', 'planejamento_materias'], 'readwrite');
+            const storeAulas = tx.objectStore('planejamento_aulas');
+            const storeMat = tx.objectStore('planejamento_materias');
+
+            const marcarSalvo = () => {
+                const statusEl = document.getElementById('ciclo-autosave-status');
+                if (statusEl) {
+                    const agora = new Date();
+                    const hh = String(agora.getHours()).padStart(2, '0');
+                    const mm = String(agora.getMinutes()).padStart(2, '0');
+                    statusEl.textContent = `salvo automaticamente às ${hh}:${mm}`;
+                }
+            };
+
+            storeMat.get(materiaId).onsuccess = (eM) => {
+                const matObj = eM.target.result;
+                if (matObj) {
+                    matObj.anotacoes = textAnot;
+                    matObj.observacoes = textObs;
+                    storeMat.put(matObj);
+                }
+
+                if (lessonIdEfetivo) {
+                    storeAulas.get(lessonIdEfetivo).onsuccess = (e) => {
+                        const lessonObj = e.target.result;
+                        if (lessonObj) {
+                            lessonObj.anotacoes = textAnot;
+                            lessonObj.observacoes = textObs;
+                            storeAulas.put(lessonObj);
+                        }
+                        marcarSalvo();
+                    };
+                } else if (totalAulas > 0 && numeroAula) {
+                    const newLesson = {
+                        materia_id: materiaId,
+                        numero_aula: numeroAula,
+                        status: 'Pendente',
+                        anotacoes: textAnot,
+                        observacoes: textObs,
+                        data_conclusao: null
+                    };
+                    storeAulas.add(newLesson).onsuccess = (e) => {
+                        window._cicloAutosaveLessonIds[chave] = e.target.result;
+                        marcarSalvo();
+                    };
+                } else {
+                    marcarSalvo();
+                }
+            };
+        }
+        window.salvarAnotacoesObservacoesCicloSilencioso = salvarAnotacoesObservacoesCicloSilencioso;
 
         const avancarCicloSemConcluir = (materiaId, lessonId, totalAulas, numeroAula) => {
             registrarTempoEstudoCicloSeHouver();
@@ -25658,7 +26416,7 @@ function renderQuestaoVesperaCard(q, assuntoId) {
             </div>
 
             <div class="pt-1">
-                <textarea id="q-vespera-scratchpad-${q.id}" placeholder="Rascunho temporário (use este espaço para esquematizar seu raciocínio)..." class="w-full bg-gray-950 border border-gray-800 text-gray-300 font-sans text-xs p-2.5 rounded-lg focus:outline-none focus:border-amber-500/50 min-h-[60px]" style="resize: vertical;"></textarea>
+                <textarea id="q-vespera-scratchpad-${q.id}" placeholder="Rascunho temporário (use este espaço para esquematizar seu raciocínio)..." class="w-full bg-gray-950 border border-gray-800 text-gray-300 font-sans text-xs p-2.5 rounded-lg focus:outline-none focus:border-amber-500/50 min-h-[60px] custom-scrollbar" style="resize: vertical;"></textarea>
             </div>
 
             <div class="pt-1 flex items-center justify-between">
@@ -26047,6 +26805,7 @@ function _aleatoriaMontarPool(dados, focoIds) {
     window._aleatoriaState.pool = pool;
     window._aleatoriaState.materiasMap = {};
     dados.materias.forEach(m => window._aleatoriaState.materiasMap[m.id] = m);
+    window._aleatoriaState.materiasList = dados.materias;
     window._aleatoriaState.assuntosMap = {};
     assuntosFoco.forEach(a => window._aleatoriaState.assuntosMap[a.id] = a);
 
@@ -26077,16 +26836,26 @@ function sortearProximaQuestaoAleatoria() {
     const q = _aleatoriaSortearPonderado(state.pool, anteriorId);
     state.questaoAtual = q;
     state.assuntoAtual = state.assuntosMap[q.assunto_id] || null;
-    state.materiaAtual = q.materia_id ? state.materiasMap[q.materia_id] : null;
+    // Item 3 (11/12/2026): questões de cadastro em lote por JSON só têm assunto_id,
+    // nunca materia_id próprio — resolver sempre a matéria raiz via assunto_id +
+    // getRootMateriaGeralId (mesmo padrão já usado em Caderno de Erros/Revisão),
+    // em vez de depender de q.materia_id (quase sempre vazio).
+    let materiaIdResolvido = q.materia_id || (state.assuntoAtual ? state.assuntoAtual.materia_id : null);
+    const rootMatId = materiaIdResolvido && typeof getRootMateriaGeralId === 'function'
+        ? getRootMateriaGeralId(materiaIdResolvido, state.materiasList || [])
+        : materiaIdResolvido;
+    state.materiaAtual = rootMatId ? (state.materiasMap[rootMatId] || null) : null;
     state.gabaritoVisivel = false;
 
     const mNome = state.materiaAtual ? state.materiaAtual.nome : 'Matéria';
     document.getElementById('aleatoria-materia-badge').textContent = mNome;
 
-    // Item 14 (10/12/2026): mostra/esconde o link do Caderno NotebookLM da matéria atual.
+    // Item 3/14 (11/12/2026): link do Caderno NotebookLM da matéria raiz oficial —
+    // o campo correto é notebook_link/caderno_link (o mesmo já usado em Caderno de
+    // Erros/Revisão); link_notebooklm só existe nos registros do Ciclo de Estudos.
     const nbLinkEl = document.getElementById('aleatoria-nblink');
     if (nbLinkEl) {
-        const nbLink = state.materiaAtual && state.materiaAtual.link_notebooklm ? String(state.materiaAtual.link_notebooklm).trim() : '';
+        const nbLink = state.materiaAtual ? String(state.materiaAtual.notebook_link || state.materiaAtual.caderno_link || '').trim() : '';
         if (nbLink) {
             nbLinkEl.href = nbLink;
             nbLinkEl.classList.remove('hidden');
@@ -26114,7 +26883,7 @@ function sortearProximaQuestaoAleatoria() {
     const anoEl = document.getElementById('aleatoria-ano-badge');
     if (q.ano) { anoEl.textContent = q.ano; anoEl.classList.remove('hidden'); } else { anoEl.classList.add('hidden'); }
 
-    document.getElementById('aleatoria-enunciado').textContent = q.enunciado || '';
+    document.getElementById('aleatoria-enunciado').innerHTML = q.enunciado || '';
     document.getElementById('aleatoria-gabarito-box').classList.add('hidden');
     document.getElementById('aleatoria-pos-resposta').classList.add('hidden');
     document.getElementById('aleatoria-form-erro').classList.add('hidden');
@@ -26370,7 +27139,7 @@ function initVesperaImagePasteListeners() {
                 </div>
             </div>
             <!-- Modal Body (The expanded HTML summary) -->
-            <div id="modal-html-content" class="flex-1 overflow-auto p-8 md:p-12 text-left bg-white prose max-w-none prose-sm md:prose-base prose-blue">
+            <div id="modal-html-content" class="flex-1 overflow-auto p-8 md:p-12 text-left bg-white prose max-w-none prose-sm md:prose-base prose-blue custom-scrollbar">
                 <!-- Summary content goes here -->
             </div>
         </div>
@@ -26390,7 +27159,7 @@ function initVesperaImagePasteListeners() {
                 </button>
             </div>
             <!-- Modal Body -->
-            <div class="p-6 space-y-4 overflow-y-auto max-h-[70vh] text-left">
+            <div class="p-6 space-y-4 overflow-y-auto max-h-[70vh] text-left custom-scrollbar">
                 <input type="hidden" id="edit-questao-id">
                 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -26416,7 +27185,7 @@ function initVesperaImagePasteListeners() {
 
                 <div>
                     <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Enunciado da Questão / Fonte *</label>
-                    <textarea id="edit-questao-enunciado" rows="6" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-xs focus:outline-none focus:border-blue-500 font-sans leading-relaxed"></textarea>
+                    <textarea id="edit-questao-enunciado" rows="6" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-xs focus:outline-none focus:border-blue-500 font-sans leading-relaxed custom-scrollbar"></textarea>
                 </div>
 
                 <div>
@@ -26426,7 +27195,7 @@ function initVesperaImagePasteListeners() {
 
                 <div>
                     <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Comentários do Professor (Opcional)</label>
-                    <textarea id="edit-questao-comentarios" rows="5" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-xs focus:outline-none focus:border-blue-500 font-sans leading-relaxed"></textarea>
+                    <textarea id="edit-questao-comentarios" rows="5" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-xs focus:outline-none focus:border-blue-500 font-sans leading-relaxed custom-scrollbar"></textarea>
                 </div>
             </div>
             <!-- Modal Footer -->
@@ -26459,7 +27228,7 @@ function initVesperaImagePasteListeners() {
                 <p class="text-xs text-gray-300">Você marcou que errou esta questão novamente. Deseja acrescentar um comentário ou observação sobre o motivo deste novo erro?</p>
                 <div>
                     <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Novo Comentário / O que errei desta vez? (Opcional)</label>
-                    <textarea id="textarea-reincidencia-obs" rows="4" placeholder="Ex: Confundi novamente o prazo de vigência..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-xs focus:outline-none focus:border-red-500 font-sans leading-relaxed"></textarea>
+                    <textarea id="textarea-reincidencia-obs" rows="4" placeholder="Ex: Confundi novamente o prazo de vigência..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-xs focus:outline-none focus:border-red-500 font-sans leading-relaxed custom-scrollbar"></textarea>
                 </div>
             </div>
             <div class="bg-gray-750 px-6 py-4 flex justify-end space-x-2 border-t border-gray-700">
@@ -26511,7 +27280,7 @@ function initVesperaImagePasteListeners() {
 
                 <div>
                     <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Observações (Opcional)</label>
-                    <textarea id="edit-tarefa-obs" rows="3" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-xs focus:outline-none focus:border-blue-500 font-sans leading-relaxed"></textarea>
+                    <textarea id="edit-tarefa-obs" rows="3" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-xs focus:outline-none focus:border-blue-500 font-sans leading-relaxed custom-scrollbar"></textarea>
                 </div>
             </div>
             <!-- Modal Footer -->
