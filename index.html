@@ -237,7 +237,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
             font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 400 !important;
             font-size: 12px !important; padding: 0 !important; font-variant-numeric: tabular-nums;
         }
-        #badge-revisao { color: var(--text) !important; }
+
+        #revisao-assunto-hierarquia:empty, #bib-assunto-hierarquia:empty, #teoria-assunto-hierarquia:empty { display: none; }
 
         /* ===== Cabeçalho e menu lateral ===== */
         .brand-mark { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--text-2); display: grid; place-items: center; }
@@ -3103,15 +3104,15 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <!-- Scrollable HTML Content Viewer with Inline Editor (v71) -->
                             <div class="flex-1 min-h-0 relative flex flex-col">
                                 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-1">
-                                    <span class="text-xs text-gray-400 font-mono">RESUMO EM HTML:</span>
+                                    <span class="text-xs text-gray-400 ">Resumo em HTML</span>
                                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                                         <a id="btn-ler-resumo-teor-fullscreen" href="#" onclick="event.preventDefault(); abrirResumoTelaCheiaRevisarTeoria();" class="text-xs text-blue-400 hover:text-blue-300 flex items-center space-x-1 whitespace-nowrap">
                                             <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-                                            <span>Tela Cheia / Imprimir</span>
+                                            <span>Tela cheia</span>
                                         </a>
                                         <button onclick="toggleEditTeorHTML()" id="btn-teor-edit-html" class="text-xs text-yellow-500 hover:text-yellow-400 flex items-center space-x-1 whitespace-nowrap">
                                             <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                                            <span id="btn-teor-edit-text">Editar Resumo</span>
+                                            <span id="btn-teor-edit-text">Editar resumo</span>
                                         </button>
                                     </div>
                                 </div>
@@ -3469,22 +3470,30 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 </div>
                             </div>
 
-                            <!-- v-redesign: bloco Nível de revisão / Próxima revisão / Ajustar revisão movido para CIMA do resumo HTML (antes ficava embaixo, na coluna de detalhes) -->
-                            <div class="bg-gray-900 border border-gray-750 rounded-lg p-3">
-                                <div id="bib-rev-info-view-div" class="flex flex-wrap items-center gap-x-6 gap-y-2">
-                                    <div>
-                                        <span class="text-xxs text-gray-500 font-medium block ">Nível de Revisão Atual</span>
-                                        <span id="bib-nivel-revisao-txt" class="font-mono text-white text-md font-medium block mt-0.5">Nível 1</span>
+                            <!-- Itens 1 e 2: Revisão de questões e Revisão de teoria lado a lado, mesmo formato; abaixo, botões Adicionar nota e Editar links de aula -->
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                                <div class="bg-gray-900 border border-gray-750 rounded-lg p-3">
+                                    <div id="bib-rev-info-view-div" class="space-y-3">
+                                        <span class="text-xs text-gray-300 font-medium flex items-center space-x-1.5">
+                                            <i data-lucide="help-circle" class="w-3.5 h-3.5 text-gray-400"></i>
+                                            <span>Revisão de questões</span>
+                                        </span>
+                                        <div class="flex flex-wrap gap-x-8 gap-y-2">
+                                            <div>
+                                                <span class="text-xxs text-gray-500 font-medium block">Nível atual</span>
+                                                <span id="bib-nivel-revisao-txt" class="font-mono text-white text-md font-medium block mt-0.5">Nível 1</span>
+                                                <span id="bib-nivel-dias-txt" class="font-mono text-xxs text-gray-500 block"></span>
+                                            </div>
+                                            <div>
+                                                <span class="text-xxs text-gray-500 font-medium block">Próxima revisão</span>
+                                                <span id="bib-proxima-revisao-txt" class="font-mono text-white text-md font-medium block mt-0.5">Carregando...</span>
+                                            </div>
+                                        </div>
+                                        <button onclick="toggleEditRevisionInfo()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs flex items-center space-x-1.5">
+                                            <i data-lucide="calendar" class="w-3.5 h-3.5 text-gray-400"></i>
+                                            <span>Ajustar nível/data</span>
+                                        </button>
                                     </div>
-                                    <div>
-                                        <span class="text-xxs text-gray-500 font-medium block ">Próxima Data de Revisão</span>
-                                        <span id="bib-proxima-revisao-txt" class="font-mono text-white text-md font-medium block mt-0.5">Carregando...</span>
-                                    </div>
-                                    <button onclick="toggleEditRevisionInfo()" class="bg-gray-800 hover:bg-gray-750 text-gray-200 border border-gray-700 text-xs py-1.5 px-3 rounded-lg flex items-center justify-center space-x-1.5 transition ml-auto">
-                                        <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
-                                        <span>Ajustar Revisão (Nível/Data)</span>
-                                    </button>
-                                </div>
                                 <!-- Hidden inline revision info form -->
                                 <div id="bib-rev-info-edit-div" class="hidden space-y-3 bg-gray-950/50 p-3 rounded-lg border border-gray-800 mt-2">
                                     <span class="text-xs text-yellow-500 font-medium block flex items-center space-x-1">
@@ -3516,49 +3525,55 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                         </button>
                                     </div>
                                 </div>
-                            </div>
+                                </div>
 
-                            <!-- Item 11: coluna "Detalhes de Estudo" eliminada. Revisão teórica, notas e links de aula ficam acima do resumo. -->
-                            <div id="bib-detalhes-extra-div" class="bg-gray-900 border border-gray-750 rounded-lg p-3 space-y-3 text-sm text-gray-300">
-                                <!-- Section: Revisão Teórica e Notas Manuais (v66) -->
-                                            <div class="pt-3 border-t border-gray-800 space-y-2">
-                                                <span class="text-xs text-green-400 font-medium block  flex items-center space-x-1">
-                                                    <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
-                                                    <span>Revisão Teórica Diária:</span>
-                                                </span>
-                                                <div class="space-y-1 text-xxs text-gray-400 leading-normal text-left">
-                                                    <div>Última Leitura: <span id="bib-teoria-ultima-txt" class="text-white font-semibold font-mono">Nunca</span></div>
-                                                    <div>Próxima Estimada: <span id="bib-teoria-proxima-txt" class="text-white font-semibold font-mono">Calcular...</span></div>
-                                                </div>
-                                                
-                                                <!-- Inline date reschedule picker for Theory directly in library! -->
-                                                <div class="flex items-center space-x-1 pt-1">
-                                                    <input type="date" id="input-bib-teoria-reagenda-data" class="bg-gray-950 border border-gray-750 rounded text-xxs py-1 px-1.5 text-white focus:outline-none focus:border-blue-500 w-28 h-7">
-                                                    <button onclick="reagendarTeoriaDesdeBiblioteca()" class="bg-gray-800 hover:bg-gray-750 border border-gray-700 text-gray-300 text-xxs py-1 px-2 rounded transition h-7 font-medium" title="Reagendar manualmente a leitura teórica deste assunto">
-                                                        Reagendar
-                                                    </button>
-                                                </div>
-                                            </div>
-
-                                            <div class="pt-3 border-t border-gray-800 space-y-2">
-                                                <span class="text-xs text-yellow-500 font-medium block  flex items-center space-x-1">
-                                                    <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i>
-                                                    <span>Insights / Notas Manuais:</span>
-                                                </span>
-                                                <textarea id="textarea-bib-insight-manual" rows="2" placeholder="Anotar nota de aula, PDF ou detalhe importante..." class="w-full bg-gray-950 border border-gray-750 rounded text-xxs py-1 px-2 text-white placeholder-gray-600 focus:outline-none focus:border-yellow-500 custom-scrollbar"></textarea>
-                                                <button onclick="adicionarInsightManualDesdeBiblioteca()" class="w-full bg-yellow-600/20 hover:bg-yellow-600/40 border border-yellow-800/60 text-yellow-300 text-xxs py-1 px-3 rounded shadow transition flex items-center justify-center space-x-1.5 h-7 font-medium">
-                                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                                                    <span>Salvar Nota Teórica</span>
-                                                </button>
-                                            </div>
-
-                                <div class="pt-3 border-t border-gray-800">
-                                    <button onclick="toggleEditBibLinks()" class="bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 text-xxs py-1 px-2.5 rounded flex items-center space-x-1.5 transition">
-                                        <i data-lucide="edit-2" class="w-3.5 h-3.5 text-gray-400"></i>
-                                        <span>Editar Links de Aula</span>
-                                    </button>
+                                <div id="bib-detalhes-extra-div" class="bg-gray-900 border border-gray-750 rounded-lg p-3 space-y-3">
+                                    <span class="text-xs text-gray-300 font-medium flex items-center space-x-1.5">
+                                        <i data-lucide="book-open" class="w-3.5 h-3.5 text-gray-400"></i>
+                                        <span>Revisão de teoria</span>
+                                    </span>
+                                    <div class="flex flex-wrap gap-x-8 gap-y-2">
+                                        <div>
+                                            <span class="text-xxs text-gray-500 font-medium block">Última leitura</span>
+                                            <span id="bib-teoria-ultima-txt" class="font-mono text-white text-md font-medium block mt-0.5">Nunca</span>
+                                        </div>
+                                        <div>
+                                            <span class="text-xxs text-gray-500 font-medium block">Próxima revisão</span>
+                                            <span id="bib-teoria-proxima-txt" class="font-mono text-white text-md font-medium block mt-0.5">Calcular...</span>
+                                            <span id="bib-teoria-zona-txt" class="font-mono text-xxs text-gray-500 block"></span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center space-x-1">
+                                        <input type="date" id="input-bib-teoria-reagenda-data" class="bg-gray-950 border border-gray-750 rounded text-xxs py-1 px-1.5 text-white focus:outline-none focus:border-blue-500 w-28 h-7">
+                                        <button onclick="reagendarTeoriaDesdeBiblioteca()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs h-7" title="Reagendar manualmente a leitura teórica deste assunto">
+                                            Reagendar
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
+
+                            <div class="bg-gray-900 border border-gray-750 rounded-lg p-3 space-y-3">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button id="btn-bib-nota-toggle" onclick="toggleBibNota()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs flex items-center space-x-1.5">
+                                        <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-gray-400"></i>
+                                        <span>Adicionar nota</span>
+                                    </button>
+                                    <button id="btn-bib-links-toggle" onclick="toggleEditBibLinks()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs flex items-center space-x-1.5">
+                                        <i data-lucide="edit-2" class="w-3.5 h-3.5 text-gray-400"></i>
+                                        <span>Editar links de aula</span>
+                                    </button>
+                                </div>
+                                <div id="bib-nota-edit-div" class="hidden space-y-2">
+                                    <textarea id="textarea-bib-insight-manual" rows="2" placeholder="Anotar nota de aula, PDF ou detalhe importante..." class="w-full bg-gray-950 border border-gray-750 rounded text-xxs py-1 px-2 text-white placeholder-gray-600 focus:outline-none focus:border-blue-500 custom-scrollbar"></textarea>
+                                    <div class="flex space-x-2">
+                                        <button onclick="adicionarInsightManualDesdeBiblioteca()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-1 px-2 rounded text-xs transition">
+                                            Salvar nota
+                                        </button>
+                                        <button onclick="toggleBibNota(true)" class="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 py-1 px-2 rounded text-xs transition">
+                                            Cancelar
+                                        </button>
+                                    </div>
+                                </div>
                                         <!-- Hidden inline links info editor form -->
                                         <div id="bib-links-edit-div" class="hidden space-y-3 bg-gray-950/50 p-3 rounded-lg border border-gray-800">
                                             <span class="text-xs text-yellow-500 font-medium block flex items-center space-x-1">
@@ -3578,21 +3593,21 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                                 </button>
                                             </div>
                                         </div>
-                                        
+                            </div>
 
                             <div class="flex flex-col gap-4 flex-1 min-h-0">
                                 <!-- HTML viewer with expand & edit triggers -->
                                 <div class="flex flex-col h-full min-h-0 relative">
                                     <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-1">
-                                        <span class="text-xs text-gray-400 font-mono">RESUMO EM HTML:</span>
+                                        <span class="text-xs text-gray-400 ">Resumo em HTML</span>
                                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                                             <button onclick="abrirResumoTelaCheia()" class="text-xs text-blue-400 hover:text-blue-300 flex items-center space-x-1 whitespace-nowrap">
                                                 <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-                                                <span>Tela Cheia / Imprimir</span>
+                                                <span>Tela cheia</span>
                                             </button>
                                             <button onclick="toggleEditBibHTML()" id="btn-bib-edit-html" class="text-xs text-yellow-500 hover:text-yellow-400 flex items-center space-x-1 whitespace-nowrap">
                                                 <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                                                <span id="btn-bib-edit-text">Editar Resumo</span>
+                                                <span id="btn-bib-edit-text">Editar resumo</span>
                                             </button>
                                             <button onclick="abrirResumoVesperaDoAssuntoAtual('biblioteca')" id="btn-biblioteca-vespera" class="text-xs bg-amber-600/80 hover:bg-amber-500 text-white px-2.5 py-1 rounded-lg flex items-center space-x-1 transition font-semibold">
                                                 <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-300"></i>
@@ -6720,6 +6735,15 @@ const initDB = () => {
         };
 
         // unslop: um formato só para duração em todo o painel ("1h05m", "45m", "0m")
+        // Linha "Hierarquia": só os níveis preenchidos; some quando repetiria o título do assunto
+        function textoHierarquiaAssunto(ass) {
+            const niveis = [ass.subassunto_1, ass.subassunto_2, ass.subassunto_3]
+                .map(n => String(n || '').trim()).filter(Boolean);
+            if (niveis.length === 0) return '';
+            if (niveis.length === 1 && niveis[0] === String(ass.nome_assunto || '').trim()) return '';
+            return 'Hierarquia: ' + niveis.join(' ➔ ');
+        }
+
         function fmtMinutos(total) {
             const t = Math.max(0, parseInt(total) || 0);
             const h = Math.floor(t / 60), m = t % 60;
@@ -10498,7 +10522,7 @@ const reabrirResultadoSimulado = (simId) => {
                             comentarios: item.comentarios,
                             created_at: new Date().toISOString()
                         };
-                        qStore.add(newQ);
+                        qStore.add(corrigirMetadadosQuestao(newQ));
                         countImported++;
                     });
 
@@ -15331,7 +15355,7 @@ const loadAllData = () => {
                     created_at: new Date().toISOString()
                 };
 
-                store.add(novaQuestao).onsuccess = () => {
+                store.add(corrigirMetadadosQuestao(novaQuestao)).onsuccess = () => {
                     showToast("Questão vinculada com sucesso", "success");
                     textareaEnun.value = "";
                     inputGab.value = "";
@@ -15475,7 +15499,7 @@ const loadAllData = () => {
                                     const normalizedEnunciado = normalizeForComparison(q.enunciado);
                                     if (!batchSet.has(normalizedEnunciado)) {
                                         const parsedInfo = tentarExtrairInfoEnunciado(q.enunciado);
-                                        store.add({
+                                        store.add(corrigirMetadadosQuestao({
                                             assunto_id: assuntoId,
                                             banca: q.banca || parsedInfo.banca || "",
                                             cargo: q.cargo || parsedInfo.cargo || "",
@@ -15485,7 +15509,7 @@ const loadAllData = () => {
                                             comentarios: q.comentarios || "",
                                             resposta_usuario: "",
                                             status: 'Nao Feita'
-                                        });
+                                        }));
                                         batchSet.add(normalizedEnunciado);
                                         countAdded++;
                                     }
@@ -15510,7 +15534,7 @@ const loadAllData = () => {
                                         countDuplicates++;
                                     } else {
                                         const parsedInfo = tentarExtrairInfoEnunciado(q.enunciado);
-                                        store.add({
+                                        store.add(corrigirMetadadosQuestao({
                                             assunto_id: assuntoId,
                                             banca: q.banca || parsedInfo.banca || "",
                                             cargo: q.cargo || parsedInfo.cargo || "",
@@ -15520,7 +15544,7 @@ const loadAllData = () => {
                                             comentarios: q.comentarios || "",
                                             resposta_usuario: "",
                                             status: 'Nao Feita'
-                                        });
+                                        }));
                                         existingSet.add(normalizedEnunciado);
                                         countAdded++;
                                     }
@@ -15664,7 +15688,7 @@ const loadAllData = () => {
                     document.getElementById('revisao-assunto-titulo').innerText = ass.nome_assunto;
                     const btnLerResumo = document.getElementById('btn-ler-resumo-revisao');
                     if (btnLerResumo) btnLerResumo.href = `#resumo-${targetAssId}`;
-                    document.getElementById('revisao-assunto-hierarquia').innerText = `Hierarquia: ${ass.subassunto_1 || 'N/A'} ➔ ${ass.subassunto_2 || 'N/A'} ➔ ${ass.subassunto_3 || 'N/A'}`;
+                    document.getElementById('revisao-assunto-hierarquia').innerText = textoHierarquiaAssunto(ass);
                     document.getElementById('revisao-assunto-nivel').innerText = `NÍVEL ${ass.nivel_revisao || 1}`;
 
                     // Set HTML content
@@ -17263,8 +17287,9 @@ const loadAllData = () => {
                     const mNome = indexMateria[ass.materia_id] || "Desconhecida";
                     document.getElementById('bib-materia-badge').innerText = mNome;
                     document.getElementById('bib-assunto-titulo').innerText = ass.nome_assunto;
-                    document.getElementById('bib-assunto-hierarquia').innerText = `Hierarquia: ${ass.subassunto_1 || 'N/A'} ➔ ${ass.subassunto_2 || 'N/A'} ➔ ${ass.subassunto_3 || 'N/A'}`;
-                    document.getElementById('bib-nivel-revisao-txt').innerText = `Nível ${ass.nivel_revisao || 1} (${intervalsMap[ass.nivel_revisao || 1]} dias)`;
+                    document.getElementById('bib-assunto-hierarquia').innerText = textoHierarquiaAssunto(ass);
+                    document.getElementById('bib-nivel-revisao-txt').innerText = `Nível ${ass.nivel_revisao || 1}`;
+                    document.getElementById('bib-nivel-dias-txt').innerText = `(${intervalsMap[ass.nivel_revisao || 1]} dias)`;
 
                     // Render summary HTML (Multi-summary Tab Bar support v43)
                     const htmlContainer = document.getElementById('bib-html-container');
@@ -17408,6 +17433,8 @@ const loadAllData = () => {
                     if (bibTeoriaUltima && bibTeoriaProxima && bibTeoriaReagenda) {
                         bibTeoriaUltima.innerText = "Carregando...";
                         bibTeoriaProxima.innerText = "Carregando...";
+                        const elZonaCarregando = document.getElementById('bib-teoria-zona-txt');
+                        if (elZonaCarregando) elZonaCarregando.innerText = "";
                         
                         histStore.getAll().onsuccess = (eHist) => {
                             const attempts = eHist.target.result.filter(att => att.assunto_id === id);
@@ -17443,8 +17470,10 @@ const loadAllData = () => {
 
                             bibTeoriaUltima.innerText = ass.ultima_revisao_teorica ? safeFormatDate(ass.ultima_revisao_teorica) : "Nunca lido";
                             
-                            let pctDetail = rate !== null ? ` (${zoneName}: ${Math.round(rate)}% - ${interval}d)` : ` (${zoneName}: 15d)`;
-                            bibTeoriaProxima.innerText = safeFormatDate(dueDate) + pctDetail;
+                            const pctDetail = rate !== null ? `${zoneName}: ${Math.round(rate)}% · ${interval} dias` : `${zoneName}: 15 dias`;
+                            bibTeoriaProxima.innerText = safeFormatDate(dueDate);
+                            const elZona = document.getElementById('bib-teoria-zona-txt');
+                            if (elZona) elZona.innerText = pctDetail;
                             bibTeoriaReagenda.value = ass.proxima_revisao_teorica_manual || "";
                         };
                     }
@@ -17631,7 +17660,7 @@ const loadAllData = () => {
                     document.getElementById('revisao-assunto-titulo').innerText = ass.nome_assunto;
                     const btnLerResumo2 = document.getElementById('btn-ler-resumo-revisao');
                     if (btnLerResumo2) btnLerResumo2.href = `#resumo-${activeRevisaoAssunto.assunto_id}`;
-                    document.getElementById('revisao-assunto-hierarquia').innerText = `Hierarquia: ${ass.subassunto_1 || 'N/A'} ➔ ${ass.subassunto_2 || 'N/A'} ➔ ${ass.subassunto_3 || 'N/A'}`;
+                    document.getElementById('revisao-assunto-hierarquia').innerText = textoHierarquiaAssunto(ass);
                     document.getElementById('revisao-assunto-nivel').innerText = `NÍVEL ${ass.nivel_revisao || 1}`;
                     
                     // O container do resumo fica escondido nesta tela e ninguém lê o conteúdo dele; injetar o
@@ -18127,7 +18156,7 @@ const loadAllData = () => {
             if (isEditing || cancel) {
                 viewer.classList.remove('hidden');
                 editorDiv.classList.add('hidden');
-                if (btnText) btnText.innerText = "Editar Resumo";
+                if (btnText) btnText.innerText = "Editar resumo";
                 if (btnIcon) btnIcon.setAttribute('data-lucide', 'edit-3');
             } else {
                 if (!activeTeoriaAssunto) return;
@@ -18224,7 +18253,7 @@ const loadAllData = () => {
             if (isEditing || cancel) {
                 viewer.classList.remove('hidden');
                 editorDiv.classList.add('hidden');
-                if (btnText) btnText.innerText = "Editar Resumo";
+                if (btnText) btnText.innerText = "Editar resumo";
                 if (btnIcon) btnIcon.setAttribute('data-lucide', 'edit-3');
             } else {
                 if (!activeBibliotecaAssuntoId) return;
@@ -18266,31 +18295,42 @@ const loadAllData = () => {
 
         // 4. INLINE GOOGLE DRIVE LINKS EDITOR (v4)
         const toggleEditBibLinks = (cancel = false) => {
-            const viewDiv = document.getElementById('bib-detalhes-extra-div');
             const editDiv = document.getElementById('bib-links-edit-div');
-            const linksList = document.getElementById('bib-links-list');
-            
+            if (!editDiv) return;
             const isEditing = !editDiv.classList.contains('hidden');
-            
+
             if (isEditing || cancel) {
                 editDiv.classList.add('hidden');
-                viewDiv.classList.remove('hidden');
-                if (linksList) linksList.parentNode.classList.remove('hidden');
             } else {
                 if (!activeBibliotecaAssuntoId) return;
-                
+                toggleBibNota(true);
                 const assStore = getStore('assuntos');
                 assStore.get(activeBibliotecaAssuntoId).onsuccess = (e) => {
                     const ass = e.target.result;
                     if (ass) {
                         document.getElementById('input-bib-edit-links').value = ass.pdf_data || "";
                         editDiv.classList.remove('hidden');
-                        viewDiv.classList.add('hidden');
-                        if (linksList) linksList.parentNode.classList.add('hidden');
                     }
                 };
             }
             lucide.createIcons();
+        };
+
+        // Campo de nota teórica: abre abaixo da linha de botões (fecha o de links)
+        const toggleBibNota = (cancel = false) => {
+            const notaDiv = document.getElementById('bib-nota-edit-div');
+            if (!notaDiv) return;
+            const abrindo = notaDiv.classList.contains('hidden') && !cancel;
+            if (abrindo) {
+                if (!activeBibliotecaAssuntoId) return;
+                const linksDiv = document.getElementById('bib-links-edit-div');
+                if (linksDiv) linksDiv.classList.add('hidden');
+                notaDiv.classList.remove('hidden');
+                const ta = document.getElementById('textarea-bib-insight-manual');
+                if (ta) ta.focus();
+            } else {
+                notaDiv.classList.add('hidden');
+            }
         };
 
         const salvarAlteracaoBibLinks = () => {
@@ -19389,6 +19429,15 @@ const loadAllData = () => {
             const mudou = b !== bancaOrig || c !== cargoOrig || a !== anoOrig;
             return mudou ? { campos: { banca: b, cargo: c, ano: a }, motivos } : null;
         };
+
+        // Aplica as regras de banca/cargo/ano a uma questão que está entrando (sem os casos por id)
+        function corrigirMetadadosQuestao(q) {
+            try {
+                const r = calcularCorrecaoQuestao({ ...q, id: undefined });
+                if (r) Object.assign(q, r.campos);
+            } catch (err) { console.warn('Correção automática ignorada:', err); }
+            return q;
+        }
 
         let _correcaoPlano = null;
 
@@ -20956,7 +21005,7 @@ const loadAllData = () => {
                 const titEl = document.getElementById('teoria-assunto-titulo');
                 if (titEl) titEl.innerText = ass.nome_assunto;
                 const hierEl = document.getElementById('teoria-assunto-hierarquia');
-                if (hierEl) hierEl.innerText = `Hierarquia: ${ass.subassunto_1 || 'N/A'} ➔ ${ass.subassunto_2 || 'N/A'} ➔ ${ass.subassunto_3 || 'N/A'}`;
+                if (hierEl) hierEl.innerText = textoHierarquiaAssunto(ass);
 
                 const fsBtn = document.getElementById('btn-ler-resumo-teor-fullscreen');
                 if (fsBtn) {
@@ -21654,6 +21703,7 @@ const loadAllData = () => {
             }).onsuccess = () => {
                 showToast("Insight manual adicionado com sucesso", "success");
                 document.getElementById('textarea-bib-insight-manual').value = "";
+                toggleBibNota(true);
             };
         };
 
