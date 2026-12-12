@@ -320,6 +320,18 @@ Check your Browserslist config to be sure that your targets are set up correctly
             .chart-dia-col.mostrar-rotulo .chart-dia-label { display: inline-block !important; }
         }
 
+        /* Item 3 (11/12/2026): esconde as setinhas nativas de subir/descer valor em todo
+           campo type="number" do app (inclusive nos já existentes, não só nos novos de
+           Metas Semanais), deixando o visual consistente com os demais campos. */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
         /* Item 10 (10/12/2026): a classe já era usada em dezenas de elementos com rolagem, mas
            nunca tinha sido definida — todos caíam na barra padrão clara do navegador/sistema. */
         .custom-scrollbar { scrollbar-width: thin; scrollbar-color: var(--line-strong) var(--surface); }
@@ -1370,9 +1382,15 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
         <span id="header-date" class="meta hidden sm:inline"></span>
     </header>
 
-    <div class="flex flex-1 flex-col md:flex-row min-w-0 w-full max-w-full overflow-x-hidden">
+    <!-- Item 1 (11/12/2026): overflow-x-hidden removido daqui — como qualquer overflow
+         não-"visible" num eixo implicitamente vira overflow-y:auto no outro, este <div>
+         virava um "scroll container" próprio, e o sidebar sticky calculava o "top" a
+         partir DELE em vez da janela, descendo 56px a mais do que devia. O <main> logo
+         abaixo já tem seu próprio overflow-x-hidden, então a contenção horizontal
+         continua garantida sem precisar repetir aqui. -->
+    <div class="flex flex-1 flex-col md:flex-row min-w-0 w-full max-w-full">
         <!-- SIDEBAR -->
-        <aside id="sidebar-aside" class="w-full md:w-64 shrink-0 bg-gray-950 border-r px-3 py-4 flex flex-col md:min-w-[16rem]" style="border-color: var(--line)">
+        <aside id="sidebar-aside" class="w-full md:w-64 shrink-0 bg-gray-950 border-r px-3 py-4 flex flex-col md:min-w-[16rem] md:sticky md:top-14 md:self-start md:h-[calc(100vh-56px)] md:overflow-y-auto custom-scrollbar" style="border-color: var(--line)">
             <button onclick="toggleSidebarMobile()" class="md:hidden self-end w-9 h-9 flex items-center justify-center text-gray-300 hover:bg-gray-750 rounded-lg transition-colors mb-2" title="Fechar menu" aria-label="Fechar menu">
                 <i data-lucide="x" class="w-[18px] h-[18px]"></i>
             </button>
@@ -1600,20 +1618,28 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                      Item 6 (11/12/2026): Recorde/Constância/Total de dias ficam numa segunda
                      linha fixa, sempre agrupados, em vez de disputar espaço com as bolhas
                      e quebrar sozinhos (o que ficava estranho no celular). -->
-                <div class="card !py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div class="min-w-0">
-                        <span id="streak-dias-texto" class="text-[15px] font-medium text-gray-100 block">…</span>
-                        <div class="flex items-center gap-4 flex-wrap mt-1.5">
-                            <span id="streak-recorde-texto" class="meta"></span>
-                            <!-- Item 19 (10/12/2026): Constância — % de dias estudados nos últimos 30 dias,
-                                 exibida junto do cartão de sequência já existente (não é um card novo). -->
-                            <span id="streak-constancia-texto" class="meta"></span>
+                <!-- Item 2 (11/12/2026): rótulo da Constância no topo, texto empilhado à
+                     esquerda e anel de progresso dourado à direita (em vez de tudo numa
+                     linha só), com as bolhas continuando embaixo como antes. -->
+                <div class="card !py-4">
+                    <span class="meta block mb-2">Constância — % de dias estudados nos últimos 30 dias</span>
+                    <div class="flex items-center justify-between gap-4">
+                        <div class="min-w-0 space-y-1">
+                            <span id="streak-dias-texto" class="text-[15px] font-medium text-gray-100 block">…</span>
+                            <span id="streak-recorde-texto" class="meta block"></span>
                             <!-- Item 6 (11/12/2026): total de dias de estudo (contagem geral, não só os
                                  últimos 30 dias) — reaproveita o diasEstudados já calculado pro streak. -->
-                            <span id="streak-total-dias-texto" class="meta"></span>
+                            <span id="streak-total-dias-texto" class="meta block"></span>
+                        </div>
+                        <div class="relative shrink-0 w-16 h-16">
+                            <svg viewBox="0 0 64 64" class="w-16 h-16 -rotate-90" aria-hidden="true">
+                                <circle cx="32" cy="32" r="28" fill="none" stroke="#374151" stroke-width="6"></circle>
+                                <circle id="streak-constancia-anel" cx="32" cy="32" r="28" fill="none" stroke="#d4af37" stroke-width="6" stroke-linecap="round" stroke-dasharray="175.93" stroke-dashoffset="175.93" style="transition: stroke-dashoffset 0.4s ease"></circle>
+                            </svg>
+                            <span id="streak-constancia-pct" class="absolute inset-0 flex items-center justify-center text-sm font-semibold text-gray-100">0%</span>
                         </div>
                     </div>
-                    <div id="streak-bolhas" class="bolhas shrink-0" aria-label="Dias estudados nas últimas três semanas"></div>
+                    <div id="streak-bolhas" class="bolhas shrink-0 mt-3" aria-label="Dias estudados nas últimas três semanas"></div>
                 </div>
 
                 <!-- Item 9 (11/12/2026): metas semanais de questões e de tempo de estudo —
@@ -13506,14 +13532,21 @@ const loadAllData = () => {
 
                 // Item 19 (10/12/2026): Constância — % de dias estudados nos últimos 30 dias
                 // (reaproveita o mesmo diasEstudados já calculado acima pro streak).
-                const constanciaEl = document.getElementById('streak-constancia-texto');
-                if (constanciaEl) {
+                // Item 2 (11/12/2026): exibida como anel de progresso + número central,
+                // em vez de texto puro, pra não disputar espaço com Recorde/Total.
+                const anelEl = document.getElementById('streak-constancia-anel');
+                const pctEl = document.getElementById('streak-constancia-pct');
+                if (anelEl || pctEl) {
                     let diasComEstudoUlt30 = 0;
                     for (let k = 0; k < 30; k++) {
                         if (diasEstudados.has(addDaysToLocalStr(todayStr, -k))) diasComEstudoUlt30++;
                     }
                     const pctConstancia = Math.round((diasComEstudoUlt30 / 30) * 100);
-                    constanciaEl.innerText = `Constância ${pctConstancia}% (últimos 30 dias)`;
+                    if (pctEl) pctEl.innerText = `${pctConstancia}%`;
+                    if (anelEl) {
+                        const circunferencia = 175.93; // 2 * PI * r(28)
+                        anelEl.style.strokeDashoffset = String(circunferencia * (1 - pctConstancia / 100));
+                    }
                 }
 
                 // Item 6 (11/12/2026): total de dias de estudo no geral (contagem completa,
@@ -13562,7 +13595,10 @@ const loadAllData = () => {
             const maxVal = Math.max(1, ...valoresPorDia);
             const hojeIdx = (new Date().getDay() + 6) % 7;
             valoresPorDia.forEach((val, idx) => {
-                const heightPct = val > 0 ? Math.max(4, Math.round((val / maxVal) * 100)) : 0;
+                // Item 3 (11/12/2026): altura máxima travada em 82% (em vez de 100%) pra
+                // sempre sobrar espaço reservado pro rótulo flutuante acima da barra mais
+                // alta, que senão colava no cabeçalho do card.
+                const heightPct = val > 0 ? Math.max(4, Math.min(82, Math.round((val / maxVal) * 100))) : 0;
                 const label = val > 0 ? formatarValor(val) : '';
                 const ehHoje = idx === hojeIdx;
                 el.innerHTML += `
@@ -13837,7 +13873,9 @@ const loadAllData = () => {
                         // No celular, só o dia de hoje mostra o número por padrão; os outros dias
                         // mostram ao tocar/segurar a coluna (evita a colisão de 7 rótulos espremidos).
                         minutesByDiaSemana.forEach((mins, idx) => {
-                            const heightPct = mins > 0 ? Math.max(4, Math.round((mins / maxMin) * 100)) : 0;
+                            // Item 3 (11/12/2026): mesmo limite de 82% do gráfico de Metas Semanais,
+                            // pra o rótulo do dia mais alto nunca colar nas abas "Por dia/Por matéria".
+                            const heightPct = mins > 0 ? Math.max(4, Math.min(82, Math.round((mins / maxMin) * 100))) : 0;
                             const label = mins > 0 ? fmtMinutos(mins) : '';
                             const ehHoje = idx === hojeIdx;
                             diaChartContainer.innerHTML += `
