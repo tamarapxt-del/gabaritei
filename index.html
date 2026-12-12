@@ -1647,23 +1647,31 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                      Configurações. Lado a lado no desktop, empilhados no celular. -->
                 <div id="container-metas-semanais" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div id="card-meta-questoes" class="card space-y-3 hidden">
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-start justify-between gap-2">
                             <h3 class="card-title flex items-center gap-2">
                                 <i data-lucide="list-checks" class="w-4 h-4 text-gray-400"></i>
                                 <span>Meta semanal de questões</span>
                             </h3>
-                            <span id="meta-questoes-contador" class="meta"></span>
+                            <div class="flex flex-col items-end gap-1">
+                                <span id="meta-questoes-contador" class="meta"></span>
+                                <!-- Item 4 (11/12/2026): badge "Abaixo do ritmo" — só aparece quando o
+                                     total feito na semana está abaixo do esperado pro dia atual. -->
+                                <span id="meta-questoes-aviso-ritmo" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 hidden">Abaixo do ritmo</span>
+                            </div>
                         </div>
                         <div id="container-meta-questoes-chart" class="flex items-end justify-between gap-2 h-28"></div>
                         <div class="bar-track"><div id="meta-questoes-progresso" class="bar-fill" style="width:0%; background: var(--gold);"></div></div>
                     </div>
                     <div id="card-meta-tempo" class="card space-y-3 hidden">
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-start justify-between gap-2">
                             <h3 class="card-title flex items-center gap-2">
                                 <i data-lucide="hourglass" class="w-4 h-4 text-gray-400"></i>
                                 <span>Meta semanal de tempo</span>
                             </h3>
-                            <span id="meta-tempo-contador" class="meta"></span>
+                            <div class="flex flex-col items-end gap-1">
+                                <span id="meta-tempo-contador" class="meta"></span>
+                                <span id="meta-tempo-aviso-ritmo" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 hidden">Abaixo do ritmo</span>
+                            </div>
                         </div>
                         <div id="container-meta-tempo-chart" class="flex items-end justify-between gap-2 h-28"></div>
                         <div class="bar-track"><div id="meta-tempo-progresso" class="bar-fill" style="width:0%; background: var(--gold);"></div></div>
@@ -13653,6 +13661,15 @@ const loadAllData = () => {
                         if (contadorEl) contadorEl.innerText = meta > 0 ? `${total} de ${meta}` : `${total}`;
                         const progEl = document.getElementById('meta-questoes-progresso');
                         if (progEl) progEl.style.width = (meta > 0 ? Math.min(100, Math.round((total / meta) * 100)) : 0) + '%';
+                        // Item 4 (11/12/2026): badge "Abaixo do ritmo" — compara o total feito com
+                        // o esperado pra altura da semana (dia_da_semana_atual/7 × meta), não com
+                        // a meta cheia (que ficaria abaixo o tempo todo até domingo).
+                        const avisoRitmoEl = document.getElementById('meta-questoes-aviso-ritmo');
+                        if (avisoRitmoEl) {
+                            const diaSemanaISO = ((new Date().getDay() + 6) % 7) + 1; // 1=Seg...7=Dom
+                            const ritmoEsperado = meta > 0 ? (diaSemanaISO / 7) * meta : 0;
+                            avisoRitmoEl.classList.toggle('hidden', !(meta > 0 && total < ritmoEsperado));
+                        }
                     };
                 }
 
@@ -13675,6 +13692,13 @@ const loadAllData = () => {
                         if (contadorEl) contadorEl.innerText = metaHoras > 0 ? `${fmtMinutos(totalMin)} de ${metaHoras}h` : fmtMinutos(totalMin);
                         const progEl = document.getElementById('meta-tempo-progresso');
                         if (progEl) progEl.style.width = (metaMin > 0 ? Math.min(100, Math.round((totalMin / metaMin) * 100)) : 0) + '%';
+                        // Item 4 (11/12/2026): mesmo badge de ritmo do card de questões.
+                        const avisoRitmoElT = document.getElementById('meta-tempo-aviso-ritmo');
+                        if (avisoRitmoElT) {
+                            const diaSemanaISO = ((new Date().getDay() + 6) % 7) + 1;
+                            const ritmoEsperadoMin = metaMin > 0 ? (diaSemanaISO / 7) * metaMin : 0;
+                            avisoRitmoElT.classList.toggle('hidden', !(metaMin > 0 && totalMin < ritmoEsperadoMin));
+                        }
                     };
                 }
             });
