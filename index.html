@@ -8785,12 +8785,8 @@ const initDB = () => {
             if (!currentSimuladoState) return;
             syncAllSimuladoDraftsFromDOM();
             currentSimuladoState.status = 'em_elaboracao';
-            // Item 17 (10/12/2026): todo simulado "agendado" (salvo para continuar depois) passa
-            // a vir sempre no modo "Com respostas" (gabarito liberado questão a questão) — não dá
-            // pra deixar pra revisar o gabarito só no final de um simulado que ficou dias parado.
-            // Vale só pra quem passa por aqui (agendado); um simulado feito na hora continua
-            // podendo escolher o modo livremente.
-            currentSimuladoState.modo_correcao = 'imediata';
+            // Item 19 (12/12/2026): o simulado salvo para continuar depois mantém o modo escolhido ao
+            // gerar. "Com respostas" por padrão vale para o simulado agendado pelo sistema (varredura).
 
             salvarStateSimuladoNoDB(() => {
                 showSimuladoView('historico');
@@ -9229,21 +9225,6 @@ const initDB = () => {
 
                 simStore.getAll().onsuccess = (eS) => {
                     const list = eS.target.result || [];
-
-                    // Item 17 (10/12/2026): migra simulados agendados pendentes já existentes
-                    // (criados antes deste ajuste como "Sem respostas") para o modo "Com respostas",
-                    // já que a partir de agora todo simulado salvo em elaboração é forçado pra esse modo.
-                    const pendentesParaMigrar = list.filter(s => s.status !== 'concluido' && s.modo_correcao !== 'imediata');
-                    if (pendentesParaMigrar.length > 0) {
-                        try {
-                            const txMig = db.transaction(['simulados'], 'readwrite');
-                            const migStore = txMig.objectStore('simulados');
-                            pendentesParaMigrar.forEach(s => {
-                                s.modo_correcao = 'imediata';
-                                migStore.put(s);
-                            });
-                        } catch (errMig) { console.error('Erro ao migrar modo_correcao de simulados agendados:', errMig); }
-                    }
 
                     const getSimDateStr = (sim) => {
                         return sim.data_criacao || sim.data_inicio || sim.data_conclusao || '';
@@ -16585,7 +16566,7 @@ const loadAllData = () => {
             };
         };
 
-        const renderCadernoErrosSessaoUI = () => {
+        const renderCadernoErrosSessaoUIBase = () => {
             const container = document.getElementById('lista-erros-revisao');
             if (!container) return;
             container.innerHTML = "";
@@ -16695,7 +16676,7 @@ const loadAllData = () => {
                                 <!-- Campo de Rascunho Temporário (5 Linhas / Sem DB) -->
                                 <div class="mt-3 text-left border-t border-gray-800/80 pt-2.5">
                                     <label class="block text-xxs font-medium text-gray-400  font-mono mb-1">Rascunho Temporário (Raciocínio & Eliminações)</label>
-                                    <textarea rows="5" placeholder="Digite aqui seu rascunho de raciocínio, eliminação de alternativas ou justificativas enquanto pensa na resposta..." class="w-full bg-gray-950 border border-gray-750 rounded-lg p-2.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-gray-600 font-mono shadow-inner resize-y custom-scrollbar"></textarea>
+                                    <textarea id="rascunho-err-${err.id}" rows="5" placeholder="Digite aqui seu rascunho de raciocínio, eliminação de alternativas ou justificativas enquanto pensa na resposta..." class="w-full bg-gray-950 border border-gray-750 rounded-lg p-2.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-gray-600 font-mono shadow-inner resize-y custom-scrollbar"></textarea>
                                 </div>
 
                                 <!-- Gabarito Revelado & Botão Editar Questão -->
@@ -16884,6 +16865,51 @@ const loadAllData = () => {
             if (dateInput) dateInput.value = getTodayStr();
             populateCadernoEstudoCategoriaSelect(document.getElementById('caderno-estudo-categoria-select'));
             if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+        };
+
+        // Item 18 (12/12/2026): toda gravação no banco refaz a revisão do Caderno de Erros do zero.
+        // Antes de refazer, guarda o que estava aberto/digitado em cada cartão (campo de comentário
+        // e o texto dele, rascunho temporário, gabarito mostrado) e devolve depois.
+        const renderCadernoErrosSessaoUI = () => {
+            const estado = {};
+            try {
+                (cadernoSessionItems || []).forEach(err => {
+                    const id = err.id;
+                    const form = document.getElementById('form-reincidencia-' + id);
+                    const obs = document.getElementById('obs-erro-revisar-' + id);
+                    const rasc = document.getElementById('rascunho-err-' + id);
+                    const revelado = document.getElementById('feedback-revelado-err-' + id);
+                    if (!form && !rasc && !revelado) return;
+                    estado[id] = {
+                        formAberto: !!form && !form.classList.contains('hidden'),
+                        obs: obs ? obs.value : '',
+                        rascunho: rasc ? rasc.value : '',
+                        revelado: !!revelado && !revelado.classList.contains('hidden')
+                    };
+                });
+            } catch (e) { console.error('Erro ao guardar o estado da revisão de erros:', e); }
+
+            renderCadernoErrosSessaoUIBase();
+
+            try {
+                Object.keys(estado).forEach(id => {
+                    const e = estado[id];
+                    const form = document.getElementById('form-reincidencia-' + id);
+                    const obs = document.getElementById('obs-erro-revisar-' + id);
+                    const rasc = document.getElementById('rascunho-err-' + id);
+                    if (form && e.formAberto) form.classList.remove('hidden');
+                    if (obs && e.obs) obs.value = e.obs;
+                    if (rasc && e.rascunho) rasc.value = e.rascunho;
+                    if (e.revelado) {
+                        const oculto = document.getElementById('feedback-oculto-err-' + id);
+                        const rev = document.getElementById('feedback-revelado-err-' + id);
+                        const gab = document.getElementById('gabarito-revelar-err-' + id);
+                        if (oculto) oculto.classList.add('hidden');
+                        if (rev) rev.classList.remove('hidden');
+                        if (gab) gab.classList.remove('hidden');
+                    }
+                });
+            } catch (e) { console.error('Erro ao restaurar o estado da revisão de erros:', e); }
         };
 
         const renderErrosHoje = () => {
@@ -26001,6 +26027,9 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                             currentSimuladoState = {
                                 id: Date.now(),
                                 tipo: 'varredura_manutencao',
+                                // Item 19 (12/12/2026): simulado agendado pelo sistema (varredura) sempre vem
+                                // "Com respostas" (gabarito liberado questão a questão).
+                                modo_correcao: 'imediata',
                                 titulo: `Varredura: ${materia.nome}`,
                                 materia_id: mId,
                                 materia_nome: materia.nome,
