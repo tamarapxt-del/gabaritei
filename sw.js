@@ -5,12 +5,12 @@
 // até recarregar 2 vezes" - agora uma recarga já é suficiente quando há internet.
 // Só usa a versão em cache se estiver offline (sem internet).
 
-const CACHE_NAME = 'gabaritei-cache-v2';
+const CACHE_NAME = 'gabaritei-cache-v3';
 const APP_SHELL = ['./', './index.html'];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
+        caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL.map((u) => new Request(u, { cache: 'no-store' }))))
     );
     self.skipWaiting();
 });
@@ -25,18 +25,28 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-    if (event.request.method !== 'GET') return;
+    const req = event.request;
+    if (req.method !== 'GET') return;
+    // Só cuida de pedidos http/https. Pedidos de extensões do Chrome (chrome-extension://) e
+    // outros esquemas não podem ser guardados em cache e geravam erro no console.
+    const url = new URL(req.url);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+    // O arquivo do app (index.html) é buscado sempre com cache: 'no-store', para o navegador
+    // nunca reaproveitar uma cópia antiga (o GitHub Pages manda max-age=600).
+    const ehApp = req.mode === 'navigate' || (url.origin === self.location.origin && /\/(index\.html)?$/.test(url.pathname));
+    const pedido = ehApp ? new Request(req, { cache: 'no-store' }) : req;
 
     event.respondWith(
         // Tenta a internet primeiro. Só cai pro cache se a internet falhar (modo offline).
-        fetch(event.request)
+        fetch(pedido)
             .then((networkResponse) => {
                 if (networkResponse && networkResponse.status === 200) {
                     const clone = networkResponse.clone();
-                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+                    caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
                 }
                 return networkResponse;
             })
-            .catch(() => caches.match(event.request))
+            .catch(() => caches.match(req))
     );
 });
