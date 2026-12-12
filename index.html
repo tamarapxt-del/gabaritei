@@ -1466,6 +1466,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <i data-lucide="settings"></i>
                     <span>Configurações</span>
                 </button>
+                <button onclick="switchTab('prompts-atalhos')" id="btn-prompts-atalhos" class="nav-item">
+                    <i data-lucide="scroll-text"></i>
+                    <span>Prompts e Atalhos</span>
+                </button>
             </nav>
         </aside>
 
@@ -2026,7 +2030,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <label class="block text-sm font-medium text-gray-300">Resumo em HTML (Você pode colar o HTML gerado pelo Gemini aqui)</label>
                             <span class="text-xxs text-blue-400 font-semibold cursor-help" title="Para adicionar múltiplos resumos, insira a linha de marcação <!-- RESUMO: Título do Resumo --> no início de cada seção de HTML.">Como inserir vários resumos?</span>
                         </div>
-                        <textarea class="custom-scrollbar" id="textarea-assunto-html" rows="8" placeholder="<div style='font-family: Arial, sans-serif;'><h2>Título do Resumo</h2><p>Cole o HTML formatado aqui...</p></div>" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white font-mono focus:outline-none focus:border-blue-500"></textarea>
+                        <textarea id="textarea-assunto-html" rows="8" placeholder="<div style='font-family: Arial, sans-serif;'><h2>Título do Resumo</h2><p>Cole o HTML formatado aqui...</p></div>" class="custom-scrollbar w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white font-mono focus:outline-none focus:border-blue-500"></textarea>
                     </div>
 
                     <!-- RESUMO DE VÉSPERA EDITOR -->
@@ -4771,7 +4775,52 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 </div>
             </section>
 
-            <section id="tab-configuracoes" class="space-y-6 hidden w-full min-w-0 overflow-hidden">
+            <!-- Item 7: aba Prompts e Atalhos (menu lateral) -->
+        <section id="tab-prompts-atalhos" class="space-y-6 hidden w-full min-w-0 overflow-hidden">
+            <div>
+                <h2 class="text-[28px] leading-tight font-medium text-gray-100 flex items-center space-x-2">
+                    <i data-lucide="scroll-text" class="w-6 h-6 text-gray-400"></i>
+                    <span>Prompts e Atalhos</span>
+                </h2>
+                <p class="text-gray-400 text-sm">Prompts prontos para copiar e atalhos para sites que você usa com frequência</p>
+            </div>
+                    <!-- Item 12 (11/12/2026): biblioteca de prompts salvos — unifica o antigo
+                         "Prompt de Correção de Discursivas" como item protegido (sempre ativo,
+                         não pode ser excluído) dentro de uma lista de prompts livres. -->
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-4 w-full max-w-full min-w-0 overflow-hidden lg:col-span-2">
+                        <div class="flex items-center justify-between gap-3 flex-wrap">
+                            <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
+                                <i data-lucide="scroll-text" class="w-5 h-5 text-gray-400"></i>
+                                <span>Prompts</span>
+                            </h3>
+                            <button onclick="abrirModalPromptSalvo(null)" class="text-xs bg-blue-600 hover:bg-blue-500 text-white font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                Novo prompt
+                            </button>
+                        </div>
+                        <p class="text-xs text-gray-400">Guarde prompts prontos pra usar em outras ferramentas (como um corretor de IA). Desative os que não quiser ver, e use o botão de copiar sem precisar selecionar o texto.</p>
+                        <div id="cfg-lista-prompts-salvos" class="space-y-2">
+                            <!-- Dynamic prompts list -->
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-4 w-full max-w-full min-w-0 overflow-hidden">
+                        <div class="flex items-center justify-between gap-3 flex-wrap">
+                            <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
+                                <i data-lucide="external-link" class="w-5 h-5 text-gray-400"></i>
+                                <span>Atalhos</span>
+                            </h3>
+                            <button onclick="abrirModalAtalho(null)" class="text-xs bg-blue-600 hover:bg-blue-500 text-white font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                Novo atalho
+                            </button>
+                        </div>
+                        <p class="text-xs text-gray-400">Links para sites externos. Cada um abre em nova aba.</p>
+                        <div id="lista-atalhos" class="space-y-2"></div>
+                    </div>
+        </section>
+
+        <section id="tab-configuracoes" class="space-y-6 hidden w-full min-w-0 overflow-hidden">
                 <div class="border-b border-gray-800 pb-4">
                     <h2 class="text-[28px] leading-tight font-medium text-gray-100 flex items-center space-x-2">
                         <i data-lucide="settings" class="w-6 h-6 text-gray-400"></i>
@@ -4830,26 +4879,6 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             Vincular Login por E-mail e Senha
                         </button>
                         <p id="cfg-vincular-status" class="text-xxs mt-1"></p>
-                    </div>
-
-                    <!-- Item 12 (11/12/2026): biblioteca de prompts salvos — unifica o antigo
-                         "Prompt de Correção de Discursivas" como item protegido (sempre ativo,
-                         não pode ser excluído) dentro de uma lista de prompts livres. -->
-                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-4 w-full max-w-full min-w-0 overflow-hidden lg:col-span-2">
-                        <div class="flex items-center justify-between gap-3 flex-wrap">
-                            <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
-                                <i data-lucide="scroll-text" class="w-5 h-5 text-gray-400"></i>
-                                <span>Prompts</span>
-                            </h3>
-                            <button onclick="abrirModalPromptSalvo(null)" class="text-xs bg-blue-600 hover:bg-blue-500 text-white font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors">
-                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                                Novo prompt
-                            </button>
-                        </div>
-                        <p class="text-xs text-gray-400">Guarde prompts prontos pra usar em outras ferramentas (como um corretor de IA). Desative os que não quiser ver, e use o botão de copiar sem precisar selecionar o texto.</p>
-                        <div id="cfg-lista-prompts-salvos" class="space-y-2">
-                            <!-- Dynamic prompts list -->
-                        </div>
                     </div>
 
                     <!-- Intervalos de Revisão das Matérias -->
@@ -5234,8 +5263,44 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
         </button>
     </nav>
 
+    <!-- Item 7: modal de atalho (links externos) -->
+    <div id="modal-atalho" class="fixed inset-0 bg-black/75 flex items-center justify-center z-50 hidden p-4">
+        <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-2xl max-w-md w-full space-y-4">
+            <h4 id="modal-atalho-titulo" class="text-[16px] leading-6 font-medium text-gray-100">Novo atalho</h4>
+            <input type="hidden" id="atalho-id">
+            <div class="space-y-1">
+                <label for="atalho-nome" class="text-xs text-gray-400">Nome</label>
+                <input id="atalho-nome" type="text" maxlength="60" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white focus:outline-none focus:border-blue-500">
+            </div>
+            <div class="space-y-1">
+                <label for="atalho-url" class="text-xs text-gray-400">Endereço (começa com https://)</label>
+                <input id="atalho-url" type="url" placeholder="https://" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white focus:outline-none focus:border-blue-500">
+            </div>
+            <div class="space-y-1">
+                <label for="atalho-descricao" class="text-xs text-gray-400">Descrição (opcional)</label>
+                <input id="atalho-descricao" type="text" maxlength="120" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white focus:outline-none focus:border-blue-500">
+            </div>
+            <div class="flex justify-end gap-2">
+                <button onclick="fecharModalAtalho()" class="text-sm bg-gray-700 hover:bg-gray-600 text-white font-semibold px-4 py-2 rounded-lg transition-colors">Cancelar</button>
+                <button onclick="salvarAtalho()" class="text-sm bg-blue-600 hover:bg-blue-500 text-white font-semibold px-4 py-2 rounded-lg transition-colors">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Item 6: fim do Cadastro Guiado (passo 4) -->
+    <div id="modal-cadastro-guiado-fim" class="fixed inset-0 bg-black/75 flex items-center justify-center z-50 hidden p-4">
+        <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-2xl max-w-md w-full space-y-4">
+            <h4 class="text-[16px] leading-6 font-medium text-gray-100">Cadastro concluído</h4>
+            <p class="text-sm text-gray-400">Quer ir direto para as questões deste assunto ou finalizar o fluxo?</p>
+            <div class="flex flex-col sm:flex-row gap-2 justify-end">
+                <button id="btn-cg-fim-finalizar" class="text-sm bg-gray-700 hover:bg-gray-600 text-white font-semibold px-4 py-2 rounded-lg transition-colors">Finalizar</button>
+                <button id="btn-cg-fim-questao" class="text-sm bg-blue-600 hover:bg-blue-500 text-white font-semibold px-4 py-2 rounded-lg transition-colors">Ir para Questão</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL ANOTAR INSIGHT -->
-    <div id="modal-anotar-insight" class="fixed inset-0 bg-black/75 flex items-center justify-center z-50 hidden p-4">
+    <div id="modal-anotar-insight"class="fixed inset-0 bg-black/75 flex items-center justify-center z-50 hidden p-4">
         <div class="bg-gray-800 border border-gray-750 rounded-xl p-5 shadow-2xl max-w-md w-full space-y-4">
             <h4 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
                 <i data-lucide="lightbulb" class="w-5 h-5"></i>
@@ -10791,7 +10856,7 @@ const reabrirResultadoSimulado = (simId) => {
             // Ao escolher uma aba, fecha o menu automaticamente para já mostrar o conteúdo.
             const sidebarEl = document.getElementById('sidebar-aside');
             if (sidebarEl) sidebarEl.classList.remove('mobile-open');
-            const sections = ['dashboard', 'cadastro', 'revisao-dia', 'revisar-teoria', 'revisao-vespera', 'questoes-aleatorias', 'caderno-erros', 'tarefas', 'biblioteca', 'diagnostico-prova', 'simulado', 'ciclo-estudos', 'configuracoes', 'discursivas', 'anotacoes'];
+            const sections = ['dashboard', 'cadastro', 'revisao-dia', 'revisar-teoria', 'revisao-vespera', 'questoes-aleatorias', 'caderno-erros', 'tarefas', 'biblioteca', 'diagnostico-prova', 'simulado', 'ciclo-estudos', 'configuracoes', 'prompts-atalhos', 'discursivas', 'anotacoes'];
             sections.forEach(s => {
                 const el = document.getElementById(`tab-${s}`);
                 const btn = document.getElementById(`btn-${s}`);
@@ -10824,6 +10889,10 @@ const reabrirResultadoSimulado = (simId) => {
             if (tabName === 'ciclo-estudos') { renderCicloEstudos(); }
             if (tabName === 'configuracoes') {
                 loadConfiguracoesTela();
+            }
+            if (tabName === 'prompts-atalhos') {
+                if (typeof renderPromptsSalvos === 'function') renderPromptsSalvos();
+                renderAtalhos();
             }
             if (tabName === 'cadastro') {
                 switchSubCadastro('sub-tab-concurso-materia');
@@ -11458,9 +11527,20 @@ const reabrirResultadoSimulado = (simId) => {
             if (!st.ativo || st.passo !== 4) return;
             window._cadastroGuiado = { ativo: false, passo: 0, assuntoId: null };
             renderBannerCadastroGuiado();
-            if (typeof gerarRevisaoDiretaGrade === 'function' && assuntoId) {
-                gerarRevisaoDiretaGrade(assuntoId);
+            const modalFim = document.getElementById('modal-cadastro-guiado-fim');
+            if (!assuntoId || !modalFim) {
+                if (typeof gerarRevisaoDiretaGrade === 'function' && assuntoId) gerarRevisaoDiretaGrade(assuntoId);
+                return;
             }
+            modalFim.classList.remove('hidden');
+            document.getElementById('btn-cg-fim-questao').onclick = () => {
+                modalFim.classList.add('hidden');
+                if (typeof gerarRevisaoDiretaGrade === 'function') gerarRevisaoDiretaGrade(assuntoId);
+            };
+            document.getElementById('btn-cg-fim-finalizar').onclick = () => {
+                modalFim.classList.add('hidden');
+                switchTab('ciclo-estudos');
+            };
         };
 
         // --- MATRIZ PANORÂMICA DE EDITAIS & PESOS (v86.117) ---
@@ -15662,7 +15742,7 @@ const loadAllData = () => {
 
                         <div id="revelar-gabarito-${q.id}" class="hidden bg-gray-900 border border-gray-800 rounded p-3 text-xs text-green-400 space-y-2">
                             <div><strong>Gabarito Oficial:</strong> ${q.gabarito}</div>
-                            ${q.comentarios ? `<div class="pt-2 border-t border-gray-800 text-gray-300"><strong>Comentários explicativos:</strong><p class="whitespace-pre-line mt-1 font-serif text-sm text-gray-200 leading-relaxed">${q.comentarios}</p></div>` : ''}
+                            ${q.comentarios ? `<div class="pt-2 border-t border-gray-800 text-gray-300"><strong>Comentários explicativos:</strong><p class="whitespace-pre-line mt-1 text-sm text-gray-200 leading-relaxed">${q.comentarios}</p></div>` : ''}
                         </div>
 
                         <!-- Erro cadastro instantâneo form -->
@@ -16486,7 +16566,7 @@ const loadAllData = () => {
                                 </div>
                                 <div>
                                     <span class="text-gray-455 font-bold uppercase tracking-wider text-xxs font-mono block">Comentários do Professor</span>
-                                    <span class="text-blue-300 font-serif text-xs block bg-blue-950/20 p-2 rounded border border-blue-950/30 mt-1 whitespace-pre-line">${q.comentarios || '<span class="text-gray-600 italic">Sem comentários cadastrados</span>'}</span>
+                                    <span class="text-blue-300 text-xs block bg-blue-950/20 p-2 rounded border border-blue-950/30 mt-1 whitespace-pre-line">${q.comentarios || '<span class="text-gray-600 italic">Sem comentários cadastrados</span>'}</span>
                                 </div>
                                 ${err.observacoes ? `<div><span class="text-gray-455 font-bold uppercase tracking-wider text-xxs font-mono block">Histórico de Observações / Diário de Reincidências</span><span class="text-gray-300 whitespace-pre-line text-xxs font-mono block bg-gray-950/40 p-2 rounded mt-1">${err.observacoes}</span></div>` : ""}
                             </div>
@@ -18542,7 +18622,7 @@ const loadAllData = () => {
                                     <td class="p-2.5 text-yellow-500 font-mono font-bold">${q.ano || '<span class="text-gray-600 italic">N/A</span>'}</td>
                                     <td class="p-2.5 whitespace-pre-line max-w-[300px] break-words text-gray-200" title="${q.enunciado || ''}">${q.enunciado || ''}</td>
                                     <td class="p-2.5 text-center align-middle font-mono"><span data-gabarito="${q.gabarito.replace(/"/g, '&quot;')}" onclick="toggleRevelarGabaritoBanco(this)" class="text-xxs text-gray-500 cursor-pointer hover:underline font-bold" title="Clique para revelar / ocultar">Mostrar</span></td>
-                                    <td class="p-2.5 whitespace-pre-line max-w-[300px] break-words text-gray-300 font-serif" title="${q.comentarios || ''}">${q.comentarios || '<span class="text-gray-600 italic">Sem comentários</span>'}</td>
+                                    <td class="p-2.5 whitespace-pre-line max-w-[300px] break-words text-gray-300" title="${q.comentarios || ''}">${q.comentarios || '<span class="text-gray-600 italic">Sem comentários</span>'}</td>
                                     <td class="p-2.5 text-center font-mono font-bold text-gray-300">${q.vezes_feita || 0}x</td>
                                     <td class="p-2.5 text-center">
                                         <div class="flex items-center justify-center space-x-1.5">
@@ -19045,6 +19125,7 @@ const loadAllData = () => {
         // senão coisas como "concursos em foco" e os intervalos de revisão se perdem ao trocar
         // de aparelho ou de origem (ex: ao migrar do arquivo local para o GitHub Pages).
         const LOCALSTORAGE_KEYS_BACKUP = [
+            'gabaritei_atalhos',
             'active_revisao_session', 'config_custom_study_categories', 'config_error_types',
             'config_intervals_errors', 'config_intervals_revision', 'config_intervals_teorica',
             'config_pct_acerto_evoluir', 'config_qtd_questoes_sessao',
@@ -20988,6 +21069,64 @@ const loadAllData = () => {
                 };
             });
         }
+        // Item 7: atalhos (links externos), guardados em localStorage e incluídos no backup
+        const ATALHOS_KEY = 'gabaritei_atalhos';
+        const _escAtalho = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const _lerAtalhos = () => { try { return JSON.parse(localStorage.getItem(ATALHOS_KEY) || '[]'); } catch (e) { return []; } };
+        const _gravarAtalhos = (lista) => localStorage.setItem(ATALHOS_KEY, JSON.stringify(lista));
+        const _urlAtalhoValida = (u) => /^https?:\/\//i.test(u);
+        function renderAtalhos() {
+            const el = document.getElementById('lista-atalhos');
+            if (!el) return;
+            const lista = _lerAtalhos();
+            if (!lista.length) { el.innerHTML = '<p class="text-sm text-gray-500">Nenhum atalho cadastrado.</p>'; return; }
+            el.innerHTML = lista.map(a => `
+                <div class="flex items-center justify-between gap-3 bg-gray-900/40 border border-gray-700 rounded-lg px-3 py-2">
+                    <a href="${_urlAtalhoValida(a.url) ? _escAtalho(a.url) : '#'}" target="_blank" rel="noopener noreferrer" class="min-w-0 flex-1 group">
+                        <span class="block text-sm text-gray-100 group-hover:text-blue-300 truncate">${_escAtalho(a.nome)}</span>
+                        ${a.descricao ? `<span class="block text-xs text-gray-400 truncate">${_escAtalho(a.descricao)}</span>` : ''}
+                    </a>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="abrirModalAtalho(${Number(a.id)})" class="text-xs text-gray-400 hover:text-gray-100 px-2 py-1">Editar</button>
+                        <button onclick="excluirAtalho(${Number(a.id)})" class="text-xs text-red-400 hover:text-red-300 px-2 py-1">Excluir</button>
+                    </div>
+                </div>`).join('');
+        }
+        window.abrirModalAtalho = (id) => {
+            const a = id == null ? null : _lerAtalhos().find(x => x.id === id);
+            document.getElementById('atalho-id').value = a ? a.id : '';
+            document.getElementById('atalho-nome').value = a ? a.nome : '';
+            document.getElementById('atalho-url').value = a ? a.url : '';
+            document.getElementById('atalho-descricao').value = a ? (a.descricao || '') : '';
+            document.getElementById('modal-atalho-titulo').textContent = a ? 'Editar atalho' : 'Novo atalho';
+            document.getElementById('modal-atalho').classList.remove('hidden');
+        };
+        window.fecharModalAtalho = () => document.getElementById('modal-atalho').classList.add('hidden');
+        window.salvarAtalho = () => {
+            const nome = document.getElementById('atalho-nome').value.trim();
+            const url = document.getElementById('atalho-url').value.trim();
+            const descricao = document.getElementById('atalho-descricao').value.trim();
+            const idRaw = document.getElementById('atalho-id').value;
+            if (!nome) { showToast('Informe um nome para o atalho', 'error'); return; }
+            if (!_urlAtalhoValida(url)) { showToast('O endereço precisa começar com https://', 'error'); return; }
+            const lista = _lerAtalhos();
+            if (idRaw) {
+                const idx = lista.findIndex(x => String(x.id) === idRaw);
+                if (idx >= 0) lista[idx] = { id: lista[idx].id, nome, url, descricao };
+            } else {
+                lista.push({ id: Date.now(), nome, url, descricao });
+            }
+            _gravarAtalhos(lista);
+            fecharModalAtalho();
+            renderAtalhos();
+            showToast('Atalho salvo', 'success');
+        };
+        window.excluirAtalho = (id) => {
+            if (!confirm('Excluir este atalho?')) return;
+            _gravarAtalhos(_lerAtalhos().filter(x => x.id !== id));
+            renderAtalhos();
+        };
+
         window.renderPromptsSalvos = renderPromptsSalvos;
 
         window.abrirModalPromptSalvo = (id) => {
