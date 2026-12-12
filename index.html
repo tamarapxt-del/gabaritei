@@ -4830,6 +4830,19 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 </div>
                 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Correção do estoque de questões (prévia + backup antes de aplicar) -->
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-4 w-full max-w-full min-w-0 overflow-hidden">
+                        <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
+                            <i data-lucide="wrench" class="w-5 h-5 text-gray-400"></i>
+                            <span>Correção do estoque de questões</span>
+                        </h3>
+                        <p class="text-xs text-gray-400">Padroniza banca, cargo e ano de questões com grafias inconsistentes. Antes de aplicar, mostra a prévia e baixa um backup JSON completo.</p>
+                        <button onclick="abrirPreviaCorrecaoEstoque()" class="bg-gray-700 hover:bg-gray-600 text-white text-sm font-semibold px-4 py-2 rounded-lg flex items-center gap-2 transition-colors">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                            Ver prévia da correção
+                        </button>
+                    </div>
+
                     <!-- Dados e Backup (relocado do cabeçalho) -->
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg space-y-4 w-full max-w-full min-w-0 overflow-hidden">
                         <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
@@ -5264,6 +5277,19 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
     </nav>
 
     <!-- Item 7: modal de atalho (links externos) -->
+    <div id="modal-correcao-estoque" class="fixed inset-0 bg-black/75 flex items-center justify-center z-50 hidden p-4">
+        <div class="bg-gray-800 border border-gray-700 rounded-xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+            <div class="p-5 border-b border-gray-700 flex justify-between items-center">
+                <h3 class="text-[16px] font-medium text-gray-100">Prévia da correção do estoque</h3>
+                <button onclick="fecharCorrecaoEstoque()" class="text-gray-400 hover:text-white" aria-label="Fechar">✕</button>
+            </div>
+            <div id="correcao-estoque-corpo" class="p-5 overflow-y-auto space-y-4 text-sm text-gray-200"></div>
+            <div class="p-5 border-t border-gray-700 flex justify-end gap-3">
+                <button onclick="fecharCorrecaoEstoque()" class="bg-gray-700 hover:bg-gray-600 text-white text-sm px-4 py-2 rounded-lg">Cancelar</button>
+                <button id="btn-correcao-aplicar" onclick="aplicarCorrecaoEstoque()" class="bg-gray-100 hover:bg-white text-gray-900 text-sm font-semibold px-4 py-2 rounded-lg disabled:opacity-40">Gerar backup e aplicar</button>
+            </div>
+        </div>
+    </div>
     <div id="modal-atalho" class="fixed inset-0 bg-black/75 flex items-center justify-center z-50 hidden p-4">
         <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-lg max-w-md w-full space-y-4">
             <h4 id="modal-atalho-titulo" class="text-[16px] leading-6 font-medium text-gray-100">Novo atalho</h4>
@@ -19184,7 +19210,7 @@ const loadAllData = () => {
             });
         };
 
-        const exportBackup = () => {
+        const exportBackup = (aoConcluir) => {
             const backupData = {};
             const fullStoresList = ['concursos', 'materias', 'concurso_materia', 'assuntos', 'revisoes', 'questoes', 'caderno_erros', 'horas_estudo', 'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config', 'config_usuario', 'anotacoes_gerais', 'prompts_salvos'];
             const storesList = fullStoresList.filter(s => db.objectStoreNames.contains(s));
@@ -19192,6 +19218,7 @@ const loadAllData = () => {
 
             if (storesList.length === 0) {
                 showToast("Erro: Nenhuma tabela encontrada para exportar", "error");
+                if (typeof aoConcluir === 'function') aoConcluir(false);
                 return;
             }
 
@@ -19212,8 +19239,158 @@ const loadAllData = () => {
                         downloadAnchor.click();
                         downloadAnchor.remove();
                         showToast("Backup gerado e baixado com sucesso", "success");
+                        if (typeof aoConcluir === 'function') aoConcluir(true);
                     }
                 };
+            });
+        };
+
+        // ===== Correção do estoque de questões (banca, cargo e ano) =====
+        // Regras aprovadas pela usuária. Escritas pelo próprio app (store.put), então
+        // IndexedDB e Firestore ficam sincronizados.
+        const CORRECAO_CASOS_REVISADOS = {
+            '6830': { banca: 'SEM BANCA' },
+            '6832': { banca: 'SEM BANCA' },
+            '3892': { banca: 'SEM BANCA' },
+            '522': { banca: 'ESTRATÉGIA', cargo: 'INÉDITA', ano: '2026' },
+            '524': { banca: 'ESTRATÉGIA', cargo: 'INÉDITA', ano: '2026' },
+            '734': { banca: 'TRE-PE', ano: '2017' }
+        };
+
+        const calcularCorrecaoQuestao = (q) => {
+            const bancaOrig = String(q.banca ?? '');
+            const cargoOrig = String(q.cargo ?? '');
+            const anoOrig = String(q.ano ?? '');
+            const limpa = (s) => s.replace(/^[\s.\-–]+|[\s.\-–]+$/g, '').trim();
+            let b = limpa(bancaOrig);
+            let c = limpa(cargoOrig);
+            let a = anoOrig.trim();
+            const motivos = [];
+            const bu = b.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ');
+            const revisado = CORRECAO_CASOS_REVISADOS[String(q.id)];
+            if (revisado) {
+                if (revisado.banca) b = revisado.banca;
+                if (revisado.cargo) c = revisado.cargo;
+                if (revisado.ano) a = revisado.ano;
+                motivos.push('caso revisado');
+            } else if (bu.startsWith('ESTRATEGIA') || bu === 'ESTRATEGIS') {
+                b = 'ESTRATÉGIA'; motivos.push('banca Estratégia');
+            } else if (/^PROF\.? DIEGO/.test(bu) || bu === 'PROF. HERBERT ALMEIDA') {
+                b = 'ESTRATÉGIA'; motivos.push('professor como banca');
+            } else if (bu === 'SEM BANCA') {
+                b = 'SEM BANCA'; motivos.push('sem banca');
+            } else if (bu === 'IDECAN') {
+                b = 'IDECAN'; motivos.push('grafia IDECAN');
+            } else if (bu === 'INEDITA') {
+                b = 'ESTRATÉGIA'; c = 'INÉDITA'; a = '2026'; motivos.push('questão inédita');
+            } else if (/^EXERCICIO\s*\d+$/.test(bu)) {
+                b = 'ESTRATÉGIA'; c = 'INÉDITA'; a = '2026'; motivos.push('Exercício N');
+            } else if (/^(AJUDANTE|EXAME) (DE )?DESPACHANTE ADU[AN]NEIRO/.test(bu)) {
+                if (!c.trim()) { c = b; motivos.push('nome de prova movido para o cargo'); }
+                else motivos.push('cargo já preenchido, mantido');
+                b = 'SEM BANCA';
+            } else if (bu === 'FUNDACAO GETULIO VARGAS') {
+                b = 'FGV'; motivos.push('FGV por extenso');
+            }
+            if (/^\d+$/.test(a) && (+a < 1990 || +a > 2026)) { a = ''; motivos.push('ano fora da faixa 1990–2026'); }
+            if (!revisado) {
+                if (limpa(cargoOrig) !== cargoOrig) motivos.push('pontuação no cargo');
+                if (limpa(bancaOrig) !== bancaOrig) motivos.push('pontuação na banca');
+            }
+            const mudou = b !== bancaOrig || c !== cargoOrig || a !== anoOrig;
+            return mudou ? { campos: { banca: b, cargo: c, ano: a }, motivos } : null;
+        };
+
+        let _correcaoPlano = null;
+
+        const coletarPlanoCorrecao = () => new Promise((resolve) => {
+            const req = db.transaction(['questoes'], 'readonly').objectStore('questoes').getAll();
+            req.onsuccess = (e) => {
+                const todas = e.target.result || [];
+                const alteracoes = [];
+                const porMotivo = {};
+                for (const q of todas) {
+                    const r = calcularCorrecaoQuestao(q);
+                    if (!r) continue;
+                    alteracoes.push({ q, campos: r.campos, motivos: r.motivos });
+                    for (const m of r.motivos) porMotivo[m] = (porMotivo[m] || 0) + 1;
+                }
+                resolve({ total: todas.length, alteracoes, porMotivo });
+            };
+        });
+
+        const escCorrecao = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        const rotuloCampo = (v) => (v === '' ? '<em class="text-gray-500">vazio</em>' : escCorrecao(v));
+
+        const renderPreviaCorrecao = (plano) => {
+            const corpo = document.getElementById('correcao-estoque-corpo');
+            const btn = document.getElementById('btn-correcao-aplicar');
+            const n = plano.alteracoes.length;
+            const motivosHtml = Object.entries(plano.porMotivo)
+                .sort((x, y) => y[1] - x[1])
+                .map(([m, k]) => `<li class="flex justify-between gap-4"><span>${escCorrecao(m)}</span><span class="tabular-nums text-gray-400">${k}</span></li>`)
+                .join('');
+            const amostra = plano.alteracoes.slice(0, 40).map(({ q, campos }) => `
+                <tr class="border-t border-gray-700">
+                    <td class="py-1.5 pr-3 tabular-nums text-gray-400">${q.id}</td>
+                    <td class="py-1.5 pr-3">${escCorrecao(q.banca)} | ${escCorrecao(q.cargo)} | ${escCorrecao(q.ano)}</td>
+                    <td class="py-1.5 text-gray-100">${rotuloCampo(campos.banca)} | ${rotuloCampo(campos.cargo)} | ${rotuloCampo(campos.ano)}</td>
+                </tr>`).join('');
+            corpo.innerHTML = `
+                <p><strong class="text-gray-100 tabular-nums">${n}</strong> de ${plano.total} questões serão alteradas. Formato: banca | cargo | ano.</p>
+                <ul class="space-y-1 text-gray-300">${motivosHtml || '<li>Nada a corrigir.</li>'}</ul>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead class="text-gray-400"><tr><th class="py-1.5 pr-3 font-medium">ID</th><th class="py-1.5 pr-3 font-medium">Antes</th><th class="py-1.5 font-medium">Depois</th></tr></thead>
+                        <tbody>${amostra}</tbody>
+                    </table>
+                </div>
+                ${n > 40 ? `<p class="text-xs text-gray-500">Mostrando 40 de ${n} alterações.</p>` : ''}
+                <p class="text-xs text-gray-500">Antes de aplicar, o app baixa um backup JSON completo.</p>`;
+            if (btn) { btn.disabled = n === 0; btn.textContent = 'Gerar backup e aplicar'; }
+        };
+
+        window.abrirPreviaCorrecaoEstoque = async () => {
+            const plano = await coletarPlanoCorrecao();
+            _correcaoPlano = plano;
+            renderPreviaCorrecao(plano);
+            document.getElementById('modal-correcao-estoque').classList.remove('hidden');
+        };
+
+        window.fecharCorrecaoEstoque = () => {
+            document.getElementById('modal-correcao-estoque').classList.add('hidden');
+        };
+
+        window.aplicarCorrecaoEstoque = () => {
+            const btn = document.getElementById('btn-correcao-aplicar');
+            if (btn) { btn.disabled = true; btn.textContent = 'Gerando backup…'; }
+            exportBackup(async (ok) => {
+                if (!ok) {
+                    showToast('Backup não foi gerado. Nenhuma questão foi alterada.', 'error');
+                    if (btn) { btn.disabled = false; btn.textContent = 'Gerar backup e aplicar'; }
+                    return;
+                }
+                // Recalcula logo antes de gravar, para não aplicar uma prévia desatualizada.
+                const plano = await coletarPlanoCorrecao();
+                const total = plano.alteracoes.length;
+                if (total === 0) {
+                    showToast('Nada a corrigir.', 'info');
+                    window.fecharCorrecaoEstoque();
+                    return;
+                }
+                if (btn) btn.textContent = 'Aplicando…';
+                const store = db.transaction(['questoes'], 'readwrite').objectStore('questoes');
+                let feitas = 0;
+                plano.alteracoes.forEach(({ q, campos }) => {
+                    store.put(Object.assign({}, q, campos)).onsuccess = () => {
+                        feitas++;
+                        if (feitas === total) {
+                            showToast(`${total} questões corrigidas. Backup baixado antes da alteração.`, 'success');
+                            window.fecharCorrecaoEstoque();
+                            if (typeof window.loadAllData === 'function') window.loadAllData();
+                        }
+                    };
+                });
             });
         };
 
