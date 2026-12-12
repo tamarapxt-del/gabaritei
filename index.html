@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Sistema de Estudos Inteligente - Concursos</title>
 
     <!-- PWA: permite "Adicionar à Tela de Início" no iPhone abrindo em modo app (sem a barra do Safari) -->
@@ -507,6 +507,30 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
         /* MENU LATERAL NO CELULAR (v86.272): por padrão ele empurrava todo o conteúdo pra baixo
            da tela, exigindo rolar 2 telas inteiras antes de ver qualquer conteúdo. Agora ele fica
            escondido por padrão no celular, abrindo só quando o botão de menu (☰) é tocado. */
+        /* Item 14 (12/12/2026): no celular as abas de Cadastros e Minha Biblioteca viram um seletor
+           (mostra só a aba atual; ao tocar, abre a lista com os nomes inteiros). */
+        .seletor-abas-mobile { display: none; }
+        @media (max-width: 767px) {
+            .seletor-abas-wrap > .seletor-abas-mobile {
+                display: block; width: 100%; background-color: #1f2937; color: #e5e7eb;
+                border: 1px solid #374151; border-radius: 0.5rem; padding: 0.5rem 0.75rem; min-height: 2.75rem; font-size: 0.875rem;
+            }
+            .seletor-abas-wrap > .flex.space-x-2 { display: none !important; }
+        }
+        /* Item 13 (12/12/2026): no celular os botões de ação da revisão ficam empilhados, com a mesma
+           largura e altura, em vez de quebrar em 2 + 1. */
+        @media (max-width: 767px) {
+            .acoes-revisao-linha { flex-direction: column !important; align-items: stretch !important; }
+            .acoes-revisao-linha > div { flex: none !important; flex-direction: column !important; align-items: stretch !important; }
+            .acoes-revisao-linha a, .acoes-revisao-linha button { justify-content: center !important; width: 100% !important; padding-top: 0.5rem !important; padding-bottom: 0.5rem !important; }
+        }
+        /* Item 10 (12/12/2026): no iPhone a barra do topo vai até a borda da tela (atrás da hora e
+           da bateria) e o menu inferior ganha folga acima da linha do sistema. */
+        @media (max-width: 767px) {
+            header.sticky.top-0 { padding-top: env(safe-area-inset-top); height: calc(3.5rem + env(safe-area-inset-top)) !important; }
+            #mobile-bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
+            #sidebar-aside { padding-top: calc(1rem + env(safe-area-inset-top)); }
+        }
         @media (max-width: 767px) {
             #sidebar-aside {
                 display: none;
@@ -1822,7 +1846,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 </div>
 
                 <!-- TABS INTERNAS DE CADASTRO -->
-                <div class="relative"><div class="flex space-x-2 border-b border-gray-700 overflow-x-auto whitespace-nowrap custom-scrollbar">
+                <div class="relative seletor-abas-wrap"><select class="seletor-abas-mobile" aria-label="Seção"></select><div class="flex space-x-2 border-b border-gray-700 overflow-x-auto whitespace-nowrap custom-scrollbar">
                     <button onclick="switchSubCadastro('sub-tab-concurso-materia')" id="btn-sub-tab-concurso-materia" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-blue-500 text-blue-400 shrink-0">
                         1. Concursos & Matérias
                     </button>
@@ -2751,7 +2775,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         </div>
 
                         <!-- v-redesign Item 1: linha de ações: botões de referência (estilo leve) → Véspera (destaque dourado) ... Adiar (isolado à direita) -->
-                        <div class="flex items-center flex-wrap gap-2 pt-3 border-t border-gray-700/50">
+                        <div class="acoes-revisao-linha flex items-center flex-wrap gap-2 pt-3 border-t border-gray-700/50">
                             <div class="flex items-center flex-wrap gap-2 flex-1">
                                 <a id="btn-ler-resumo-revisao" href="#" onclick="event.preventDefault(); abrirResumoTelaCheiaRevisao();" class="flex items-center space-x-1.5 bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 font-medium py-1.5 px-3 rounded-lg transition text-xs">
                                     <i data-lucide="book-open" class="w-4 h-4 text-yellow-400"></i>
@@ -3406,7 +3430,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 </div>
 
                 <!-- Sub-tab Navigation for Biblioteca -->
-                <div class="relative"><div class="flex space-x-2 border-b border-gray-700 overflow-x-auto whitespace-nowrap custom-scrollbar">
+                <div class="relative seletor-abas-wrap"><select class="seletor-abas-mobile" aria-label="Seção"></select><div class="flex space-x-2 border-b border-gray-700 overflow-x-auto whitespace-nowrap custom-scrollbar">
                     <button onclick="switchSubBiblioteca('sub-tab-bib-viewer')" id="btn-sub-tab-bib-viewer" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-blue-500 text-blue-400 shrink-0">
                         Estudar Resumos
                     </button>
@@ -5277,7 +5301,11 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
     <!-- BARRA DE NAVEGAÇÃO INFERIOR (celular) — v-redesign: atalho rápido pras telas mais
          usadas, sem precisar abrir o menu lateral. Só aparece abaixo de md (768px). -->
-    <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-gray-800 border-t border-gray-700 grid grid-cols-3">
+    <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-gray-800 border-t border-gray-700 grid grid-cols-4">
+        <button onclick="switchTab('dashboard')" data-mobile-nav-tab="dashboard" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-2.5 text-gray-400 hover:text-white transition">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+            <span class="text-xxs font-semibold">Painel Geral</span>
+        </button>
         <button onclick="switchTab('questoes-aleatorias')" data-mobile-nav-tab="questoes-aleatorias" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 py-2.5 text-gray-400 hover:text-white transition">
             <i data-lucide="dices" class="w-5 h-5"></i>
             <span class="text-xxs font-semibold">Aleatórias</span>
@@ -15871,9 +15899,10 @@ const loadAllData = () => {
                                         <span>Anotar Insight</span>
                                     </button>
                                 </div>
-                                <div class="flex items-center gap-1.5 shrink-0">
-                                    <button onclick="julgarQuestaoSessao(${q.id}, 'Correto')" class="bg-green-700 hover:bg-green-600 text-white text-xxs py-1 px-2.5 rounded transition font-medium">Acertei</button>
-                                    <button onclick="julgarQuestaoSessao(${q.id}, 'Errado')" class="bg-red-700 hover:bg-red-600 text-white text-xxs py-1 px-2.5 rounded transition font-medium">Errei</button>
+                                <!-- Item 12 (12/12/2026): no celular Acertei/Errei ocupam a largura toda, lado a lado. -->
+                                <div class="flex items-center gap-1.5 w-full md:w-auto md:shrink-0">
+                                    <button onclick="julgarQuestaoSessao(${q.id}, 'Correto')" class="flex-1 md:flex-none bg-green-700 hover:bg-green-600 text-white text-sm md:text-xxs py-2.5 md:py-1 px-2.5 rounded transition font-medium">Acertei</button>
+                                    <button onclick="julgarQuestaoSessao(${q.id}, 'Errado')" class="flex-1 md:flex-none bg-red-700 hover:bg-red-600 text-white text-sm md:text-xxs py-2.5 md:py-1 px-2.5 rounded transition font-medium">Errei</button>
                                 </div>
                             </div>
                         </div>
@@ -16635,10 +16664,10 @@ const loadAllData = () => {
                     <div id="card-caderno-erro-${err.id}" class="bg-gray-800 border border-gray-750 rounded-xl p-5 space-y-4">
                         <!-- Header with Item Number -->
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-gray-700 pb-3 gap-2">
-                            <div>
-                                <div class="flex items-center space-x-2">
+                            <div class="w-full sm:w-auto">
+                                <div class="flex items-center max-sm:justify-between space-x-2">
                                     <span class="text-xs text-gray-400 py-0.5 px-2.5 rounded-full font-mono font-medium  border border-gray-750">
-                                        Erro #${err.id} — Etapa ${err.nivel_revisao} de 5
+                                        Etapa ${err.nivel_revisao} de 5
                                     </span>
                                     <span class="text-xs bg-blue-950 text-blue-300 py-0.5 px-2.5 rounded-full font-mono font-medium">
                                         Item ${itemNum} de ${totalInSession}
@@ -16765,13 +16794,13 @@ const loadAllData = () => {
                                 <!-- Item 9 (10/12/2026): texto longo só a partir de lg (telas realmente largas,
                                      evita o aperto em navegador ocupando só parte de um monitor) + flex-wrap
                                      como segurança extra caso ainda não caiba em alguma largura. -->
-                                <div id="julgamento-btn-box-${err.id}" class="flex flex-wrap gap-2.5 w-full sm:w-auto sm:ml-auto">
-                                    <button onclick="julgarErroSessao(${err.id}, true)" class="bg-green-700 hover:bg-green-600 text-white text-xs sm:text-sm font-medium py-2 px-3 sm:py-2.5 sm:px-5 rounded-lg shadow transition flex items-center justify-center space-x-1.5 shrink-0">
+                                <div id="julgamento-btn-box-${err.id}" class="flex flex-wrap gap-2.5 w-full sm:w-auto sm:ml-auto max-md:flex-nowrap">
+                                    <button onclick="julgarErroSessao(${err.id}, true)" class="max-md:flex-1 bg-green-700 hover:bg-green-600 text-white text-xs sm:text-sm font-medium py-2.5 px-3 sm:py-2.5 sm:px-5 rounded-lg shadow transition flex items-center justify-center space-x-1.5 shrink-0">
                                         <i data-lucide="check" class="w-4 h-4"></i>
                                         <span class="lg:hidden">Acertei</span>
                                         <span class="hidden lg:inline">Acertei Desta Vez</span>
                                     </button>
-                                    <button onclick="document.getElementById('form-reincidencia-${err.id}').classList.toggle('hidden'); if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();" class="bg-red-700 hover:bg-red-600 text-white text-xs sm:text-sm font-medium py-2 px-3 sm:py-2.5 sm:px-5 rounded-lg shadow transition flex items-center justify-center space-x-1.5 shrink-0">
+                                    <button onclick="document.getElementById('form-reincidencia-${err.id}').classList.toggle('hidden'); if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();" class="max-md:flex-1 bg-red-700 hover:bg-red-600 text-white text-xs sm:text-sm font-medium py-2.5 px-3 sm:py-2.5 sm:px-5 rounded-lg shadow transition flex items-center justify-center space-x-1.5 shrink-0">
                                         <i data-lucide="x" class="w-4 h-4"></i>
                                         <span class="lg:hidden">Errei</span>
                                         <span class="hidden lg:inline">Errei Novamente</span>
@@ -21366,11 +21395,11 @@ const loadAllData = () => {
                         return `
                             <div class="bg-gray-900 border border-gray-700 rounded-lg p-3 flex items-start gap-3 ${ativo ? '' : 'opacity-50'}">
                                 <div class="min-w-0 flex-1 cursor-pointer" onclick="abrirModalPromptSalvo(${p.id})">
-                                    <div class="flex items-center gap-1.5">
-                                        <h5 class="text-sm font-medium text-gray-100 truncate">${p.titulo || '(Sem título)'}</h5>
+                                    <div class="flex items-center flex-wrap gap-1.5">
+                                        <h5 class="text-sm font-medium text-gray-100 break-words md:truncate min-w-0">${p.titulo || '(Sem título)'}</h5>
                                         ${p.protegido ? '<span class="text-xxs text-gray-500 border border-gray-700 rounded px-1.5 py-0.5 shrink-0">Padrão do sistema</span>' : ''}
                                     </div>
-                                    ${p.descricao ? `<p class="text-xs text-gray-400 truncate">${p.descricao}</p>` : ''}
+                                    ${p.descricao ? `<p class="text-xs text-gray-400 break-words md:truncate">${p.descricao}</p>` : ''}
                                 </div>
                                 <div class="flex items-center gap-1 shrink-0">
                                     <button onclick="event.stopPropagation(); copiarPromptSalvo(${p.id})" class="text-gray-400 hover:text-blue-400 transition p-1.5" title="Copiar texto" aria-label="Copiar texto do prompt">
@@ -21404,8 +21433,8 @@ const loadAllData = () => {
             el.innerHTML = lista.map(a => `
                 <div class="flex items-center justify-between gap-3 bg-gray-900/40 border border-gray-700 rounded-lg px-3 py-2">
                     <a href="${_urlAtalhoValida(a.url) ? _escAtalho(a.url) : '#'}" target="_blank" rel="noopener noreferrer" class="min-w-0 flex-1 group">
-                        <span class="block text-sm text-gray-100 group-hover:text-blue-300 truncate">${_escAtalho(a.nome)}</span>
-                        ${a.descricao ? `<span class="block text-xs text-gray-400 truncate">${_escAtalho(a.descricao)}</span>` : ''}
+                        <span class="block text-sm text-gray-100 group-hover:text-blue-300 break-words md:truncate">${_escAtalho(a.nome)}</span>
+                        ${a.descricao ? `<span class="block text-xs text-gray-400 break-words md:truncate">${_escAtalho(a.descricao)}</span>` : ''}
                     </a>
                     <div class="flex items-center gap-2 shrink-0">
                         <button onclick="abrirModalAtalho(${Number(a.id)})" class="text-xs text-gray-400 hover:text-gray-100 px-2 py-1">Editar</button>
@@ -26318,6 +26347,8 @@ function renderRevisaoVesperaTab() {
     const storesToOpen = ['assuntos', 'materias', 'concursos', 'questoes', 'caderno_erros'];
     if (db.objectStoreNames.contains('concurso_materia')) storesToOpen.push('concurso_materia');
     if (db.objectStoreNames.contains('concurso_pesos')) storesToOpen.push('concurso_pesos');
+    // Item 11 (12/12/2026): histórico de tentativas alimenta o desempenho de cada assunto.
+    if (db.objectStoreNames.contains('historico_tentativas')) storesToOpen.push('historico_tentativas');
 
     const tx = db.transaction(storesToOpen, 'readonly');
     const assStore = tx.objectStore('assuntos');
@@ -26327,6 +26358,7 @@ function renderRevisaoVesperaTab() {
     const cpStore = db.objectStoreNames.contains('concurso_pesos') ? tx.objectStore('concurso_pesos') : null;
     const qStore = tx.objectStore('questoes');
     const errStore = tx.objectStore('caderno_erros');
+    const histStoreVespera = db.objectStoreNames.contains('historico_tentativas') ? tx.objectStore('historico_tentativas') : null;
 
     let fetchedAssuntos = [];
     let fetchedMaterias = [];
@@ -26339,7 +26371,7 @@ function renderRevisaoVesperaTab() {
     let loadedCount = 0;
     const checkDone = () => {
         loadedCount++;
-        if (loadedCount === 7) processVesperaRender(fetchedAssuntos, fetchedMaterias, fetchedConcursos, fetchedCM, fetchedQuestoes, fetchedCP, fetchedErros);
+        if (loadedCount === 8) processVesperaRender(fetchedAssuntos, fetchedMaterias, fetchedConcursos, fetchedCM, fetchedQuestoes, fetchedCP, fetchedErros);
     };
 
     assStore.getAll().onsuccess = (e) => { fetchedAssuntos = e.target.result || []; checkDone(); };
@@ -26349,6 +26381,21 @@ function renderRevisaoVesperaTab() {
     if (cpStore) { cpStore.getAll().onsuccess = (e) => { fetchedCP = e.target.result || []; checkDone(); }; } else { checkDone(); }
     qStore.getAll().onsuccess = (e) => { fetchedQuestoes = e.target.result || []; checkDone(); };
     errStore.getAll().onsuccess = (e) => { fetchedErros = e.target.result || []; checkDone(); };
+    window._vesperaDesempenhoPorAssunto = {};
+    if (histStoreVespera) {
+        histStoreVespera.getAll().onsuccess = (e) => {
+            const mapa = {};
+            (e.target.result || []).forEach(att => {
+                const k = att.assunto_id;
+                if (k === undefined || k === null) return;
+                if (!mapa[k]) mapa[k] = { total: 0, correct: 0 };
+                mapa[k].total++;
+                if (att.resultado === 'Correto') mapa[k].correct++;
+            });
+            window._vesperaDesempenhoPorAssunto = mapa;
+            checkDone();
+        };
+    } else { checkDone(); }
 }
 
 
@@ -26748,6 +26795,7 @@ function processVesperaRender(assuntos, materias, concursos, cmList, questoes, c
                                 <i data-lucide="git-branch" class="w-4 h-4 text-gray-400 shrink-0"></i>
                                 <span>${fullHierarchyStr}</span>
                             </h3>
+                            <p class="text-xxs text-gray-500 font-mono">${textoDesempenhoAssuntoVespera(a.id)}</p>
                         </div>
                         <div class="flex items-center flex-wrap gap-2 shrink-0">
                             <button onclick="abrirDriveAulaSubassuntoVespera(${a.id})" class="text-xs bg-purple-900/40 hover:bg-purple-800/60 text-purple-300 border border-purple-700/50 px-3 py-1.5 rounded-lg flex items-center space-x-1 font-semibold transition shadow" title="Abrir Pasta do Drive / Videoaula do Subassunto">
@@ -26884,6 +26932,15 @@ function adicionarMaisUmaQuestaoVespera(assuntoId) {
     renderRevisaoVesperaTab();
 }
 
+// Item 11: "Excelência · 81% de acertos · 32 questões respondidas" (mesmas zonas da revisão de teoria).
+function textoDesempenhoAssuntoVespera(assuntoId) {
+    const d = (window._vesperaDesempenhoPorAssunto || {})[assuntoId];
+    if (!d || !d.total) return 'Sem dados';
+    const rate = (d.correct / d.total) * 100;
+    const zona = rate >= 80 ? 'Excelência' : (rate >= 60 ? 'Alerta' : 'Perigo');
+    return `${zona} · ${Math.round(rate)}% de acertos · ${d.total} ${d.total === 1 ? 'questão respondida' : 'questões respondidas'}`;
+}
+
 function renderQuestaoVesperaCard(q, assuntoId) {
     const bancaStr = q.banca || 'Banca N/I';
     const cargoStr = q.cargo || 'Cargo N/I';
@@ -26919,7 +26976,7 @@ function renderQuestaoVesperaCard(q, assuntoId) {
     return `
         <div id="q-vespera-card-${q.id}" class="bg-gray-900 border border-gray-750 p-4 rounded-xl space-y-3 text-xs">
             ${bannerHtml}
-            <div class="flex items-center justify-between pb-2 border-b border-gray-800 text-xs">
+            <div class="flex flex-col-reverse items-start gap-1.5 md:flex-row md:items-center md:justify-between pb-2 border-b border-gray-800 text-xs">
                 <div class="flex items-center space-x-2 font-semibold">
                     <span class="text-amber-400 font-medium">${bancaStr}</span>
                     <span class="text-gray-600">•</span>
@@ -27933,6 +27990,35 @@ function initVesperaImagePasteListeners() {
     v87.2 - Login por E-mail/Senha + Simulado com Respostas + Ajustes de UI
 </footer>
 
+
+<script>
+// Item 14: seletor de abas no celular (Cadastros e Minha Biblioteca). Espelha os botões da barra.
+(function () {
+    function montar() {
+        document.querySelectorAll('.seletor-abas-wrap').forEach(function (wrap) {
+            var sel = wrap.querySelector('.seletor-abas-mobile');
+            var botoes = Array.prototype.slice.call(wrap.querySelectorAll('.flex.space-x-2 > button'));
+            if (!sel || !botoes.length) return;
+            sel.innerHTML = '';
+            botoes.forEach(function (b, i) {
+                var o = document.createElement('option');
+                o.value = String(i);
+                o.textContent = b.textContent.replace(/\s+/g, ' ').trim();
+                sel.appendChild(o);
+            });
+            function sincronizar() {
+                var ativo = botoes.findIndex(function (b) { return /border-(blue|purple|amber|green)-500/.test(b.className); });
+                if (ativo >= 0) sel.value = String(ativo);
+            }
+            sel.addEventListener('change', function () { botoes[Number(sel.value)].click(); });
+            var mo = new MutationObserver(sincronizar);
+            botoes.forEach(function (b) { mo.observe(b, { attributes: true, attributeFilter: ['class'] }); });
+            sincronizar();
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
+})();
+</script>
 </body>
 
 </html>
