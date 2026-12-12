@@ -129,7 +129,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     <!-- Fonte do sistema: Open Sans (Google Fonts) — v-redesign: paleta azul-escuro/branco/dourado -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <script>
         // unslop: paleta "mesa de estudo à noite". Os cinzas viram um grafite levemente
         // azulado (o azul-escuro da marca), o azul vira um azul-tinta discreto e o dourado
@@ -234,7 +234,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         /* Contadores do menu: texto mono discreto, não pílulas coloridas */
         [id^="badge-"] {
             background: transparent !important; color: var(--text-3) !important;
-            font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 400 !important;
+            font-family: 'Open Sans', ui-sans-serif, system-ui, sans-serif; font-weight: 400 !important;
             font-size: 12px !important; padding: 0 !important; font-variant-numeric: tabular-nums;
         }
 
@@ -268,7 +268,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
         .card-title { font-size: 16px; line-height: 24px; font-weight: 500; color: var(--text); }
         .card-sub { font-size: 13px; line-height: 20px; color: var(--text-2); margin-top: 2px; }
-        .meta { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 16px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+        .meta { font-family: 'Open Sans', ui-sans-serif, system-ui, sans-serif; font-size: 12px; line-height: 16px; color: var(--text-3); font-variant-numeric: tabular-nums; }
         .field-label { display: block; font-size: 13px; line-height: 20px; color: var(--text-2); margin-bottom: 6px; }
         .field {
             width: 100%; height: 36px; padding: 0 12px; border-radius: 8px; font-size: 14px;
@@ -1722,6 +1722,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 <!-- Item 4 (11/12/2026): badge "Abaixo do ritmo" — só aparece quando o
                                      total feito na semana está abaixo do esperado pro dia atual. -->
                                 <span id="meta-questoes-aviso-ritmo" class="text-[11px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 hidden">Abaixo do ritmo</span>
+                                <span id="meta-questoes-ok-ritmo" class="text-[11px] px-1.5 py-0.5 rounded bg-green-500/15 text-green-400 hidden">No ritmo</span>
                             </div>
                         </div>
                         <div id="container-meta-questoes-chart" class="flex items-end justify-between gap-2 h-28"></div>
@@ -1736,6 +1737,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <div class="flex flex-col items-end gap-1">
                                 <span id="meta-tempo-contador" class="meta"></span>
                                 <span id="meta-tempo-aviso-ritmo" class="text-[11px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 hidden">Abaixo do ritmo</span>
+                                <span id="meta-tempo-ok-ritmo" class="text-[11px] px-1.5 py-0.5 rounded bg-green-500/15 text-green-400 hidden">No ritmo</span>
                             </div>
                         </div>
                         <div id="container-meta-tempo-chart" class="flex items-end justify-between gap-2 h-28"></div>
@@ -2656,7 +2658,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <span>Editais & Pesos das Matérias por Concurso</span>
                         </h3>
                         <p class="text-xs text-gray-400 mt-1">
-                            Cadastre a quantidade de questões de cada Matéria Principal (L1) cobrada em cada concurso. As matérias ficam fixas à esquerda e todos os concursos em colunas à direita.
+                            Cadastre a quantidade de questões de cada Matéria Principal cobrada em cada concurso. As matérias ficam fixas à esquerda e todos os concursos em colunas à direita.
                         </p>
                     </div>
                     <div class="flex items-center space-x-2 shrink-0">
@@ -3014,22 +3016,22 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                     <div class="flex justify-between items-center">
                                         <span class="text-xxs font-medium text-purple-300 flex items-center space-x-1">
                                             <i data-lucide="filter" class="w-3 h-3 text-purple-400"></i>
-                                            <span>Filtrar por Hierarquia (L1-L4)</span>
+                                            <span>Filtrar por Hierarquia</span>
                                         </span>
                                         <button onclick="limparFiltrosTeoriaAguardando()" class="text-xxxs text-purple-400 hover:underline font-semibold">Limpar Filtros</button>
                                     </div>
                                     <div class="grid grid-cols-1 gap-1.5">
                                         <select id="select-teoria-filter-l1" onchange="applyFiltroTeoriaAguardando('l1')" class="bg-gray-900 border border-purple-900/80 rounded-lg py-1 px-2 text-white text-xxs focus:outline-none focus:border-purple-500 font-sans w-full">
-                                            <option value="">-- Todas as Matérias (L1) --</option>
+                                            <option value="">-- Todas as Matérias --</option>
                                         </select>
                                         <select id="select-teoria-filter-l2" onchange="applyFiltroTeoriaAguardando('l2')" class="bg-gray-900 border border-purple-900/80 rounded-lg py-1 px-2 text-white text-xxs focus:outline-none focus:border-purple-500 font-sans w-full" disabled>
-                                            <option value="">-- Todos os Assuntos (L2) --</option>
+                                            <option value="">-- Todos os Assuntos --</option>
                                         </select>
                                         <select id="select-teoria-filter-l3" onchange="applyFiltroTeoriaAguardando('l3')" class="bg-gray-900 border border-purple-900/80 rounded-lg py-1 px-2 text-white text-xxs focus:outline-none focus:border-purple-500 font-sans w-full" disabled>
-                                            <option value="">-- Todos os Subassuntos (L3) --</option>
+                                            <option value="">-- Todos os Subassuntos --</option>
                                         </select>
                                         <select id="select-teoria-filter-l4" onchange="applyFiltroTeoriaAguardando('l4')" class="bg-gray-900 border border-purple-900/80 rounded-lg py-1 px-2 text-white text-xxs focus:outline-none focus:border-purple-500 font-sans w-full" disabled>
-                                            <option value="">-- Todos os Subassuntos (L4) --</option>
+                                            <option value="">-- Todos os Subassuntos --</option>
                                         </select>
                                     </div>
                                 </div>
@@ -3427,21 +3429,21 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <!-- Filters Row (The same options select dropdowns) -->
                     <div id="bib-viewer-filters-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-gray-900/40 p-4 rounded-xl border border-gray-750/60 shadow-inner w-full text-left">
                         <div>
-                            <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Matéria (L1)</label>
+                            <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Matéria</label>
                             <select id="select-filter-bib-materia" onchange="renderBibliotecaAssuntos()" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-3 text-white text-xs focus:outline-none focus:border-blue-500 h-8 font-sans">
                                 <option value="">-- Todas as Matérias --</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Assunto Geral (L2)</label>
+                            <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Assunto Geral</label>
                             <select id="select-filter-bib-l2" onchange="renderBibliotecaAssuntos()" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-3 text-white text-xs focus:outline-none focus:border-blue-500 h-8 font-sans">
-                                <option value="">-- Todos os Assuntos (L2) --</option>
+                                <option value="">-- Todos os Assuntos --</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Assunto Específico (L3/L4)</label>
+                            <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Assunto Específico</label>
                             <select id="select-filter-bib-especifico" onchange="renderBibliotecaAssuntos()" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-3 text-white text-xs focus:outline-none focus:border-blue-500 h-8 font-sans">
-                                <option value="">-- Todos os Subassuntos (L3/L4) --</option>
+                                <option value="">-- Todos os Subassuntos --</option>
                             </select>
                         </div>
                         <div>
@@ -3655,21 +3657,21 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     </div>
                     <div id="grade-filters-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-gray-900/40 p-4 rounded-xl border border-gray-750/60 shadow-inner w-full mt-2 text-left">
                         <div>
-                            <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Matéria (L1)</label>
+                            <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Matéria</label>
                             <select id="select-filter-grade-materia" onchange="renderGradeBiblioteca()" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-3 text-white text-xs focus:outline-none focus:border-blue-500 h-8 font-sans">
                                 <option value="">-- Todas as Matérias --</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Assunto Geral (L2)</label>
+                            <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Assunto Geral</label>
                             <select id="select-filter-grade-l2" onchange="renderGradeBiblioteca()" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-3 text-white text-xs focus:outline-none focus:border-blue-500 h-8 font-sans">
-                                <option value="">-- Todos os Assuntos (L2) --</option>
+                                <option value="">-- Todos os Assuntos --</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Assunto Específico (L3/L4)</label>
+                            <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Assunto Específico</label>
                             <select id="select-filter-grade-especifico" onchange="renderGradeBiblioteca()" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-3 text-white text-xs focus:outline-none focus:border-blue-500 h-8 font-sans">
-                                <option value="">-- Todos os Subassuntos (L3/L4) --</option>
+                                <option value="">-- Todos os Subassuntos --</option>
                             </select>
                         </div>
                         <div>
@@ -3687,9 +3689,9 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <thead class="bg-gray-750 text-gray-300  font-mono border-b border-gray-700 select-none">
                                 <tr>
                                     <th onclick="setGradeSort('concurso')" class="p-3 text-left cursor-pointer hover:bg-gray-700 transition">Concurso(s) Vinculado(s) <span id="sort-icon-concurso"></span></th>
-                                    <th onclick="setGradeSort('materia')" class="p-3 text-left cursor-pointer hover:bg-gray-700 transition">Matéria Principal (L1) <span id="sort-icon-materia">▲</span></th>
-                                    <th onclick="setGradeSort('assunto')" class="p-3 text-left cursor-pointer hover:bg-gray-700 transition">Assunto Geral (L2) <span id="sort-icon-assunto"></span></th>
-                                    <th onclick="setGradeSort('hierarquia')" class="p-3 text-left cursor-pointer hover:bg-gray-700 transition">Hierarquia Detalhada (L3 ➔ L4) <span id="sort-icon-hierarquia"></span></th>
+                                    <th onclick="setGradeSort('materia')" class="p-3 text-left cursor-pointer hover:bg-gray-700 transition">Matéria Principal <span id="sort-icon-materia">▲</span></th>
+                                    <th onclick="setGradeSort('assunto')" class="p-3 text-left cursor-pointer hover:bg-gray-700 transition">Assunto Geral <span id="sort-icon-assunto"></span></th>
+                                    <th onclick="setGradeSort('hierarquia')" class="p-3 text-left cursor-pointer hover:bg-gray-700 transition">Hierarquia Detalhada <span id="sort-icon-hierarquia"></span></th>
                                     <th onclick="setGradeSort('ciclo')" class="p-3 text-left cursor-pointer hover:bg-gray-700 transition">Ciclo de Revisão <span id="sort-icon-ciclo"></span></th>
                                     <th onclick="setGradeSort('total_questoes')" class="p-3 text-center cursor-pointer hover:bg-gray-700 transition">Questões (Total) <span id="sort-icon-total_questoes"></span></th>
                                     <th onclick="setGradeSort('tentativas')" class="p-3 text-center cursor-pointer hover:bg-gray-700 transition">Tentativas (Fez) <span id="sort-icon-tentativas"></span></th>
@@ -3977,7 +3979,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <table class="w-full text-left text-xs min-w-[700px] bg-gray-900">
                                 <thead class="bg-gray-750 text-gray-300  font-mono border-b border-gray-700">
                                     <tr>
-                                        <th class="p-3">Matéria (L1)</th>
+                                        <th class="p-3">Matéria</th>
                                         <th class="p-3 text-center">Pontuação Máx.</th>
                                         <th class="p-3 text-center">Nota Estimada</th>
                                         <th class="p-3 text-center">Desempenho (%)</th>
@@ -4043,7 +4045,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <table class="w-full text-left text-xs min-w-[700px] bg-gray-900">
                                 <thead class="bg-gray-750 text-gray-300  font-mono border-b border-gray-700">
                                     <tr>
-                                        <th class="p-3">Matéria (L1)</th>
+                                        <th class="p-3">Matéria</th>
                                         <th class="p-3 text-center">Resoluções Totais</th>
                                         <th class="p-3 text-center">Peso Consolidado (%)</th>
                                         <th class="p-3 text-center">Nota Estimada (%)</th>
@@ -6176,8 +6178,8 @@ let db;
             };
 
             populateDropdown(selectMat, uniqueMaterias, valMat, "Todas as Matérias");
-            populateDropdown(selectL2, uniqueL2s, valL2, "Todos os Assuntos (L2)");
-            populateDropdown(selectEsp, uniqueSpecifics, valEsp, "Todos os Subassuntos (L3/L4)");
+            populateDropdown(selectL2, uniqueL2s, valL2, "Todos os Assuntos");
+            populateDropdown(selectEsp, uniqueSpecifics, valEsp, "Todos os Subassuntos");
             populateDropdown(selectConc, uniqueConcursos, valConc, "Todos os Concursos");
         };
 
@@ -7096,7 +7098,7 @@ const initDB = () => {
             const padTop = 28, padBottom = 32, padLeft = 44, padRight = 20;
             const areaAltura = altura - padTop - padBottom;
             const areaLargura = largura - padLeft - padRight;
-            const mono = "JetBrains Mono, ui-monospace, monospace";
+            const mono = "Open Sans, ui-sans-serif, system-ui, sans-serif";
 
             const x = (i) => padLeft + (n === 1 ? areaLargura / 2 : i * (areaLargura / (n - 1)));
             const y = (pct) => padTop + areaAltura - (pct / 100) * areaAltura;
@@ -10574,7 +10576,7 @@ const reabrirResultadoSimulado = (simId) => {
         
         // --- REVISAR TEORIA TABS & FILTRO L1-L4 (v86.80) ---
         let globalTeoriaAguardandoRaw = []; // List of all items awaiting 1st study
-        let globalTeoriaAguardandoFiltered = []; // Subconjunto atualmente filtrado (L1-L4) da fila "1º Estudo", usado na navegação anterior/próximo
+        let globalTeoriaAguardandoFiltered = []; // Subconjunto atualmente filtrado da fila "1º Estudo", usado na navegação anterior/próximo
         let teoriaFilaModoAtivo = 'hoje'; // 'hoje' ou 'aguardando' - qual fila está sendo navegada no momento (v-redesign: menu suspenso + anterior/próximo)
 
         const atualizarLabelTeoriaFila = () => {
@@ -10650,7 +10652,7 @@ const reabrirResultadoSimulado = (simId) => {
                 if (mId) l1Map[mId] = mNome;
             });
 
-            let h1 = `<option value="">-- Todas as Matérias (L1) (${Object.keys(l1Map).length}) --</option>`;
+            let h1 = `<option value="">-- Todas as Matérias (${Object.keys(l1Map).length}) --</option>`;
             Object.keys(l1Map).sort((a,b) => l1Map[a].localeCompare(l1Map[b])).forEach(mId => {
                 h1 += `<option value="${mId}">${l1Map[mId]}</option>`;
             });
@@ -10685,20 +10687,20 @@ const reabrirResultadoSimulado = (simId) => {
                     }
                 });
                 if (l2Set.size > 0) {
-                    let h2 = `<option value="">-- Todos os Assuntos (L2) (${l2Set.size}) --</option>`;
+                    let h2 = `<option value="">-- Todos os Assuntos (${l2Set.size}) --</option>`;
                     Array.from(l2Set).sort().forEach(name => {
                         h2 += `<option value="${name}">${name}</option>`;
                     });
                     selL2.innerHTML = h2;
                     selL2.disabled = false;
                 } else {
-                    selL2.innerHTML = `<option value="">-- Todos os Assuntos (L2) --</option>`;
+                    selL2.innerHTML = `<option value="">-- Todos os Assuntos --</option>`;
                     selL2.disabled = true;
                 }
                 selL2.value = "";
-                selL3.innerHTML = `<option value="">-- Todos os Subassuntos (L3) --</option>`;
+                selL3.innerHTML = `<option value="">-- Todos os Subassuntos --</option>`;
                 selL3.disabled = true;
-                selL4.innerHTML = `<option value="">-- Todos os Subassuntos (L4) --</option>`;
+                selL4.innerHTML = `<option value="">-- Todos os Subassuntos --</option>`;
                 selL4.disabled = true;
             } else if (changedLevel === 'l2') {
                 // Populate L3 options matching valL1 and valL2
@@ -10714,18 +10716,18 @@ const reabrirResultadoSimulado = (simId) => {
                     }
                 });
                 if (l3Set.size > 0) {
-                    let h3 = `<option value="">-- Todos os Subassuntos (L3) (${l3Set.size}) --</option>`;
+                    let h3 = `<option value="">-- Todos os Subassuntos (${l3Set.size}) --</option>`;
                     Array.from(l3Set).sort().forEach(name => {
                         h3 += `<option value="${name}">${name}</option>`;
                     });
                     selL3.innerHTML = h3;
                     selL3.disabled = false;
                 } else {
-                    selL3.innerHTML = `<option value="">-- Todos os Subassuntos (L3) --</option>`;
+                    selL3.innerHTML = `<option value="">-- Todos os Subassuntos --</option>`;
                     selL3.disabled = true;
                 }
                 selL3.value = "";
-                selL4.innerHTML = `<option value="">-- Todos os Subassuntos (L4) --</option>`;
+                selL4.innerHTML = `<option value="">-- Todos os Subassuntos --</option>`;
                 selL4.disabled = true;
             } else if (changedLevel === 'l3') {
                 // Populate L4 options
@@ -10744,14 +10746,14 @@ const reabrirResultadoSimulado = (simId) => {
                     }
                 });
                 if (l4Set.size > 0) {
-                    let h4 = `<option value="">-- Todos os Subassuntos (L4) (${l4Set.size}) --</option>`;
+                    let h4 = `<option value="">-- Todos os Subassuntos (${l4Set.size}) --</option>`;
                     Array.from(l4Set).sort().forEach(name => {
                         h4 += `<option value="${name}">${name}</option>`;
                     });
                     selL4.innerHTML = h4;
                     selL4.disabled = false;
                 } else {
-                    selL4.innerHTML = `<option value="">-- Todos os Subassuntos (L4) --</option>`;
+                    selL4.innerHTML = `<option value="">-- Todos os Subassuntos --</option>`;
                     selL4.disabled = true;
                 }
                 selL4.value = "";
@@ -13875,6 +13877,8 @@ const loadAllData = () => {
                             const diaSemanaISO = ((new Date().getDay() + 6) % 7) + 1; // 1=Seg...7=Dom
                             const ritmoEsperado = meta > 0 ? (diaSemanaISO / 7) * meta : 0;
                             avisoRitmoEl.classList.toggle('hidden', !(meta > 0 && total < ritmoEsperado));
+                            const okRitmoEl = document.getElementById('meta-questoes-ok-ritmo');
+                            if (okRitmoEl) okRitmoEl.classList.toggle('hidden', !(meta > 0 && total >= ritmoEsperado));
                         }
                     };
                 }
@@ -13904,6 +13908,8 @@ const loadAllData = () => {
                             const diaSemanaISO = ((new Date().getDay() + 6) % 7) + 1;
                             const ritmoEsperadoMin = metaMin > 0 ? (diaSemanaISO / 7) * metaMin : 0;
                             avisoRitmoElT.classList.toggle('hidden', !(metaMin > 0 && totalMin < ritmoEsperadoMin));
+                            const okRitmoElT = document.getElementById('meta-tempo-ok-ritmo');
+                            if (okRitmoElT) okRitmoElT.classList.toggle('hidden', !(metaMin > 0 && totalMin >= ritmoEsperadoMin));
                         }
                     };
                 }
@@ -14379,8 +14385,8 @@ const loadAllData = () => {
 
             if (isNewContainer && !select1.value) {
                 setPlaceholder(select2, "Selecione o Assunto");
-                setPlaceholder(select3, "Selecione o Subassunto (L3)");
-                setPlaceholder(select4, "Selecione o Subassunto (L4)");
+                setPlaceholder(select3, "Selecione o Subassunto");
+                setPlaceholder(select4, "Selecione o Subassunto");
                 select2.disabled = true;
                 select3.disabled = true;
                 select4.disabled = true;
@@ -14393,8 +14399,8 @@ const loadAllData = () => {
 
                 const mIdStr = String(select1.value || "");
                 setPlaceholder(select2, "Selecione o Assunto");
-                setPlaceholder(select3, "Selecione o Subassunto (L3)");
-                setPlaceholder(select4, "Selecione o Subassunto (L4)");
+                setPlaceholder(select3, "Selecione o Subassunto");
+                setPlaceholder(select4, "Selecione o Subassunto");
 
                 select3.disabled = true;
                 select4.disabled = true;
@@ -14451,8 +14457,8 @@ const loadAllData = () => {
 
                 const mIdStr = String(select1.value || "");
                 const l2Val = (select2.value || "").trim();
-                setPlaceholder(select3, "Selecione o Subassunto (L3)");
-                setPlaceholder(select4, "Selecione o Subassunto (L4)");
+                setPlaceholder(select3, "Selecione o Subassunto");
+                setPlaceholder(select4, "Selecione o Subassunto");
 
                 select4.disabled = true;
                 originalSelect.value = "";
@@ -14504,7 +14510,7 @@ const loadAllData = () => {
                 const mIdStr = String(select1.value || "");
                 const l2Val = (select2.value || "").trim();
                 const l3Val = (select3.value || "").trim();
-                setPlaceholder(select4, "Selecione o Subassunto (L4)");
+                setPlaceholder(select4, "Selecione o Subassunto");
 
                 originalSelect.value = "";
 
@@ -14587,8 +14593,8 @@ const loadAllData = () => {
                 if (!idStr) {
                     select1.value = "";
                     setPlaceholder(select2, "Selecione o Assunto");
-                    setPlaceholder(select3, "Selecione o Subassunto (L3)");
-                    setPlaceholder(select4, "Selecione o Subassunto (L4)");
+                    setPlaceholder(select3, "Selecione o Subassunto");
+                    setPlaceholder(select4, "Selecione o Subassunto");
                     select2.value = "";
                     select3.value = "";
                     select4.value = "";
@@ -22075,7 +22081,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
             // Item 13 (10/12/2026): padroniza com a mesma fonte mono usada nos gráficos mais novos
             // (ex. tempo de estudo), em vez do "monospace" genérico.
-            const _monoFont = "JetBrains Mono, ui-monospace, monospace";
+            const _monoFont = "Open Sans, ui-sans-serif, system-ui, sans-serif";
             const linhasGuiaY = [0, 25, 50, 75, 100].map(pct => `
                 <line x1="${padLeft}" y1="${y(pct).toFixed(1)}" x2="${largura - padRight}" y2="${y(pct).toFixed(1)}" stroke="#374151" stroke-width="1" stroke-dasharray="3,3" />
                 <text x="2" y="${(y(pct) + 3).toFixed(1)}" fill="#6b7280" font-size="9" font-family="${_monoFont}">${pct}%</text>
@@ -22935,7 +22941,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                         selects.forEach((sel, idx) => {
                             sel.value = "";
                             if (idx > 0) {
-                                sel.innerHTML = `<option value="">-- ${idx === 1 ? 'Selecione o Assunto' : idx === 2 ? 'Selecione o Subassunto (L3)' : 'Selecione o Subassunto (L4)'} --</option>`;
+                                sel.innerHTML = `<option value="">-- ${idx === 1 ? 'Selecione o Assunto' : idx === 2 ? 'Selecione o Subassunto' : 'Selecione o Subassunto'} --</option>`;
                                 sel.disabled = true;
                             }
                         });
