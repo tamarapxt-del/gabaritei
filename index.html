@@ -1515,6 +1515,11 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <span class="min-w-0 flex-1 whitespace-nowrap">Revisar Teoria</span>
                     <span id="badge-revisar-teoria" class="hidden ml-auto shrink-0">0</span>
                 </button>
+                <button onclick="switchTab('revisao-materia')" id="btn-revisao-materia" class="nav-item">
+                    <i data-lucide="layers"></i>
+                    <span class="min-w-0 flex-1 whitespace-nowrap">Revisão por matéria</span>
+                    <span id="badge-revisao-materia" class="hidden ml-auto shrink-0">0</span>
+                </button>
 
                 <p class="nav-label">Prova</p>
                 <button onclick="switchTab('discursivas')" id="btn-discursivas" class="nav-item">
@@ -4139,17 +4144,11 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <i data-lucide="history" class="w-4 h-4 shrink-0"></i>
                             <span class="truncate">Histórico de Simulados</span>
                         </button>
-                        <button onclick="showSimuladoView('agendados')" id="btn-sim-nav-agendados" class="md:flex-initial bg-gray-700 hover:bg-gray-600 text-gray-200 font-medium text-xs py-2 px-3.5 rounded-lg transition shadow flex items-center justify-center space-x-1.5 min-w-0">
-                            <i data-lucide="calendar" class="w-4 h-4 shrink-0"></i>
-                            <span class="truncate">Simulados Agendados</span>
-                        </button>
                     </div>
                 </div>
 
                 <!-- VIEW 1: CONFIGURAÇÃO E MONTAGEM -->
                 <div id="simulado-view-config" class="space-y-6">
-                    <!-- Alert Container for Pending Maintenance Sweeps (v86.117) -->
-                    <div id="container-alert-simulado-manutencao"></div>
                     <div class="bg-gray-800 border border-gray-700 rounded-2xl p-6 space-y-6">
                         <div class="border-b border-gray-700 pb-3 flex flex-col sm:flex-row sm:justify-between items-start sm:items-center gap-2">
                             <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
@@ -4405,45 +4404,81 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         </div>
                     </div>
                 </div>
-                <!-- VIEW 5: SIMULADOS AGENDADOS & MANUTENÇÃO (v86.247) -->
-                <div id="simulado-view-agendados" class="space-y-6 hidden">
+            </section>
+
+
+            <!-- REVISÃO POR MATÉRIA (item 20) -->
+            <section id="tab-revisao-materia" class="space-y-6 hidden w-full min-w-0 overflow-hidden">
+                <div class="border-b border-gray-800 pb-4">
+                    <h2 class="text-[28px] leading-tight font-medium text-gray-100 flex items-center space-x-2">
+                        <i data-lucide="layers" class="w-6 h-6 text-gray-400"></i>
+                        <span>Revisão por matéria</span>
+                    </h2>
+                    <p class="text-gray-400 text-sm">Revise uma matéria inteira de uma vez: questões e teoria de cada subassunto, em sequência</p>
+                </div>
+
+                <div id="rm-view-lista" class="space-y-6">
                     <div class="bg-gray-800/90 border border-gray-700 rounded-2xl p-6 space-y-5">
                         <div class="flex justify-between items-center border-b border-gray-700 pb-3.5 flex-wrap gap-2">
                             <div>
                                 <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
                                     <i data-lucide="calendar" class="w-5 h-5 text-gray-400"></i>
-                                    <span>Simulados Agendados & Controle de Retenção</span>
+                                    <span>Matérias e prazos de revisão</span>
                                 </h3>
-                                <p class="text-xs text-gray-400 mt-0.5">Gerencie o calendário de varreduras das matérias concluídas. Edite a Próxima Varredura Prevista para ajustar o vencimento ou force simulados instantâneos.</p>
+                                <p class="text-xs text-gray-400 mt-0.5">Matérias vencidas aparecem primeiro. Ajuste a próxima revisão ou inicie uma revisão a qualquer momento.</p>
                             </div>
-                            <button onclick="if(typeof renderSimuladosAgendadosUI==='function') renderSimuladosAgendadosUI();" class="bg-gray-700 hover:bg-gray-600 text-gray-200 text-xs font-medium py-1.5 px-3 rounded-lg border border-gray-600 transition flex items-center space-x-1.5 shadow">
+                            <button onclick="window.checkMateriasManutencaoPendentes()" class="bg-gray-700 hover:bg-gray-600 text-gray-200 text-xs font-medium py-1.5 px-3 rounded-lg transition flex items-center space-x-1.5">
                                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                                <span>Atualizar Tabela</span>
+                                <span>Atualizar tabela</span>
                             </button>
                         </div>
-
                         <div class="sm:hidden flex items-center gap-1 text-xxs text-gray-500 mb-1.5"><i data-lucide="move-horizontal" class="w-3 h-3 shrink-0"></i><span>Deslize a tabela para o lado para ver mais colunas</span></div>
-<div class="overflow-x-auto custom-scrollbar">
+                        <div class="overflow-x-auto custom-scrollbar">
                             <table class="w-full text-left text-xs select-none">
-                                <thead class="bg-gray-900 text-gray-400 font-mono text-xxs  border-b border-gray-700">
+                                <thead class="bg-gray-900 text-gray-400 font-mono text-xxs border-b border-gray-700">
                                     <tr>
-                                        <th class="p-3">Matéria Concluída</th>
-                                        <th class="p-3 text-center">Última Varredura / Ref.</th>
+                                        <th class="p-3">Matéria concluída</th>
+                                        <th class="p-3 text-center">Última revisão / ref.</th>
                                         <th class="p-3 text-center">Intervalo Foco</th>
-                                        <th class="p-3 text-center">Próxima Varredura Prevista</th>
+                                        <th class="p-3 text-center">Próxima revisão prevista</th>
                                         <th class="p-3 text-center">Status</th>
-                                        <th class="p-3 text-right">Ações Rápidas</th>
+                                        <th class="p-3 text-right">Ações</th>
                                     </tr>
                                 </thead>
-                                <tbody id="simulado-tabela-agendados" class="divide-y divide-gray-800 text-gray-200">
-                                    <tr><td colspan="6" class="p-6 text-center text-gray-500">Carregando simulados agendados...</td></tr>
+                                <tbody id="rm-tabela-body" class="divide-y divide-gray-800 text-gray-200">
+                                    <tr><td colspan="6" class="p-6 text-center text-gray-500">Carregando</td></tr>
                                 </tbody>
                             </table>
                         </div>
                     </div>
+
+                    <div class="bg-gray-800/90 border border-gray-700 rounded-2xl p-6 space-y-5">
+                        <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2 border-b border-gray-700 pb-3.5">
+                            <i data-lucide="history" class="w-5 h-5 text-gray-400"></i>
+                            <span>Histórico de revisões por matéria</span>
+                        </h3>
+                        <div class="overflow-x-auto custom-scrollbar">
+                            <table class="w-full text-left text-xs select-none">
+                                <thead class="bg-gray-900 text-gray-400 font-mono text-xxs border-b border-gray-700">
+                                    <tr>
+                                        <th class="p-3">Data</th>
+                                        <th class="p-3">Matéria</th>
+                                        <th class="p-3 text-center">Questões</th>
+                                        <th class="p-3 text-center">Nota bruta</th>
+                                        <th class="p-3 text-center">Nota líquida</th>
+                                        <th class="p-3 text-right"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rm-historico-body" class="divide-y divide-gray-800 text-gray-200"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="rm-view-sessao" class="hidden space-y-6">
+                    <div id="rm-sessao-root" class="space-y-6"></div>
                 </div>
             </section>
-
 
             <!-- CICLO DE ESTUDOS (SIDEBAR TAB) -->
             <section id="tab-ciclo-estudos" class="space-y-6 hidden w-full min-w-0 overflow-hidden">
@@ -5046,17 +5081,17 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <div class="flex items-center justify-between border-b border-gray-700 pb-2 flex-wrap gap-2">
                             <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
                                 <i data-lucide="shield-check" class="w-5 h-5 text-gray-400"></i>
-                                <span>Parâmetros de Manutenção de Matérias Finalizadas (Varredura)</span>
+                                <span>Parâmetros da Revisão por matéria</span>
                             </h3>
-                            <span class="text-xxs bg-amber-950/80 text-amber-300 font-mono px-2.5 py-0.5 rounded border border-amber-800 font-medium">Ciclo Dinâmico de Retenção</span>
+                            <span class="text-xxs bg-amber-950/80 text-amber-300 font-mono px-2.5 py-0.5 rounded border border-amber-800 font-medium">Retenção dinâmica</span>
                         </div>
                         <p class="text-xs text-gray-400">
-                            Configure as regras para o agendamento de simulados de varredura das matérias cuja teoria foi finalizada. O sistema calcula o prazo dinamicamente acelerando a revisão para matérias de maior peso no seu Concurso Foco.
+                            Configure o agendamento da Revisão por matéria, para matérias cuja teoria foi concluída. O prazo é calculado dinamicamente e acelera para matérias de maior peso no seu concurso Foco. A quantidade de questões por subassunto é a mesma da sessão de Revisar Questões.
                         </p>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                             <div class="bg-gray-900/60 p-3 rounded-lg border border-gray-750 space-y-1">
-                                <label class="block text-xxs font-medium text-gray-400 ">Intervalo Base de Varredura</label>
+                                <label class="block text-xxs font-medium text-gray-400 ">Intervalo base da revisão</label>
                                 <div class="flex items-center space-x-2">
                                     <input type="number" id="cfg-manutencao-intervalo-dias" min="1" max="365" value="60"
                                            onchange="window.salvarConfigManutencao()"
@@ -5072,21 +5107,11 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                     <input type="checkbox" id="cfg-manutencao-algoritmo-foco" checked
                                            onchange="window.salvarConfigManutencao()"
                                            class="w-4 h-4 rounded bg-gray-900 border-gray-700 text-blue-600 focus:ring-0">
-                                    <span class="text-xs text-gray-200 font-medium">Ativar Inteligência de Pesos</span>
+                                    <span class="text-xs text-gray-200 font-medium">Ativar ajuste por pesos</span>
                                 </div>
-                                <p class="text-xxs text-gray-500">Acelera a varredura se a matéria tiver peso alto no Foco.</p>
+                                <p class="text-xxs text-gray-500">Acelera a revisão se a matéria tiver peso alto no Foco.</p>
                             </div>
 
-                            <div class="bg-gray-900/60 p-3 rounded-lg border border-gray-750 space-y-1">
-                                <label class="block text-xxs font-medium text-gray-400 ">Sugestão Qtd Questões por Subassunto</label>
-                                <div class="flex items-center space-x-2">
-                                    <input type="number" id="cfg-manutencao-qtd-questoes-sub" min="1" max="20" value="4"
-                                           onchange="window.salvarConfigManutencao()"
-                                           class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-center text-sm focus:outline-none focus:border-blue-500">
-                                    <span class="text-xs text-gray-400 font-medium">q/sub</span>
-                                </div>
-                                <p class="text-xxs text-gray-500">Padrão sugerido na modal de geração (ex: 4q).</p>
-                            </div>
                         </div>
                     </div>
 
@@ -7405,7 +7430,7 @@ const initDB = () => {
         let simuladoCache = { materias: [], assuntos: [], questoes: [], hist: [], pesos: [], concMat: [], loaded: false };
 
         const showSimuladoView = (viewName) => {
-            ['config', 'prova', 'correcao', 'historico', 'agendados'].forEach(v => {
+            ['config', 'prova', 'correcao', 'historico'].forEach(v => {
                 const el = document.getElementById(`simulado-view-${v}`);
                 if (el) el.classList.add('hidden');
             });
@@ -7415,19 +7440,14 @@ const initDB = () => {
 
             const btnConfig = document.getElementById('btn-sim-nav-config');
             const btnHist = document.getElementById('btn-sim-nav-historico');
-            const btnAgendados = document.getElementById('btn-sim-nav-agendados');
 
             const activeClass = "flex-1 md:flex-initial bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs py-2 px-3.5 rounded-lg transition shadow flex items-center justify-center space-x-1.5";
             const inactiveClass = "flex-1 md:flex-initial bg-gray-700 hover:bg-gray-600 text-gray-200 font-medium text-xs py-2 px-3.5 rounded-lg transition shadow flex items-center justify-center space-x-1.5";
 
             if (btnConfig) btnConfig.className = (viewName === 'config') ? activeClass : inactiveClass;
             if (btnHist) btnHist.className = (viewName === 'historico') ? activeClass : inactiveClass;
-            if (btnAgendados) btnAgendados.className = (viewName === 'agendados') ? activeClass : inactiveClass;
 
             if (viewName === 'historico') renderHistoricoSimulados();
-            if (viewName === 'agendados') {
-                if (typeof renderSimuladosAgendadosUI === 'function') renderSimuladosAgendadosUI();
-            }
             if (viewName === 'config') {
                 carregarTelaSimulado();
             }
@@ -7881,7 +7901,6 @@ const initDB = () => {
 
 
         const carregarTelaSimulado = () => {
-            if (typeof checkMateriasManutencaoPendentes === "function") checkMateriasManutencaoPendentes();
             if (!db) return;
 
             // Fast path: if cache already loaded, render instantly from RAM!
@@ -8759,21 +8778,6 @@ const initDB = () => {
             currentSimuladoState.status = 'concluido';
             currentSimuladoState.data_conclusao = new Date().toISOString();
 
-            if (currentSimuladoState.tipo === 'varredura_manutencao' && currentSimuladoState.materia_id && db) {
-                try {
-                    const matId = Number(currentSimuladoState.materia_id);
-                    const txMat = db.transaction(['materias'], 'readwrite');
-                    const mStore = txMat.objectStore('materias');
-                    mStore.get(matId).onsuccess = (eM) => {
-                        const mObj = eM.target.result;
-                        if (mObj) {
-                            mObj.data_proxima_varredura_manual = null;
-                            mStore.put(mObj);
-                        }
-                    };
-                } catch(eMatReset) { console.error("Error resetting manual sweep date:", eMatReset); }
-            }
-
             salvarStateSimuladoNoDB(() => {
                 renderCorrecaoSimulado();
                 showSimuladoView('correcao');
@@ -9224,7 +9228,7 @@ const initDB = () => {
                 concursos.forEach(c => concMap[c.id] = c.nome);
 
                 simStore.getAll().onsuccess = (eS) => {
-                    const list = eS.target.result || [];
+                    const list = (eS.target.result || []).filter(s => s.tipo !== 'revisao_materia');
 
                     const getSimDateStr = (sim) => {
                         return sim.data_criacao || sim.data_inicio || sim.data_conclusao || '';
@@ -10919,7 +10923,7 @@ const reabrirResultadoSimulado = (simId) => {
             // Ao escolher uma aba, fecha o menu automaticamente para já mostrar o conteúdo.
             const sidebarEl = document.getElementById('sidebar-aside');
             if (sidebarEl) sidebarEl.classList.remove('mobile-open');
-            const sections = ['dashboard', 'cadastro', 'revisao-dia', 'revisar-teoria', 'revisao-vespera', 'questoes-aleatorias', 'caderno-erros', 'tarefas', 'biblioteca', 'diagnostico-prova', 'simulado', 'ciclo-estudos', 'configuracoes', 'prompts-atalhos', 'discursivas', 'anotacoes'];
+            const sections = ['dashboard', 'cadastro', 'revisao-dia', 'revisar-teoria', 'revisao-materia', 'revisao-vespera', 'questoes-aleatorias', 'caderno-erros', 'tarefas', 'biblioteca', 'diagnostico-prova', 'simulado', 'ciclo-estudos', 'configuracoes', 'prompts-atalhos', 'discursivas', 'anotacoes'];
             sections.forEach(s => {
                 const el = document.getElementById(`tab-${s}`);
                 const btn = document.getElementById(`btn-${s}`);
@@ -10937,6 +10941,10 @@ const reabrirResultadoSimulado = (simId) => {
                 navBtn.classList.toggle('text-blue-400', isActive);
                 navBtn.classList.toggle('text-gray-400', !isActive);
             });
+            if (tabName === 'revisao-materia' && window.__firestoreBackgroundLoadPromise) {
+                try { await window.__firestoreBackgroundLoadPromise; } catch (errBg) { /* já logado em loadAll */ }
+            }
+            if (tabName === 'revisao-materia') { if (typeof window.rmAbrirAba === 'function') window.rmAbrirAba(); }
             if (tabName === 'revisao-vespera') { if (typeof renderRevisaoVesperaTab === 'function') renderRevisaoVesperaTab(); }
             if (tabName === 'questoes-aleatorias') { if (typeof iniciarTelaQuestoesAleatorias === 'function') iniciarTelaQuestoesAleatorias(); }
             // Item 2/9: Simulado, Discursivas, Diagnóstico de Prova e Ciclo de Estudos dependem
@@ -11737,7 +11745,7 @@ tbodyHtml += `
                        onblur="window.salvarDataConclusaoTeoria(${mId}, this.value)"
                        onchange="window.salvarDataConclusaoTeoria(${mId}, this.value)"
                        class="bg-gray-900 border border-gray-700 text-gray-200 text-xxs rounded px-1.5 py-0.5 font-mono focus:border-blue-500 focus:outline-none"
-                       title="Preencha a data em que concluiu a teoria para ativar o ciclo de varredura">
+                       title="Preencha a data em que concluiu a teoria para ativar o agendamento da Revisão por matéria">
             </div>
             <div class="flex items-center space-x-1.5 font-normal mt-1">
                 <span class="text-xxs text-purple-400 font-sans font-medium" title="Link do Caderno NotebookLM">Caderno:</span>
@@ -17784,8 +17792,9 @@ const loadAllData = () => {
         // --- BIBLIOTECA EDITING & TELA CHEIA FUNCTIONS ---
         
         // 1. TELA CHEIA SUMMARY PREVIEW (REVISÃO DO DIA)
-        const abrirResumoTelaCheiaRevisao = () => {
-            if (!activeRevisaoAssunto || !activeRevisaoAssunto.assunto_id) {
+        const abrirResumoTelaCheiaRevisao = (assuntoIdParam) => {
+            const alvoAssId = assuntoIdParam ? Number(assuntoIdParam) : (activeRevisaoAssunto ? activeRevisaoAssunto.assunto_id : null);
+            if (!alvoAssId) {
                 showToast("Nenhum assunto ativo para revisar no momento", "warning");
                 return;
             }
@@ -17794,7 +17803,7 @@ const loadAllData = () => {
             const assStore = transaction.objectStore('assuntos');
             const matStore = transaction.objectStore('materias');
             
-            assStore.get(activeRevisaoAssunto.assunto_id).onsuccess = (eAss) => {
+            assStore.get(alvoAssId).onsuccess = (eAss) => {
                 const ass = eAss.target.result;
                 if (!ass) return;
                 
@@ -18120,57 +18129,6 @@ const loadAllData = () => {
         </div>
     </div>
 
-<!-- MODAL GERAR SIMULADO DE VARREDURA (MANUTENÇÃO) (v86.117) -->
-<div id="modal-gerar-simulado-manutencao" class="hidden fixed inset-0 z-50 bg-black/80  flex items-center justify-center p-4">
-    <div class="bg-gray-800 border border-gray-700 rounded-2xl max-w-lg w-full p-6 space-y-5 text-left">
-        <div class="flex items-center justify-between border-b border-gray-700 pb-3">
-            <div class="flex items-center space-x-2 text-amber-400">
-                <i data-lucide="shield-check" class="w-6 h-6"></i>
-                <h3 class="text-[16px] leading-6 font-medium text-gray-100">Gerar Simulado de Varredura</h3>
-            </div>
-            <button onclick="window.fecharModalGerarVarredura()" class="text-gray-400 hover:text-white p-1 rounded-lg">
-                <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
-        </div>
-
-        <div class="space-y-3">
-            <div class="bg-gray-900/80 p-3.5 rounded-xl border border-gray-750">
-                <span class="text-xxs font-medium text-amber-400 block">Matéria Selecionada</span>
-                <span id="modal-varredura-materia-nome" class="text-base font-medium text-white">---</span>
-            </div>
-
-            <p class="text-xs text-gray-300">
-                Esta varredura selecionará <strong>estritamente os subassuntos que pertencem aos Concursos FOCO ativos</strong>.
-            </p>
-
-            <div class="bg-gray-900/60 p-3.5 rounded-xl border border-gray-750 space-y-2.5">
-                <label class="block text-xxs font-medium text-gray-400 ">Quantidade de Questões por Subassunto</label>
-                <div class="flex items-center space-x-3">
-                    <input type="number" id="modal-varredura-qtd-sub" min="1" max="20" value="4"
-                           oninput="window.atualizarEstimativaQtdVarredura()"
-                           class="w-24 bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-center text-sm font-medium focus:outline-none focus:border-amber-500">
-                    <span class="text-xs text-gray-300">
-                        Subassuntos elegíveis no Foco: <strong id="modal-varredura-sub-count" class="text-amber-300 font-mono">0</strong>
-                    </span>
-                </div>
-                <div class="pt-1 text-xs text-amber-400 font-mono font-medium flex items-center justify-between border-t border-gray-800 pt-2">
-                    <span>Estimativa Total de Questões:</span>
-                    <span id="modal-varredura-total-est" class="text-sm bg-amber-950 px-2.5 py-0.5 rounded border border-amber-800">0 q</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="flex items-center justify-end space-x-3 pt-2 border-t border-gray-700">
-            <button onclick="window.fecharModalGerarVarredura()" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-gray-200 text-xs font-medium rounded-xl transition">
-                Cancelar
-            </button>
-            <button onclick="window.confirmarEGerarVarredura()" class="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-gray-950 text-xs font-medium rounded-xl transition flex items-center space-x-1.5">
-                <i data-lucide="play" class="w-4 h-4"></i>
-                <span>Iniciar Prova</span>
-            </button>
-        </div>
-    </div>
-</div>
 
 
 
@@ -19346,7 +19304,7 @@ const loadAllData = () => {
             'config_intervals_errors', 'config_intervals_revision', 'config_intervals_teorica',
             'config_pct_acerto_evoluir', 'config_qtd_questoes_sessao',
             'gabaritei_cfg_manutencao_algoritmo_foco', 'gabaritei_cfg_manutencao_intervalo',
-            'gabaritei_cfg_manutencao_qtd_sub', 'gabaritei_ciclo_pointer', 'gabaritei_ciclo_tamanho_ativo',
+            'gabaritei_ciclo_pointer', 'gabaritei_ciclo_tamanho_ativo',
             'gabaritei_concursos_foco', 'gabaritei_vespera_banca_foco', 'gabaritei_vespera_concurso_foco',
             'gabaritei_visao_dashboard_mode', 'gabaritei_visao_diag_mode',
             'gabaritei_visao_simulado_mode', 'last_completed_materia_id', 'config_tempo_estudo_visao',
@@ -25376,11 +25334,9 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
         window.salvarConfigManutencao = () => {
             const intervalo = document.getElementById('cfg-manutencao-intervalo-dias')?.value || "60";
             const algoFoco = document.getElementById('cfg-manutencao-algoritmo-foco')?.checked ? "1" : "0";
-            const qtdSub = document.getElementById('cfg-manutencao-qtd-questoes-sub')?.value || "4";
 
             localStorage.setItem('gabaritei_cfg_manutencao_intervalo', intervalo);
             localStorage.setItem('gabaritei_cfg_manutencao_algoritmo_foco', algoFoco);
-            localStorage.setItem('gabaritei_cfg_manutencao_qtd_sub', qtdSub);
 
             if (typeof showToast === 'function') showToast("Parâmetros de manutenção salvos", "success");
             if (typeof checkMateriasManutencaoPendentes === 'function') checkMateriasManutencaoPendentes();
@@ -25389,662 +25345,921 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
         window.carregarConfigManutencao = () => {
             const elIntervalo = document.getElementById('cfg-manutencao-intervalo-dias');
             const elAlgoFoco = document.getElementById('cfg-manutencao-algoritmo-foco');
-            const elQtdSub = document.getElementById('cfg-manutencao-qtd-questoes-sub');
 
             if (elIntervalo) elIntervalo.value = localStorage.getItem('gabaritei_cfg_manutencao_intervalo') || "60";
             if (elAlgoFoco) elAlgoFoco.checked = localStorage.getItem('gabaritei_cfg_manutencao_algoritmo_foco') !== "0";
-            if (elQtdSub) elQtdSub.value = localStorage.getItem('gabaritei_cfg_manutencao_qtd_sub') || "4";
         };
 
-        let globalPendingManutencaoList = [];
-        let activeVarreduraMateriaTarget = null;
+        // ===== REVISÃO POR MATÉRIA (item 20, 12/12/2026) =====
+        // Substitui a "varredura" feita como simulado. Revisa uma matéria inteira, subassunto por
+        // subassunto: questões primeiro, teoria logo em seguida. Sessão em andamento e histórico ficam
+        // na coleção `simulados` com tipo 'revisao_materia' (evita criar coleção nova).
+        const RM_TIPO = 'revisao_materia';
+        let rmLista = [];
+        let rmHistorico = [];
+        let rmSessao = null;
+        let rmCtx = { ass: null, rootMat: null, qDB: {} };
+
+        const rmEhL1 = (m) => m.nivel === 1 || m.nivel === "1" || !m.parent_id || m.parent_id === null || m.parent_id === "null" || m.parent_id === 0 || m.parent_id === "0" || m.parent_id === "undefined" || m.nivel === undefined;
+        const rmFmt = (d) => (typeof safeFormatDate === 'function' ? safeFormatDate(d) : d);
+        const rmEsc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+        const rmNumeroInicial = (nome) => {
+            const mm = String(nome || '').trim().match(/^(\d+(?:\.\d+)*)/);
+            return mm ? mm[1].split('.').map(Number) : null;
+        };
+        const rmCompararSub = (a, b) => {
+            const na = rmNumeroInicial(a.nome), nb = rmNumeroInicial(b.nome);
+            if (na && nb) {
+                for (let i = 0; i < Math.max(na.length, nb.length); i++) {
+                    const d = (na[i] ?? -1) - (nb[i] ?? -1);
+                    if (d) return d;
+                }
+                return String(a.nome).localeCompare(String(b.nome), 'pt-BR', { numeric: true, sensitivity: 'base' });
+            }
+            if (na) return -1;
+            if (nb) return 1;
+            return String(a.nome).localeCompare(String(b.nome), 'pt-BR', { numeric: true, sensitivity: 'base' });
+        };
+
+        const rmCarregar = (cb) => {
+            if (!db) return;
+            let tx;
+            try {
+                tx = db.transaction(['materias', 'concurso_materia', 'concurso_pesos', 'simulados', 'assuntos'], 'readonly');
+            } catch (errTx) {
+                console.error("Erro ao abrir dados da revisão por matéria:", errTx);
+                return;
+            }
+            const out = { materias: [], cmList: [], cpList: [], simulados: [], assuntos: [] };
+            let falta = 5;
+            const fim = () => { falta--; if (falta === 0) cb(out); };
+            [['materias', 'materias'], ['concurso_materia', 'cmList'], ['concurso_pesos', 'cpList'], ['simulados', 'simulados'], ['assuntos', 'assuntos']].forEach(([store, key]) => {
+                tx.objectStore(store).getAll().onsuccess = (e) => { out[key] = e.target.result || []; fim(); };
+            });
+        };
+
+        const rmCalcular = (d) => {
+            const activeFocusIds = getConcursosFocoIdsAtivos();
+            const baseInterval = parseInt(localStorage.getItem('gabaritei_cfg_manutencao_intervalo') || "60", 10);
+            const useAlgoFoco = localStorage.getItem('gabaritei_cfg_manutencao_algoritmo_foco') !== "0";
+            const todayStr = getTodayStr();
+            const { materias, cmList, cpList, assuntos, simulados } = d;
+
+            let totalFocusWeights = 0;
+            const focusWeightsMap = {};
+            cpList.forEach(p => {
+                const cId = parseInt(p.concurso_id, 10);
+                const mId = parseInt(p.materia_id, 10);
+                const pVal = parseFloat(p.peso || 0);
+                if (activeFocusIds.includes(cId) && !isNaN(mId) && !isNaN(pVal) && pVal > 0) {
+                    focusWeightsMap[mId] = (focusWeightsMap[mId] || 0) + pVal;
+                    totalFocusWeights += pVal;
+                }
+            });
+
+            const concluidas = simulados.filter(s => s.tipo === RM_TIPO && s.status === 'concluido');
+            const emAndamento = simulados.filter(s => s.tipo === RM_TIPO && s.status === 'em_andamento');
+            const rows = [];
+
+            materias.filter(rmEhL1).forEach(m => {
+                const mId = Number(m.id);
+                const eligible = assuntos.filter(a => {
+                    const aMatIds = [a.materia_id, a.materia_l1_id, a.materia_l2_id, a.materia_l3_id, a.materia_l4_id]
+                        .filter(id => id !== null && id !== undefined && id !== "").map(id => Number(id));
+                    const pertence = aMatIds.includes(mId) || (typeof getRootMateriaGeralId === 'function' ? getRootMateriaGeralId(a.materia_id || a.materia_l1_id, materias) === mId : false);
+                    if (!pertence) return false;
+                    if (activeFocusIds.length === 0) return true;
+                    return activeFocusIds.some(cId => {
+                        const cmMatched = cmList.filter(cm => Number(cm.concurso_id) === cId);
+                        if (cmMatched.length === 0) return !!(focusWeightsMap[mId] && focusWeightsMap[mId] > 0);
+                        const temVinculoAssunto = cmMatched.some(cm => cm.assunto_id && (Number(cm.materia_id) === mId || aMatIds.includes(Number(cm.materia_id))));
+                        if (temVinculoAssunto) {
+                            return cmMatched.some(cm => {
+                                if (cm.assunto_id && Number(cm.assunto_id) === Number(a.id)) return true;
+                                if (!cm.assunto_id && cm.materia_id && Number(cm.materia_id) !== mId && aMatIds.includes(Number(cm.materia_id))) return true;
+                                return false;
+                            });
+                        }
+                        return cmMatched.some(cm => Number(cm.materia_id) === mId || aMatIds.includes(Number(cm.materia_id)));
+                    });
+                });
+                if (eligible.length === 0) return;
+
+                let interval = baseInterval;
+                if (useAlgoFoco && totalFocusWeights > 0 && focusWeightsMap[mId] !== undefined) {
+                    const ratio = (focusWeightsMap[mId] || 0) / totalFocusWeights;
+                    const avgRatio = 1 / Math.max(1, Object.keys(focusWeightsMap).length);
+                    if (ratio >= 2 * avgRatio) interval = Math.round(baseInterval * 0.5);
+                    else if (ratio >= 1.2 * avgRatio) interval = Math.round(baseInterval * 0.75);
+                    else if (ratio <= 0.5 * avgRatio) interval = Math.round(baseInterval * 1.35);
+                }
+                interval = Math.max(15, Math.min(120, interval));
+
+                const concl = (m.data_conclusao_teoria || "").trim();
+                const temConcl = concl !== "";
+                let ultimaRev = "";
+                concluidas.filter(s => Number(s.materia_id) === mId).forEach(s => {
+                    const dt = String(s.data_conclusao || s.data_inicio || "").split('T')[0];
+                    if (dt > ultimaRev) ultimaRev = dt;
+                });
+                let ref = concl;
+                if (ultimaRev && (!ref || ultimaRev > ref)) ref = ultimaRev;
+                const manual = (m.data_proxima_varredura_manual || "").trim();
+                const proxima = temConcl ? (manual || addDaysToLocalStr(ref, interval)) : null;
+                const vencida = temConcl && todayStr >= proxima;
+                const pausada = emAndamento.find(s => Number(s.materia_id) === mId) || null;
+                const subs = pausada ? (pausada.subassuntos || []) : [];
+
+                rows.push({
+                    materia_id: mId,
+                    materia_nome: m.nome,
+                    subassuntos_foco: eligible,
+                    n_sub: eligible.length,
+                    interval, temConcl, ref, proxima, vencida,
+                    pausada,
+                    pausadaFeitos: subs.filter(s => s.estado !== 'pendente').length,
+                    pausadaTotal: subs.length
+                });
+            });
+
+            rows.sort((a, b) => {
+                const rank = (r) => r.vencida ? 0 : (r.temConcl ? 1 : 2);
+                const ra = rank(a), rb = rank(b);
+                if (ra !== rb) return ra - rb;
+                if (ra < 2 && a.proxima !== b.proxima) return a.proxima < b.proxima ? -1 : 1;
+                return String(a.materia_nome).localeCompare(String(b.materia_nome), 'pt-BR', { sensitivity: 'base' });
+            });
+            return { rows, historico: concluidas };
+        };
 
         window.checkMateriasManutencaoPendentes = () => {
-            if (!db) return;
-            const activeFocusIds = getConcursosFocoIdsAtivos();
-
-            const baseInterval = parseInt(localStorage.getItem('gabaritei_cfg_manutencao_intervalo') || "60", 10);
-            const useAlgoFoco = localStorage.getItem('gabaritei_cfg_manutencao_algoritmo_foco') !== "0";
-
-            let tx;
-            try {
-                tx = db.transaction(['materias', 'concurso_materia', 'concurso_pesos', 'simulados', 'assuntos'], 'readonly');
-            } catch (errTx) {
-                console.error("Erro ao criar transação para manutenção:", errTx);
-                return;
-            }
-
-            const matStore = tx.objectStore('materias');
-            const cmStore = tx.objectStore('concurso_materia');
-            const cpStore = tx.objectStore('concurso_pesos');
-            const simStore = tx.objectStore('simulados');
-            const assStore = tx.objectStore('assuntos');
-
-            let materias = [], cmList = [], cpList = [], assuntos = [], simulados = [];
-            let pendingCount = 5;
-
-            const checkDone = () => {
-                pendingCount--;
-                if (pendingCount > 0) return;
-
-                const finishedL1 = materias.filter(m => {
-                    const isL1 = m.nivel === 1 || m.nivel === "1" || !m.parent_id || m.parent_id === null || m.parent_id === "null" || m.parent_id === 0 || m.parent_id === "0" || m.parent_id === "undefined" || m.nivel === undefined;
-                    const hasTheory = m.data_conclusao_teoria && m.data_conclusao_teoria.trim() !== "";
-                    const hasManualDate = m.data_proxima_varredura_manual && m.data_proxima_varredura_manual.trim() !== "";
-                    return isL1 && (hasTheory || hasManualDate);
-                });
-
-                if (finishedL1.length === 0) {
-                    globalPendingManutencaoList = [];
-                    window.updateManutencaoUI();
-                    return;
+            rmCarregar((d) => {
+                const res = rmCalcular(d);
+                rmLista = res.rows;
+                rmHistorico = res.historico;
+                const n = rmLista.filter(r => r.vencida).length;
+                const badge = document.getElementById('badge-revisao-materia');
+                if (badge) {
+                    badge.innerText = String(n);
+                    badge.classList.toggle('hidden', n === 0);
                 }
-
-                const completedSweeps = simulados.filter(s => s.tipo === 'varredura_manutencao' && s.status === 'concluido');
-
-                let totalFocusWeights = 0;
-                let focusWeightsMap = {};
-
-                cpList.forEach(p => {
-                    const cId = parseInt(p.concurso_id, 10);
-                    const mId = parseInt(p.materia_id, 10);
-                    const pVal = parseFloat(p.peso || 0);
-                    if (activeFocusIds.includes(cId) && !isNaN(mId) && !isNaN(pVal) && pVal > 0) {
-                        focusWeightsMap[mId] = (focusWeightsMap[mId] || 0) + pVal;
-                        totalFocusWeights += pVal;
-                    }
-                });
-
-                const pendingList = [];
-                const todayMs = new Date().getTime();
-                const todayStr = typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().split('T')[0];
-
-                finishedL1.forEach(m => {
-                    const mId = Number(m.id);
-                    const subtopicIds = assuntos.filter(a => Number(a.materia_id) === mId || Number(a.parent_id) === mId).map(a => Number(a.id));
-                    subtopicIds.push(mId);
-
-                    const isLinkedToFocus = cmList.some(cm => activeFocusIds.includes(Number(cm.concurso_id)) && subtopicIds.includes(Number(cm.materia_id))) ||
-                                            (focusWeightsMap[mId] && focusWeightsMap[mId] > 0);
-
-                    if (!isLinkedToFocus && activeFocusIds.length > 0) {
-                        return; // Hibernated
-                    }
-
-                    let dynamicInterval = baseInterval;
-                    if (useAlgoFoco && totalFocusWeights > 0 && focusWeightsMap[mId] !== undefined) {
-                        const wVal = focusWeightsMap[mId] || 0;
-                        const ratio = wVal / totalFocusWeights;
-                        const avgRatio = 1 / Math.max(1, Object.keys(focusWeightsMap).length);
-
-                        if (ratio >= 2 * avgRatio) {
-                            dynamicInterval = Math.round(baseInterval * 0.5);
-                        } else if (ratio >= 1.2 * avgRatio) {
-                            dynamicInterval = Math.round(baseInterval * 0.75);
-                        } else if (ratio <= 0.5 * avgRatio) {
-                            dynamicInterval = Math.round(baseInterval * 1.35);
-                        }
-                    }
-                    dynamicInterval = Math.max(15, Math.min(120, dynamicInterval));
-
-                    const materiaSweeps = completedSweeps.filter(s => Number(s.materia_id) === mId);
-                    materiaSweeps.sort((a,b) => new Date(b.data_conclusao || b.data_inicio).getTime() - new Date(a.data_conclusao || a.data_inicio).getTime());
-
-                    let refDateStr = m.data_conclusao_teoria || "";
-                    if (materiaSweeps.length > 0) {
-                        const latestSweep = materiaSweeps[0];
-                        const sweepDt = latestSweep.data_conclusao || latestSweep.data_inicio;
-                        if (sweepDt) {
-                            const sweepDtYMD = sweepDt.split('T')[0];
-                            if (!refDateStr || sweepDtYMD > refDateStr) refDateStr = sweepDtYMD;
-                        }
-                    }
-
-                    const baseRefDate = refDateStr || (m.data_cadastro ? m.data_cadastro.split('T')[0] : todayStr);
-                    const calculatedNextDate = typeof addDaysToLocalStr === 'function' ? addDaysToLocalStr(baseRefDate, dynamicInterval) : baseRefDate;
-                    const effectiveNextDate = (m.data_proxima_varredura_manual && m.data_proxima_varredura_manual.trim()) ? m.data_proxima_varredura_manual.trim() : calculatedNextDate;
-
-                    const isPending = todayStr >= effectiveNextDate;
-
-                    if (isPending) {
-                        const refMs = refDateStr ? new Date(refDateStr).getTime() : todayMs;
-                        const daysElapsed = Math.floor((todayMs - refMs) / (1000 * 60 * 60 * 24));
-                        const eligibleSubtopics = assuntos.filter(a => {
-                            const aMatIds = [a.materia_id, a.materia_l1_id, a.materia_l2_id, a.materia_l3_id, a.materia_l4_id]
-                                .filter(id => id !== null && id !== undefined && id !== "")
-                                .map(id => Number(id));
-
-                            const belongsToMateria = aMatIds.includes(mId) || (typeof getRootMateriaGeralId === 'function' ? getRootMateriaGeralId(a.materia_id || a.materia_l1_id, materias) === mId : false);
-                            if (!belongsToMateria) return false;
-
-                            if (activeFocusIds.length === 0) return true;
-
-                            return activeFocusIds.some(cId => {
-                                const cmMatched = cmList.filter(cm => Number(cm.concurso_id) === cId);
-                                if (cmMatched.length === 0) {
-                                    if (focusWeightsMap[mId] && focusWeightsMap[mId] > 0) return true;
-                                    return false;
-                                }
-                                const hasAssLinksForMat = cmMatched.some(cm => cm.assunto_id && (Number(cm.materia_id) === mId || aMatIds.includes(Number(cm.materia_id))));
-                                if (hasAssLinksForMat) {
-                                    return cmMatched.some(cm => {
-                                        if (cm.assunto_id && Number(cm.assunto_id) === Number(a.id)) return true;
-                                        if (!cm.assunto_id && cm.materia_id && Number(cm.materia_id) !== mId && aMatIds.includes(Number(cm.materia_id))) return true;
-                                        return false;
-                                    });
-                                } else {
-                                    return cmMatched.some(cm => Number(cm.materia_id) === mId || aMatIds.includes(Number(cm.materia_id)));
-                                }
-                            });
-                        });
-
-                        pendingList.push({
-                            materia_id: mId,
-                            materia_nome: m.nome,
-                            data_conclusao: m.data_conclusao_teoria,
-                            data_referencia: refDateStr,
-                            dias_decorridos: daysElapsed,
-                            prazo_dinamico: dynamicInterval,
-                            subassuntos_foco: eligibleSubtopics.length > 0 ? eligibleSubtopics : subtopicIds.map(id => ({ id, nome: `Assunto #${id}` }))
-                        });
-                    }
-                });
-
-                globalPendingManutencaoList = pendingList;
-                window.updateManutencaoUI();
-            };
-
-            matStore.getAll().onsuccess = (e) => { materias = e.target.result || []; checkDone(); };
-            cmStore.getAll().onsuccess = (e) => { cmList = e.target.result || []; checkDone(); };
-            cpStore.getAll().onsuccess = (e) => { cpList = e.target.result || []; checkDone(); };
-            assStore.getAll().onsuccess = (e) => { assuntos = e.target.result || []; checkDone(); };
-            simStore.getAll().onsuccess = (e) => { simulados = e.target.result || []; checkDone(); };
+                const aba = document.getElementById('tab-revisao-materia');
+                const viewLista = document.getElementById('rm-view-lista');
+                if (aba && !aba.classList.contains('hidden') && viewLista && !viewLista.classList.contains('hidden')) rmRenderLista();
+            });
         };
 
-        window.renderSimuladosAgendadosUI = () => {
-            const tbody = document.getElementById('simulado-tabela-agendados');
-            if (!tbody || !db) return;
+        const rmBadgeStatus = (r) => {
+            if (r.pausada) return `<span class="bg-amber-950 text-amber-300 border border-amber-800 text-xxs font-medium px-2.5 py-1 rounded-full inline-flex items-center whitespace-nowrap"><i class="dot dot-warn"></i>Pausada · ${r.pausadaFeitos} de ${r.pausadaTotal}</span>`;
+            if (r.vencida) return `<span class="bg-red-950 text-red-300 border border-red-800 text-xxs font-medium px-2.5 py-1 rounded-full inline-flex items-center whitespace-nowrap"><i class="dot dot-neg"></i>Vencida</span>`;
+            if (r.temConcl) return `<span class="bg-green-950 text-green-300 border border-green-800 text-xxs font-medium px-2.5 py-1 rounded-full inline-flex items-center whitespace-nowrap"><i class="dot dot-pos"></i>Em dia</span>`;
+            return `<span class="bg-blue-950 text-blue-300 border border-blue-800 text-xxs font-medium px-2.5 py-1 rounded-full inline-flex items-center whitespace-nowrap"><i class="dot dot-off"></i>Aguardando agendamento</span>`;
+        };
 
-            const activeFocusIds = getConcursosFocoIdsAtivos();
-            const baseInterval = parseInt(localStorage.getItem('gabaritei_cfg_manutencao_intervalo') || "60", 10);
-            const useAlgoFoco = localStorage.getItem('gabaritei_cfg_manutencao_algoritmo_foco') !== "0";
-
-            let tx;
-            try {
-                tx = db.transaction(['materias', 'concurso_materia', 'concurso_pesos', 'simulados', 'assuntos'], 'readonly');
-            } catch (errTx) {
-                console.error("Erro ao criar transação para simulados agendados:", errTx);
-                return;
-            }
-
-            const matStore = tx.objectStore('materias');
-            const cmStore = tx.objectStore('concurso_materia');
-            const cpStore = tx.objectStore('concurso_pesos');
-            const simStore = tx.objectStore('simulados');
-            const assStore = tx.objectStore('assuntos');
-
-            let materias = [], cmList = [], cpList = [], assuntos = [], simulados = [];
-            let pendingCount = 5;
-
-            const checkDone = () => {
-                pendingCount--;
-                if (pendingCount > 0) return;
-
-                const finishedL1 = materias.filter(m => {
-                    const isL1 = m.nivel === 1 || m.nivel === "1" || !m.parent_id || m.parent_id === null || m.parent_id === "null" || m.parent_id === 0 || m.parent_id === "0" || m.parent_id === "undefined" || m.nivel === undefined;
-                    return isL1;
-                });
-
-                if (finishedL1.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-gray-500">Nenhuma matéria cadastrada no sistema no momento. Cadastre uma matéria para gerenciar os agendamentos</td></tr>`;
-                    return;
-                }
-
-                const completedSweeps = simulados.filter(s => s.tipo === 'varredura_manutencao' && s.status === 'concluido');
-
-                let totalFocusWeights = 0;
-                let focusWeightsMap = {};
-
-                cpList.forEach(p => {
-                    const cId = parseInt(p.concurso_id, 10);
-                    const mId = parseInt(p.materia_id, 10);
-                    const pVal = parseFloat(p.peso || 0);
-                    if (activeFocusIds.includes(cId) && !isNaN(mId) && !isNaN(pVal) && pVal > 0) {
-                        focusWeightsMap[mId] = (focusWeightsMap[mId] || 0) + pVal;
-                        totalFocusWeights += pVal;
-                    }
-                });
-
-                const todayStr = typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().split('T')[0];
-                let rowsHtml = "";
-
-                finishedL1.forEach(m => {
-                    const mId = Number(m.id);
-                    const subtopicIds = assuntos.filter(a => Number(a.materia_id) === mId || Number(a.parent_id) === mId).map(a => Number(a.id));
-                    subtopicIds.push(mId);
-
-                    let dynamicInterval = baseInterval;
-                    if (useAlgoFoco && totalFocusWeights > 0 && focusWeightsMap[mId] !== undefined) {
-                        const wVal = focusWeightsMap[mId] || 0;
-                        const ratio = wVal / totalFocusWeights;
-                        const avgRatio = 1 / Math.max(1, Object.keys(focusWeightsMap).length);
-
-                        if (ratio >= 2 * avgRatio) {
-                            dynamicInterval = Math.round(baseInterval * 0.5);
-                        } else if (ratio >= 1.2 * avgRatio) {
-                            dynamicInterval = Math.round(baseInterval * 0.75);
-                        } else if (ratio <= 0.5 * avgRatio) {
-                            dynamicInterval = Math.round(baseInterval * 1.35);
-                        }
-                    }
-                    dynamicInterval = Math.max(15, Math.min(120, dynamicInterval));
-
-                    const materiaSweeps = completedSweeps.filter(s => Number(s.materia_id) === mId);
-                    materiaSweeps.sort((a,b) => new Date(b.data_conclusao || b.data_inicio).getTime() - new Date(a.data_conclusao || a.data_inicio).getTime());
-
-                    let refDateStr = m.data_conclusao_teoria || "";
-                    if (materiaSweeps.length > 0) {
-                        const latestSweep = materiaSweeps[0];
-                        const sweepDt = latestSweep.data_conclusao || latestSweep.data_inicio;
-                        if (sweepDt) {
-                            const sweepDtYMD = sweepDt.split('T')[0];
-                            if (!refDateStr || sweepDtYMD > refDateStr) refDateStr = sweepDtYMD;
-                        }
-                    }
-
-                    const baseRefDate = refDateStr || (m.data_cadastro ? m.data_cadastro.split('T')[0] : todayStr);
-                    const calculatedNextDate = typeof addDaysToLocalStr === 'function' ? addDaysToLocalStr(baseRefDate, dynamicInterval) : baseRefDate;
-                    const effectiveNextDate = (m.data_proxima_varredura_manual && m.data_proxima_varredura_manual.trim()) ? m.data_proxima_varredura_manual.trim() : calculatedNextDate;
-
-                    const isPending = todayStr >= effectiveNextDate;
-
-                    const eligibleSubtopics = assuntos.filter(a => {
-                        const aMatIds = [a.materia_id, a.materia_l1_id, a.materia_l2_id, a.materia_l3_id, a.materia_l4_id]
-                            .filter(id => id !== null && id !== undefined && id !== "")
-                            .map(id => Number(id));
-
-                        const belongsToMateria = aMatIds.includes(mId) || (typeof getRootMateriaGeralId === 'function' ? getRootMateriaGeralId(a.materia_id || a.materia_l1_id, materias) === mId : false);
-                        if (!belongsToMateria) return false;
-
-                        if (activeFocusIds.length === 0) return true;
-
-                        return activeFocusIds.some(cId => {
-                            const cmMatched = cmList.filter(cm => Number(cm.concurso_id) === cId);
-                            if (cmMatched.length === 0) {
-                                if (focusWeightsMap[mId] && focusWeightsMap[mId] > 0) return true;
-                                return false;
-                            }
-                            const hasAssLinksForMat = cmMatched.some(cm => cm.assunto_id && (Number(cm.materia_id) === mId || aMatIds.includes(Number(cm.materia_id))));
-                            if (hasAssLinksForMat) {
-                                return cmMatched.some(cm => {
-                                    if (cm.assunto_id && Number(cm.assunto_id) === Number(a.id)) return true;
-                                    if (!cm.assunto_id && cm.materia_id && Number(cm.materia_id) !== mId && aMatIds.includes(Number(cm.materia_id))) return true;
-                                    return false;
-                                });
-                            } else {
-                                return cmMatched.some(cm => Number(cm.materia_id) === mId || aMatIds.includes(Number(cm.materia_id)));
-                            }
-                        });
-                    });
-
-                    const numSubInFocus = eligibleSubtopics.length;
-                    let formattedRef = '<span class="text-gray-500">Em Andamento</span>';
-                    if (refDateStr) {
-                        formattedRef = typeof safeFormatDate === 'function' ? safeFormatDate(refDateStr) : refDateStr;
-                    }
-
-                    let statusBadge = "";
-                    if (isPending) {
-                        statusBadge = `<span class="bg-red-950 text-red-300 border border-red-800 text-xxs font-medium px-2.5 py-1 rounded-full inline-flex items-center space-x-1"><span><i class="dot dot-neg"></i>Vencida / Pendente</span></span>`;
-                    } else if (m.data_proxima_varredura_manual || refDateStr) {
-                        statusBadge = `<span class="bg-green-950 text-green-300 border border-green-800 text-xxs font-medium px-2.5 py-1 rounded-full inline-flex items-center space-x-1"><span><i class="dot dot-pos"></i>Em Dia</span></span>`;
-                    } else {
-                        statusBadge = `<span class="bg-blue-950 text-blue-300 border border-blue-800 text-xxs font-medium px-2.5 py-1 rounded-full inline-flex items-center space-x-1"><span><i class="dot dot-off"></i>Aguardando Agendamento</span></span>`;
-                    }
-
-                    rowsHtml += `
+        const rmRenderLista = () => {
+            const tbody = document.getElementById('rm-tabela-body');
+            if (!tbody) return;
+            if (rmLista.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-gray-500">Nenhuma matéria com subassuntos em concurso Foco ativo.</td></tr>`;
+            } else {
+                tbody.innerHTML = rmLista.map(r => {
+                    const refTxt = r.ref ? rmFmt(r.ref) : '<span class="text-gray-500">Em andamento</span>';
+                    const dataCampo = r.temConcl
+                        ? `<input type="date" id="rm-data-${r.materia_id}" value="${r.proxima}" class="bg-gray-950 border border-gray-700 rounded-lg p-1.5 text-xs text-white focus:outline-none focus:border-blue-500 font-mono text-center">`
+                        : `<div class="text-gray-500 font-mono">—</div><input type="date" disabled id="rm-data-${r.materia_id}" title="Preencha a conclusão da teoria em Cadastros" class="mt-1 bg-gray-950 border border-gray-800 rounded-lg p-1.5 text-xs text-gray-600 font-mono text-center opacity-50 cursor-not-allowed"><div class="text-xxs text-gray-500 mt-1">Preencha a conclusão da teoria em Cadastros</div>`;
+                    return `
                         <tr class="hover:bg-gray-800/60 transition">
                             <td class="p-3">
-                                <div class="font-medium text-white text-xs">${m.nome}</div>
-                                <div class="text-xxs text-gray-400 font-mono mt-0.5">Subassuntos no Foco: <strong class="text-indigo-300">${numSubInFocus}</strong></div>
+                                <div class="font-medium text-white text-xs">${rmEsc(r.materia_nome)}</div>
+                                <div class="text-xxs text-gray-400 font-mono mt-0.5">Subassuntos no Foco: <strong class="text-indigo-300">${r.n_sub}</strong></div>
                             </td>
-                            <td class="p-3 text-center font-mono text-gray-300 text-xs">${formattedRef}</td>
-                            <td class="p-3 text-center font-mono text-amber-300 text-xs font-medium">${dynamicInterval} dias</td>
-                            <td class="p-3 text-center">
-                                <input type="date" id="input-var-date-${m.id}" value="${effectiveNextDate}" class="bg-gray-950 border border-gray-700 rounded-lg p-1.5 text-xs text-white focus:outline-none focus:border-blue-500 font-mono font-medium text-center">
-                            </td>
-                            <td class="p-3 text-center">${statusBadge}</td>
+                            <td class="p-3 text-center font-mono text-gray-300 text-xs">${refTxt}</td>
+                            <td class="p-3 text-center font-mono text-amber-300 text-xs font-medium">${r.interval} dias</td>
+                            <td class="p-3 text-center">${dataCampo}</td>
+                            <td class="p-3 text-center">${rmBadgeStatus(r)}</td>
                             <td class="p-3 text-right">
-                                <div class="flex items-center justify-end space-x-2">
-                                    <button onclick="salvarDataVarreduraManual(${m.id})" class="bg-indigo-700 hover:bg-indigo-600 text-white font-medium text-xxs py-1.5 px-3 rounded-lg shadow transition flex items-center space-x-1" title="Salvar alteração da Próxima Varredura">
-                                        <i data-lucide="save" class="w-3.5 h-3.5"></i>
-                                        <span>Salvar Data</span>
+                                <div class="flex items-center justify-end gap-2">
+                                    <button ${r.temConcl ? '' : 'disabled'} onclick="rmSalvarData(${r.materia_id})" class="bg-indigo-700 hover:bg-indigo-600 text-white font-medium text-xxs py-1.5 px-3 rounded-lg transition flex items-center space-x-1 whitespace-nowrap ${r.temConcl ? '' : 'opacity-40 cursor-not-allowed'}" title="Salvar a próxima revisão">
+                                        <i data-lucide="save" class="w-3.5 h-3.5"></i><span>Salvar data</span>
                                     </button>
-                                    <button onclick="window.abrirModalGerarVarredura(${m.id})" class="bg-amber-500 hover:bg-amber-400 text-gray-950 font-medium text-xxs py-1.5 px-3 rounded-lg shadow transition flex items-center justify-center space-x-1" title="Forçar simulado de varredura agora">
-                                        <i data-lucide="play" class="w-3.5 h-3.5"></i>
-                                        <span>Forçar Agora</span>
+                                    <button onclick="rmIniciar(${r.materia_id})" class="bg-amber-500 hover:bg-amber-400 text-gray-950 font-medium text-xxs py-1.5 px-3 rounded-lg transition flex items-center space-x-1 whitespace-nowrap">
+                                        <i data-lucide="play" class="w-3.5 h-3.5"></i><span>${r.pausada ? 'Continuar' : 'Iniciar revisão'}</span>
                                     </button>
                                 </div>
                             </td>
-                        </tr>
-                    `;
-                });
+                        </tr>`;
+                }).join('');
+            }
 
-                tbody.innerHTML = rowsHtml || `<tr><td colspan="6" class="p-6 text-center text-gray-500">Nenhuma matéria cadastrada no sistema.</td></tr>`;
-                if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
-            };
-
-            matStore.getAll().onsuccess = (e) => { materias = e.target.result || []; checkDone(); };
-            cmStore.getAll().onsuccess = (e) => { cmList = e.target.result || []; checkDone(); };
-            cpStore.getAll().onsuccess = (e) => { cpList = e.target.result || []; checkDone(); };
-            assStore.getAll().onsuccess = (e) => { assuntos = e.target.result || []; checkDone(); };
-            simStore.getAll().onsuccess = (e) => { simulados = e.target.result || []; checkDone(); };
+            const hb = document.getElementById('rm-historico-body');
+            if (hb) {
+                const hist = rmHistorico.slice().sort((a, b) => String(b.data_conclusao || '').localeCompare(String(a.data_conclusao || '')));
+                if (hist.length === 0) {
+                    hb.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-500">Nenhuma revisão por matéria concluída ainda.</td></tr>`;
+                } else {
+                    hb.innerHTML = hist.map(h => `
+                        <tr class="hover:bg-gray-800/60 transition">
+                            <td class="p-3 font-mono text-xs text-gray-300">${rmFmt(String(h.data_conclusao || '').split('T')[0])}</td>
+                            <td class="p-3 text-xs font-medium text-white">${rmEsc(h.materia_nome)}</td>
+                            <td class="p-3 text-center font-mono text-xs text-gray-300">${h.total_questoes || 0}</td>
+                            <td class="p-3 text-center font-mono text-xs text-gray-200">${h.total_acertos || 0}/${h.total_questoes || 0} · ${Math.round(h.pct_bruta || 0)}%</td>
+                            <td class="p-3 text-center font-mono text-xs text-gray-200">${Math.round(h.pct_liquida || 0)}%</td>
+                            <td class="p-3 text-right"><button onclick="rmExcluirRevisao(${h.id})" class="text-xxs bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 py-1 px-2.5 rounded transition">Excluir</button></td>
+                        </tr>`).join('');
+                }
+            }
+            if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
         };
-        window.renderSimuladosAgendadosUI = renderSimuladosAgendadosUI;
+        window.renderRevisaoMateriaUI = () => window.checkMateriasManutencaoPendentes();
 
-        window.salvarDataVarreduraManual = (materiaId) => {
-            const input = document.getElementById(`input-var-date-${materiaId}`);
-            if (!input || !input.value) {
-                if (typeof showToast === 'function') showToast("Selecione uma data válida", "warning");
+        window.rmAbrirAba = () => {
+            if (rmSessao) { rmMostrar('sessao'); rmRenderSessao(); }
+            else { rmMostrar('lista'); }
+            window.checkMateriasManutencaoPendentes();
+        };
+
+        const rmMostrar = (qual) => {
+            const l = document.getElementById('rm-view-lista');
+            const s = document.getElementById('rm-view-sessao');
+            if (l) l.classList.toggle('hidden', qual !== 'lista');
+            if (s) s.classList.toggle('hidden', qual !== 'sessao');
+            try { window.scrollTo({ top: 0 }); const mc = document.querySelector('main'); if (mc) mc.scrollTop = 0; } catch (e) {}
+        };
+
+        window.rmSalvarData = (materiaId) => {
+            const input = document.getElementById(`rm-data-${materiaId}`);
+            if (!input || input.disabled || !input.value) {
+                showToast("Selecione uma data válida", "warning");
                 return;
             }
-            const newDateStr = input.value.trim();
-
-            if (!db) return;
+            const novaData = input.value.trim();
             const tx = db.transaction(['materias'], 'readwrite');
             const store = tx.objectStore('materias');
-
             store.get(materiaId).onsuccess = (e) => {
                 const mat = e.target.result;
                 if (!mat) return;
-
-                mat.data_proxima_varredura_manual = newDateStr;
+                mat.data_proxima_varredura_manual = novaData;
                 store.put(mat).onsuccess = () => {
-                    if (typeof showToast === 'function') {
-                        const fmtDate = typeof safeFormatDate === 'function' ? safeFormatDate(newDateStr) : newDateStr;
-                        showToast(`Próxima varredura de "${mat.nome}" ajustada para ${fmtDate}`, "success");
-                    }
-                    if (typeof checkMateriasManutencaoPendentes === 'function') checkMateriasManutencaoPendentes();
-                    if (typeof renderSimuladosAgendadosUI === 'function') renderSimuladosAgendadosUI();
+                    showToast(`Próxima revisão de "${mat.nome}" ajustada para ${rmFmt(novaData)}`, "success");
+                    window.checkMateriasManutencaoPendentes();
                 };
             };
         };
+        window.salvarDataVarreduraManual = window.rmSalvarData;
 
-        window.updateManutencaoUI = () => {
-            const btnSimulado = document.getElementById('btn-simulado');
-            let badgeSpan = document.getElementById('badge-simulados-manutencao');
+        // ---------- persistência da sessão ----------
+        const rmSalvar = (cb) => {
+            if (!rmSessao || !db) { if (cb) cb(); return; }
+            const tx = db.transaction(['simulados'], 'readwrite');
+            tx.objectStore('simulados').put(rmSessao);
+            tx.oncomplete = () => { if (cb) cb(); };
+        };
+        window.rmSalvar = () => rmSalvar();
+        const rmSub = () => rmSessao ? rmSessao.subassuntos[rmSessao.indice_atual] : null;
 
-            if (globalPendingManutencaoList.length > 0) {
-                if (!badgeSpan && btnSimulado) {
-                    badgeSpan = document.createElement('span');
-                    badgeSpan.id = 'badge-simulados-manutencao';
-                    // Item 6 (leva de 10/12/2026): sem border/bg/rounded-full/shadow próprios —
-                    // segue o mesmo padrão visual uniforme dos outros badges do menu lateral
-                    // (badge-tarefas, badge-revisao, badge-erros, badge-revisar-teoria), herdando
-                    // a aparência da regra [id^="badge-"] do unslop.
-                    badgeSpan.className = 'ml-auto shrink-0';
-                    btnSimulado.appendChild(badgeSpan);
-                }
-                if (badgeSpan) {
-                    badgeSpan.innerText = `${globalPendingManutencaoList.length}`;
-                    badgeSpan.classList.remove('hidden');
-                }
-            } else {
-                if (badgeSpan) badgeSpan.classList.add('hidden');
+        // ---------- escolha de questões ----------
+        const rmPrioBancas = () => {
+            const lista = [];
+            for (let i = 1; i <= 10; i++) {
+                const v = (localStorage.getItem(`config_banca_prio_${i}`) || '').trim().toUpperCase();
+                if (v) lista.push(v);
             }
+            return lista;
+        };
+        // Banca prioritária primeiro; dentro da banca, nunca feita / feita há mais tempo; sorteio no empate.
+        const rmEscolher = (questoes, ultimaData, qtd) => {
+            const prio = rmPrioBancas();
+            const chave = (q) => {
+                const b = String(q.banca || '').trim().toUpperCase();
+                const idx = prio.length === 0 ? 0 : (prio.indexOf(b) === -1 ? 999 : prio.indexOf(b));
+                return { q, idx, ult: ultimaData[Number(q.id)] || '', r: Math.random() };
+            };
+            return questoes.map(chave).sort((a, b) => (a.idx - b.idx) || (a.ult < b.ult ? -1 : a.ult > b.ult ? 1 : 0) || (a.r - b.r)).slice(0, qtd).map(x => x.q);
+        };
+        const rmMapaUltima = (hist) => {
+            const mp = {};
+            (hist || []).forEach(h => {
+                const k = Number(h.questao_id);
+                const dt = String(h.data || '').split('T')[0];
+                if (dt && dt > (mp[k] || '')) mp[k] = dt;
+            });
+            return mp;
+        };
 
-            const alertContainer = document.getElementById('container-alert-simulado-manutencao');
-            if (!alertContainer) return;
-
-            if (globalPendingManutencaoList.length === 0) {
-                alertContainer.innerHTML = "";
+        // ---------- iniciar / continuar ----------
+        window.rmIniciar = (materiaId) => {
+            const row = rmLista.find(r => r.materia_id === Number(materiaId));
+            if (!row) return;
+            if (row.pausada) {
+                rmSessao = row.pausada;
+                rmMostrar('sessao');
+                rmRenderSessao();
                 return;
             }
-
-            alertContainer.innerHTML = `
-                <div class="bg-amber-950/40 border border-amber-500/40 rounded-2xl p-5 space-y-3 mb-6">
-                    <div class="flex items-center justify-between border-b border-amber-800/50 pb-2.5 flex-wrap gap-2">
-                        <div class="flex items-center space-x-2 text-amber-300">
-                            <i data-lucide="shield-alert" class="w-5 h-5"></i>
-                            <h3 class="text-sm font-medium">Matérias Finalizadas Pendentes de Varredura (${globalPendingManutencaoList.length})</h3>
-                        </div>
-                        <span class="text-xxs bg-amber-900/80 text-amber-200 font-mono px-2.5 py-0.5 rounded border border-amber-700 font-medium">Ciclo de Manutenção Ativo</span>
-                    </div>
-                    <p class="text-xs text-gray-300">
-                        As matérias abaixo concluíram a teoria e atingiram o prazo limite de manutenção ajustado pelo seu Concurso FOCO. Faça o simulado de varredura para prevenir o esquecimento e garantir 100% de retenção.
-                    </p>
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
-                        ${globalPendingManutencaoList.map(item => `
-                            <div class="bg-gray-900/90 border border-amber-500/30 rounded-xl p-3.5 flex flex-col justify-between space-y-2.5 shadow-md hover:border-amber-500/50 transition">
-                                <div>
-                                    <div class="flex items-center justify-between gap-2">
-                                        <span class="font-medium text-white text-xs truncate min-w-0 flex-1" title="${item.materia_nome}">${item.materia_nome}</span>
-                                        <span class="text-xxs font-mono text-amber-300 font-medium bg-amber-950 px-2 py-0.5 rounded border border-amber-800 shrink-0 whitespace-nowrap">${item.dias_decorridos}/${item.prazo_dinamico} dias</span>
-                                    </div>
-                                    <p class="text-xxs text-gray-400 mt-1">
-                                        Subassuntos no Foco: <strong class="text-gray-200 font-mono">${item.subassuntos_foco.length}</strong>
-                                    </p>
-                                </div>
-                                <button onclick="window.abrirModalGerarVarredura(${item.materia_id})" class="w-full bg-amber-500 hover:bg-amber-400 text-gray-950 font-medium text-xxs py-2 px-3 rounded-lg shadow-md transition flex items-center justify-center space-x-1">
-                                    <i data-lucide="play" class="w-3.5 h-3.5"></i>
-                                    <span>Iniciar Varredura</span>
-                                </button>
-                            </div>
-                        `).join('')}
-                    </div>
-                </div>
-            `;
-
-            if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
-        };
-
-        window.abrirModalGerarVarredura = (materiaId) => {
-            const item = globalPendingManutencaoList.find(x => x.materia_id === Number(materiaId));
-            if (!item) return;
-
-            activeVarreduraMateriaTarget = item;
-
-            const modal = document.getElementById('modal-gerar-simulado-manutencao');
-            if (!modal) return;
-
-            document.getElementById('modal-varredura-materia-nome').innerText = item.materia_nome;
-            document.getElementById('modal-varredura-sub-count').innerText = `${item.subassuntos_foco.length}`;
-
-            const defaultQtd = localStorage.getItem('gabaritei_cfg_manutencao_qtd_sub') || "4";
-            const inputQtd = document.getElementById('modal-varredura-qtd-sub');
-            if (inputQtd) inputQtd.value = defaultQtd;
-
-            window.atualizarEstimativaQtdVarredura();
-            modal.classList.remove('hidden');
-            if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
-        };
-
-        window.fecharModalGerarVarredura = () => {
-            const modal = document.getElementById('modal-gerar-simulado-manutencao');
-            if (modal) modal.classList.add('hidden');
-            activeVarreduraMateriaTarget = null;
-        };
-
-        window.atualizarEstimativaQtdVarredura = () => {
-            if (!activeVarreduraMateriaTarget) return;
-            const inputQtd = document.getElementById('modal-varredura-qtd-sub');
-            const val = parseInt(inputQtd?.value || "4", 10);
-            const subCount = activeVarreduraMateriaTarget.subassuntos_foco.length;
-            const totalEst = Math.max(1, val) * subCount;
-
-            const totalEl = document.getElementById('modal-varredura-total-est');
-            if (totalEl) totalEl.innerText = `${totalEst} q`;
-        };
-
-        window.confirmarEGerarVarredura = () => {
-            if (!activeVarreduraMateriaTarget) return;
-            const item = activeVarreduraMateriaTarget;
-            const inputQtd = document.getElementById('modal-varredura-qtd-sub');
-            const qtdPorSub = Math.max(1, parseInt(inputQtd?.value || "4", 10));
-
-            window.fecharModalGerarVarredura();
-            window.iniciarSimuladoVarredura(item.materia_id, qtdPorSub);
-        };
-
-        window.iniciarSimuladoVarredura = (materiaId, qtdPorSub) => {
-            if (!db) return;
-            const mId = Number(materiaId);
-
-            const activeFocusIds = getConcursosFocoIdsAtivos();
-
-            const storesToOpenVar = ['materias', 'assuntos', 'questoes', 'concurso_materia']; if (db.objectStoreNames.contains('historico_tentativas')) storesToOpenVar.push('historico_tentativas'); const tx = db.transaction(storesToOpenVar, 'readonly');
-            const matStore = tx.objectStore('materias');
-            const assStore = tx.objectStore('assuntos');
-            const questStore = tx.objectStore('questoes');
-            const cmStore = tx.objectStore('concurso_materia');
-            const histStore = db.objectStoreNames.contains('historico_tentativas') ? tx.objectStore('historico_tentativas') : null;
-
-            matStore.getAll().onsuccess = (eM) => {
-                const allMaterias = eM.target.result || [];
-                const materia = allMaterias.find(m => Number(m.id) === mId);
-                if (!materia) return;
-
-                assStore.getAll().onsuccess = (eAss) => {
-                    const allAss = eAss.target.result || [];
-                    const subtopics = allAss.filter(a => {
-                        const aMatIds = [a.materia_id, a.materia_l1_id, a.materia_l2_id, a.materia_l3_id, a.materia_l4_id]
-                            .filter(id => id !== null && id !== undefined && id !== "")
-                            .map(id => Number(id));
-                        return aMatIds.includes(mId) || (typeof getRootMateriaGeralId === 'function' ? getRootMateriaGeralId(a.materia_id || a.materia_l1_id, allMaterias) === mId : false);
-                    });
-
-                    cmStore.getAll().onsuccess = (eCM) => {
-                        const cmList = eCM.target.result || [];
-
-                        let targetSubtopics = subtopics.filter(a => {
-                            if (activeFocusIds.length === 0) return true;
-                            const aMatIds = [a.materia_id, a.materia_l1_id, a.materia_l2_id, a.materia_l3_id, a.materia_l4_id]
-                                .filter(id => id !== null && id !== undefined && id !== "")
-                                .map(id => Number(id));
-
-                            return activeFocusIds.some(cId => {
-                                const cmMatched = cmList.filter(cm => Number(cm.concurso_id) === cId);
-                                if (cmMatched.length === 0) return true;
-                                
-                                const hasAssLinksForMat = cmMatched.some(cm => cm.assunto_id && (Number(cm.materia_id) === mId || aMatIds.includes(Number(cm.materia_id))));
-                                if (hasAssLinksForMat) {
-                                    return cmMatched.some(cm => {
-                                        if (cm.assunto_id && Number(cm.assunto_id) === Number(a.id)) return true;
-                                        if (!cm.assunto_id && cm.materia_id && Number(cm.materia_id) !== mId && aMatIds.includes(Number(cm.materia_id))) return true;
-                                        return false;
-                                    });
-                                } else {
-                                    return cmMatched.some(cm => Number(cm.materia_id) === mId || aMatIds.includes(Number(cm.materia_id)));
-                                }
-                            });
-                        });
-
-                        if (targetSubtopics.length === 0) {
-                            targetSubtopics = subtopics;
-                        }
-
-                        const processVarreduraQuestions = (allQuestoes, allHist = []) => {
-                                const answeredQuestaoIds = new Set(allHist.map(h => Number(h.questao_id)));
-                                const erroredQuestaoIds = new Set(allHist.filter(h => h.acertou === false || h.resultado === 'Incorreto' || h.resultado === 'Errado').map(h => Number(h.questao_id)));
-
-                                let prioChainBancas = [];
-                                for (let i = 1; i <= 10; i++) {
-                                    const val = (localStorage.getItem(`config_banca_prio_${i}`) || '').trim().toUpperCase();
-                                    if (val) prioChainBancas.push(val);
-                                }
-
-                                const scoreQuestionVarredura = (q) => {
-                                    let score = 0;
-                                    const qId = Number(q.id);
-                                    const qBanca = q.banca ? String(q.banca).trim().toUpperCase() : "";
-
-                                    if (!answeredQuestaoIds.has(qId) && (!q.vezes_feita || q.vezes_feita === 0)) score += 10000;
-                                    else if (erroredQuestaoIds.has(qId)) score += 5000;
-
-                                    if (prioChainBancas.length > 0) {
-                                        const bIdx = prioChainBancas.indexOf(qBanca);
-                                        if (bIdx !== -1) {
-                                            score += (1000 - bIdx * 50);
-                                        }
-                                    }
-
-                                    if (q.ano) score += (Number(q.ano) - 2000) * 10;
-
-                                    return score + Math.random() * 5;
-                                };
-
-                                let pool = [];
-
-                                targetSubtopics.forEach(sub => {
-                                    const subQ = allQuestoes.filter(q => Number(q.assunto_id) === Number(sub.id));
-                                    subQ.sort((a, b) => scoreQuestionVarredura(b) - scoreQuestionVarredura(a));
-                                    const selected = subQ.slice(0, qtdPorSub);
-                                    pool = pool.concat(selected);
-                                });
-                                return pool;
-                            };
-
-                            questStore.getAll().onsuccess = (eQ) => {
-                                const allQuestoes = eQ.target.result || [];
-                                let pool = [];
-
-                                if (histStore) {
-                                    histStore.getAll().onsuccess = (eH) => {
-                                        pool = processVarreduraQuestions(allQuestoes, eH.target.result || []);
-                                        continueVarreduraSimulado(pool);
-                                    };
-                                } else {
-                                    pool = processVarreduraQuestions(allQuestoes, []);
-                                    continueVarreduraSimulado(pool);
-                                }
-                            };
-
-                            const continueVarreduraSimulado = (pool) => {
-
-                            if (pool.length === 0) {
-                                if (typeof showToast === 'function') showToast("Nenhuma questão cadastrada para os subassuntos desta matéria", "warning");
-                                return;
-                            }
-
-                            const respostasMap = {};
-                            pool.forEach((q, idx) => {
-                                respostasMap[q.id] = {
-                                    respondida: false,
-                                    rascunho: "",
-                                    acertou: null,
-                                    questaoObj: q,
-                                    questao_id: q.id,
-                                    materia_id: mId,
-                                    assunto_id: q.assunto_id,
-                                    enunciado: q.enunciado || q.texto || '',
-                                    gabarito: q.gabarito || q.resposta_correta || 'A',
-                                    alternativas: q.alternativas || [],
-                                    resposta_usuario: null,
-                                    numero: idx + 1
-                                };
-                            });
-
-                            currentSimuladoState = {
-                                id: Date.now(),
-                                tipo: 'varredura_manutencao',
-                                // Item 19 (12/12/2026): simulado agendado pelo sistema (varredura) sempre vem
-                                // "Com respostas" (gabarito liberado questão a questão).
-                                modo_correcao: 'imediata',
-                                titulo: `Varredura: ${materia.nome}`,
-                                materia_id: mId,
-                                materia_nome: materia.nome,
-                                total_questoes: pool.length,
-                                data_criacao: new Date().toISOString(),
-                                data_inicio: new Date().toISOString(),
-                                status: 'em_andamento',
-                                respostas: respostasMap
-                            };
-
-                            if (typeof showSimuladoView === 'function') showSimuladoView('prova');
-                            if (typeof renderAmbienteProvaSimulado === 'function') renderAmbienteProvaSimulado();
+            const stores = ['questoes'];
+            const temHist = db.objectStoreNames.contains('historico_tentativas');
+            if (temHist) stores.push('historico_tentativas');
+            const tx = db.transaction(stores, 'readonly');
+            let todasQ = [], hist = [];
+            tx.objectStore('questoes').getAll().onsuccess = (e) => { todasQ = e.target.result || []; };
+            if (temHist) tx.objectStore('historico_tentativas').getAll().onsuccess = (e) => { hist = e.target.result || []; };
+            tx.oncomplete = () => {
+                const ultima = rmMapaUltima(hist);
+                const qtd = getSessaoQtdConfig();
+                const subs = row.subassuntos_foco
+                    .map(a => ({ id: Number(a.id), nome: a.nome_assunto || a.nome || `Assunto ${a.id}` }))
+                    .sort(rmCompararSub)
+                    .map((a, i) => {
+                        const doAssunto = todasQ.filter(q => Number(q.assunto_id) === a.id);
+                        const sel = rmEscolher(doAssunto, ultima, qtd);
+                        return {
+                            assunto_id: a.id, nome: a.nome, ordem: i + 1,
+                            estado: 'pendente',
+                            fase: sel.length > 0 ? 'questoes' : 'teoria',
+                            questoes: sel.map(q => ({ id: Number(q.id), resposta: '', resultado_sessao: 'Pendente' })),
+                            acertos: 0, erros: 0, total: 0, teoria_revisada: false
                         };
-                    };
+                    });
+                const agora = new Date().toISOString();
+                rmSessao = {
+                    id: Date.now(), tipo: RM_TIPO,
+                    materia_id: row.materia_id, materia_nome: row.materia_nome,
+                    status: 'em_andamento', data_inicio: agora, data_criacao: agora,
+                    subassuntos: subs, indice_atual: 0,
+                    sem_conclusao_teoria: !row.temConcl
                 };
+                rmSalvar(() => { rmMostrar('sessao'); rmRenderSessao(); });
+            };
+        };
+
+        // ---------- tela da sessão ----------
+        const rmCarregarCtx = (sub, cb) => {
+            const tx = db.transaction(['assuntos', 'materias', 'questoes'], 'readonly');
+            const ctx = { ass: null, rootMat: null, qDB: {} };
+            let allMat = [];
+            tx.objectStore('assuntos').get(sub.assunto_id).onsuccess = (e) => { ctx.ass = e.target.result; };
+            tx.objectStore('materias').getAll().onsuccess = (e) => { allMat = e.target.result || []; };
+            tx.objectStore('questoes').getAll().onsuccess = (e) => { (e.target.result || []).forEach(q => { ctx.qDB[Number(q.id)] = q; }); };
+            tx.oncomplete = () => {
+                if (ctx.ass) {
+                    const rootId = getRootMateriaGeralId(ctx.ass.materia_id, allMat);
+                    ctx.rootMat = allMat.find(m => Number(m.id) === Number(rootId)) || null;
+                }
+                cb(ctx);
+            };
+        };
+
+        const rmDesempenho = (sub) => {
+            const qs = sub.questoes || [];
+            const total = qs.length;
+            const acertos = qs.filter(q => q.resultado_sessao === 'Correto').length;
+            const erros = qs.filter(q => q.resultado_sessao === 'Errado').length;
+            const bruta = total > 0 ? (acertos / total) * 100 : 0;
+            const liquida = total > 0 ? Math.max(0, acertos - erros) / total * 100 : 0;
+            const zona = bruta >= 80 ? 'Excelência' : (bruta >= 60 ? 'Alerta' : 'Perigo');
+            return { total, acertos, erros, bruta, liquida, zona };
+        };
+
+        window.rmRenderSessao = () => {
+            const root = document.getElementById('rm-sessao-root');
+            const sub = rmSub();
+            if (!root || !sub) return;
+            rmCarregarCtx(sub, (ctx) => {
+                rmCtx = ctx;
+                const ass = ctx.ass || {};
+                const total = rmSessao.subassuntos.length;
+                const feitos = rmSessao.subassuntos.filter(s => s.estado !== 'pendente').length;
+                const pct = total > 0 ? Math.round((feitos / total) * 100) : 0;
+                const nbLink = ctx.rootMat ? (ctx.rootMat.notebook_link || ctx.rootMat.caderno_link || '').trim() : '';
+                const hier = typeof textoHierarquiaAssunto === 'function' && ctx.ass ? textoHierarquiaAssunto(ctx.ass) : '';
+                const links = (ass.pdf_data && String(ass.pdf_data).trim()) ? renderPDFLinks(ass.pdf_data, ass.pdf_name) : '';
+                const fasePassos = sub.questoes.length > 0 ? 2 : 1;
+                const faseTxt = sub.fase === 'questoes' ? `Etapa 1 de ${fasePassos} · Questões` : `Etapa ${fasePassos} de ${fasePassos} · Teoria`;
+
+                root.innerHTML = `
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <span class="bg-blue-950 text-blue-300 border border-blue-800 text-xs font-medium px-2.5 py-1 rounded-full font-mono">${rmEsc(rmSessao.materia_nome)}</span>
+                                <span class="text-xs text-gray-400 ml-2">Subassunto ${rmSessao.indice_atual + 1} de ${total} · ${feitos} concluídos ou pulados</span>
+                            </div>
+                            <button onclick="rmPausar()" class="flex items-center space-x-1.5 bg-gray-700 hover:bg-gray-600 text-gray-200 font-medium text-xs py-1.5 px-3 rounded-lg transition"><i data-lucide="pause" class="w-4 h-4"></i><span>Pausar e sair</span></button>
+                        </div>
+                        <div class="h-1.5 bg-gray-900 rounded-full overflow-hidden"><div class="h-full bg-blue-500 rounded-full" style="width:${pct}%"></div></div>
+                    </div>
+
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-3">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <h3 class="text-xl font-medium text-white">${rmEsc(sub.nome)}</h3>
+                                <p class="text-xs text-gray-400 mt-0.5">${rmEsc(hier)}</p>
+                            </div>
+                            <span class="text-xxs bg-gray-750 border border-gray-600 text-gray-300 py-0.5 px-2 rounded font-medium shrink-0">${faseTxt}</span>
+                        </div>
+                        <div class="flex items-center flex-wrap gap-2 pt-3 border-t border-gray-700/50">
+                            <div class="flex items-center flex-wrap gap-2 flex-1">
+                                <button onclick="abrirResumoTelaCheiaRevisao(${sub.assunto_id})" class="flex items-center space-x-1.5 bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 font-medium py-1.5 px-3 rounded-lg transition text-xs"><i data-lucide="book-open" class="w-4 h-4 text-yellow-400"></i><span>Ler resumo do assunto</span></button>
+                                <button onclick="abrirModalEditarResumoVespera(${sub.assunto_id})" class="flex items-center space-x-1.5 bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 font-medium py-1.5 px-3 rounded-lg transition text-xs"><i data-lucide="zap" class="w-4 h-4 text-yellow-400"></i><span>Resumo de véspera</span></button>
+                                ${nbLink ? `<a href="${rmEsc(nbLink)}" target="_blank" rel="noopener noreferrer" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded-lg transition text-xs"><i data-lucide="book-open" class="w-3.5 h-3.5 text-gray-400"></i><span>NotebookLM</span></a>` : ''}
+                                <button onclick="abrirModalAnotarInsight(null, 'revisao-materia', ${sub.assunto_id})" class="flex items-center space-x-1.5 bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 font-medium py-1.5 px-3 rounded-lg transition text-xs"><i data-lucide="lightbulb" class="w-4 h-4 text-yellow-400"></i><span>Anotar insight</span></button>
+                            </div>
+                            <button onclick="rmPularSub()" class="flex items-center space-x-1.5 bg-gray-700 hover:bg-gray-600 text-gray-200 font-medium py-1.5 px-3 rounded-lg transition text-xs"><i data-lucide="skip-forward" class="w-4 h-4"></i><span>Pular subassunto</span></button>
+                        </div>
+                        ${links ? `<div class="flex flex-wrap items-center gap-2 pt-3 border-t border-gray-700/50"><span class="text-xxs text-gray-400 font-medium font-mono shrink-0">Links de aula / Drive:</span>${links}</div>` : ''}
+                    </div>
+
+                    <div id="rm-fase-conteudo"></div>`;
+
+                if (sub.fase === 'questoes') rmRenderFaseQuestoes(sub);
+                else rmRenderFaseTeoria(sub);
+                if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+            });
+        };
+
+        const rmCardQuestao = (item, idx) => {
+            const q = rmCtx.qDB[item.id] || {};
+            const badges = [];
+            if (q.banca) badges.push(`<span class="bg-blue-950 text-blue-300 font-medium font-mono text-xxs px-2 py-0.5 rounded border border-blue-800">${rmEsc(q.banca)}</span>`);
+            if (q.cargo) badges.push(`<span class="bg-gray-800 text-gray-300 font-semibold text-xxs px-2 py-0.5 rounded border border-gray-700">${rmEsc(q.cargo)}</span>`);
+            if (q.ano) badges.push(`<span class="bg-gray-800 text-gray-300 font-mono text-xxs px-2 py-0.5 rounded border border-gray-700">${rmEsc(q.ano)}</span>`);
+            const id = item.id;
+            return `
+                <div id="rm-card-${id}" class="bg-gray-900 border border-gray-750 rounded-xl p-5 md:p-6 space-y-4 shadow transition-colors duration-300">
+                    <div class="flex flex-wrap justify-between items-center gap-x-2 gap-y-1 pb-3 border-b border-gray-700">
+                        <span class="text-sm text-blue-400 font-medium font-mono">Questão #${idx + 1} <span class="text-gray-400 text-xs font-sans font-normal">(${q.vezes_feita || 0}x feitas)</span></span>
+                        <span id="rm-lbl-${id}" class="text-xxs bg-gray-900 px-2 py-0.5 rounded font-medium font-mono text-gray-400 shrink-0">Pendente</span>
+                    </div>
+                    ${badges.length ? `<div class="flex flex-wrap gap-1.5 items-center pb-1">${badges.join('')}</div>` : ''}
+                    <p class="text-sm md:text-base text-gray-100 font-medium leading-relaxed whitespace-pre-line">${q.enunciado || ''}</p>
+                    <div>
+                        <label class="block text-xxs text-gray-400 mb-0.5 font-medium">Rascunho de resposta</label>
+                        <textarea id="rm-rascunho-${id}" rows="4" oninput="rmRascunho(${id}, this.value)" onchange="rmSalvar()" class="w-full bg-gray-900 border border-gray-750 rounded text-xs py-1 px-2 text-white focus:outline-none focus:border-blue-500">${rmEsc(item.resposta || '')}</textarea>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <button onclick="rmToggleGab(${id})" class="text-xxs bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 py-1 px-2.5 rounded transition font-medium flex items-center space-x-1"><i data-lucide="key" class="w-3 h-3"></i><span>Mostrar gabarito</span></button>
+                        <div class="flex items-center gap-1.5 w-full md:w-auto">
+                            <button onclick="rmJulgar(${id}, 'Correto')" class="flex-1 md:flex-none bg-green-700 hover:bg-green-600 text-white text-sm md:text-xxs py-2.5 md:py-1 px-2.5 rounded transition font-medium">Acertei</button>
+                            <button onclick="rmJulgar(${id}, 'Errado')" class="flex-1 md:flex-none bg-red-700 hover:bg-red-600 text-white text-sm md:text-xxs py-2.5 md:py-1 px-2.5 rounded transition font-medium">Errei</button>
+                        </div>
+                    </div>
+                    <div id="rm-gab-${id}" class="${item.gab_aberto ? '' : 'hidden'} bg-gray-900 border border-gray-800 rounded p-3 text-xs text-green-400 space-y-2">
+                        <div><strong>Gabarito oficial:</strong> ${q.gabarito || ''}</div>
+                        ${q.comentarios ? `<div class="pt-2 border-t border-gray-800 text-gray-300"><strong>Comentários explicativos:</strong><p class="whitespace-pre-line mt-1 text-sm text-gray-200 leading-relaxed">${q.comentarios}</p></div>` : ''}
+                    </div>
+                    <div id="rm-form-${id}" class="hidden bg-red-950/40 border border-red-900/50 rounded-lg p-2.5 space-y-2 text-xs">
+                        <p class="font-medium text-red-300 flex items-center space-x-1"><i data-lucide="alert-triangle" class="w-4 h-4"></i><span>Mapear no Caderno de Erros</span></p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div><label class="block text-xxs text-gray-400">Tipo de erro</label><select id="rm-tipo-${id}" class="w-full bg-gray-900 border border-gray-850 rounded text-xxs py-1 px-1.5 text-white">${getErrorTypesHTML()}</select></div>
+                            <div><label class="block text-xxs text-gray-400">O que você errou?</label><input type="text" id="rm-desc-${id}" placeholder="Explique seu erro" class="w-full bg-gray-900 border border-gray-850 rounded text-xxs py-1 px-1.5 text-white"></div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div><label class="block text-xxs text-gray-400">Regra correta / aprendizado</label><input type="text" id="rm-regra-${id}" placeholder="O aprendizado" class="w-full bg-gray-900 border border-gray-850 rounded text-xxs py-1 px-1.5 text-white"></div>
+                            <div><label class="block text-xxs text-gray-400">Observações</label><input type="text" id="rm-obs-${id}" placeholder="Outros pontos" class="w-full bg-gray-900 border border-gray-850 rounded text-xxs py-1 px-1.5 text-white"></div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="rmConfirmarErro(${id})" class="flex-1 bg-red-800 hover:bg-red-700 text-white font-medium py-1 px-2 rounded text-xxs transition">Enviar ao Caderno de Erros</button>
+                            <button onclick="rmNaoEnviar(${id})" class="bg-gray-700 hover:bg-gray-600 text-gray-200 font-medium py-1 px-3 rounded text-xxs transition">Não enviar</button>
+                        </div>
+                    </div>
+                </div>`;
+        };
+
+        const rmAtualizarCard = (qId) => {
+            const sub = rmSub();
+            const item = sub && sub.questoes.find(x => x.id === qId);
+            if (!item) return;
+            const lbl = document.getElementById(`rm-lbl-${qId}`);
+            const card = document.getElementById(`rm-card-${qId}`);
+            const form = document.getElementById(`rm-form-${qId}`);
+            if (!lbl || !card) return;
+            card.classList.remove('border-gray-750', 'border-green-800/80', 'bg-green-950/10', 'border-red-900/60', 'bg-red-950/5');
+            if (item.resultado_sessao === 'Correto') {
+                lbl.innerText = 'Correto';
+                lbl.className = 'text-xxs bg-green-950 px-2 py-0.5 rounded font-medium font-mono text-green-400 border border-green-800';
+                card.classList.add('border-green-800/80', 'bg-green-950/10');
+                if (form) form.classList.add('hidden');
+            } else if (item.resultado_sessao === 'Errado') {
+                lbl.innerText = 'Errado';
+                lbl.className = 'text-xxs bg-red-950 px-2 py-0.5 rounded font-medium font-mono text-red-400 border border-red-900';
+                card.classList.add('border-red-900/60', 'bg-red-950/5');
+                if (form && !item.decidiu_caderno) form.classList.remove('hidden');
+            } else {
+                lbl.innerText = 'Pendente';
+                lbl.className = 'text-xxs bg-gray-900 px-2 py-0.5 rounded font-medium font-mono text-gray-400 shrink-0';
+                card.classList.add('border-gray-750');
+            }
+        };
+
+        const rmAtualizarContadores = () => {
+            const sub = rmSub();
+            const el = document.getElementById('rm-contadores');
+            if (!sub || !el) return;
+            const d = rmDesempenho(sub);
+            const pend = d.total - d.acertos - d.erros;
+            el.innerHTML = `<span class="text-green-400">${d.acertos} acertos</span> · <span class="text-red-400">${d.erros} erros</span> · <span class="text-gray-400">${pend} pendentes</span>`;
+        };
+
+        const rmRenderFaseQuestoes = (sub) => {
+            const c = document.getElementById('rm-fase-conteudo');
+            if (!c) return;
+            c.innerHTML = `
+                <div class="w-full bg-gray-800 border border-gray-700 rounded-xl p-6 flex flex-col">
+                    <div class="flex justify-between items-center mb-4 flex-wrap gap-2 pb-2 border-b border-gray-700/50">
+                        <h4 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2"><i data-lucide="check-square" class="w-6 h-6"></i><span>Sessão de questões</span></h4>
+                        <div id="rm-contadores" class="text-xs font-mono"></div>
+                    </div>
+                    <div id="rm-q-list" class="space-y-6"></div>
+                    <div class="mt-6 pt-4 border-t border-gray-700/50 flex flex-wrap justify-center gap-3">
+                        <button onclick="rmAdicionarQuestao()" class="bg-purple-950/40 hover:bg-purple-900 border border-purple-800 text-purple-300 hover:text-white text-xs font-medium py-2 px-6 rounded-xl transition flex items-center space-x-2"><i data-lucide="plus-circle" class="w-4 h-4"></i><span>Adicionar +1 questão</span></button>
+                        <button onclick="rmConcluirQuestoes()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium py-2 px-6 rounded-xl transition flex items-center space-x-2"><i data-lucide="arrow-right" class="w-4 h-4"></i><span>Concluir questões e ir para a teoria</span></button>
+                    </div>
+                </div>`;
+            const list = document.getElementById('rm-q-list');
+            list.innerHTML = sub.questoes.map((it, i) => rmCardQuestao(it, i)).join('');
+            sub.questoes.forEach(it => rmAtualizarCard(it.id));
+            rmAtualizarContadores();
+        };
+
+        window.rmRascunho = (qId, val) => {
+            const sub = rmSub();
+            const item = sub && sub.questoes.find(x => x.id === qId);
+            if (item) item.resposta = val;
+        };
+        window.rmToggleGab = (qId) => {
+            const sub = rmSub();
+            const item = sub && sub.questoes.find(x => x.id === qId);
+            const el = document.getElementById(`rm-gab-${qId}`);
+            if (!el) return;
+            el.classList.toggle('hidden');
+            if (item) item.gab_aberto = !el.classList.contains('hidden');
+        };
+
+        window.rmJulgar = (qId, resultado) => {
+            const sub = rmSub();
+            const item = sub && sub.questoes.find(x => x.id === qId);
+            if (!item || item.resultado_sessao === resultado) return;
+            const primeira = item.resultado_sessao === 'Pendente';
+            const campo = document.getElementById(`rm-rascunho-${qId}`);
+            const rasc = campo ? campo.value : (item.resposta || '');
+            item.resposta = rasc;
+            item.resultado_sessao = resultado;
+            item.gab_aberto = true;
+            const gab = document.getElementById(`rm-gab-${qId}`);
+            if (gab) gab.classList.remove('hidden');
+            if (resultado === 'Errado') item.decidiu_caderno = false;
+            rmAtualizarCard(qId);
+            rmAtualizarContadores();
+
+            const temHist = db.objectStoreNames.contains('historico_tentativas');
+            const stores = ['questoes', 'caderno_erros'];
+            if (temHist) stores.push('historico_tentativas');
+            const tx = db.transaction(stores, 'readwrite');
+            const qStore = tx.objectStore('questoes');
+            qStore.get(qId).onsuccess = (e) => {
+                const dbQ = e.target.result;
+                if (!dbQ) return;
+                dbQ.status = resultado === 'Correto' ? 'Correta' : 'Errada';
+                dbQ.resposta_usuario = rasc;
+                if (primeira) { dbQ.vezes_feita = (dbQ.vezes_feita || 0) + 1; if (rmCtx.qDB[qId]) rmCtx.qDB[qId].vezes_feita = dbQ.vezes_feita; }
+                qStore.put(dbQ);
+                if (temHist) {
+                    const hs = tx.objectStore('historico_tentativas');
+                    if (primeira) {
+                        hs.add({
+                            questao_id: qId, assunto_id: dbQ.assunto_id, materia_id: rmSessao.materia_id,
+                            data: getTodayStr(), resultado: resultado, acertou: resultado === 'Correto',
+                            revisao_materia_id: rmSessao.id
+                        }).onsuccess = (ev) => { item.tentativa_id = ev.target.result; rmSalvar(); };
+                    } else if (item.tentativa_id !== undefined && item.tentativa_id !== null) {
+                        hs.get(item.tentativa_id).onsuccess = (ev) => {
+                            const r = ev.target.result;
+                            if (r) { r.resultado = resultado; r.acertou = resultado === 'Correto'; hs.put(r); }
+                        };
+                    }
+                }
+            };
+            if (resultado === 'Correto' && !item.caderno_avancou) {
+                const cs = tx.objectStore('caderno_erros');
+                cs.getAll().onsuccess = (e) => {
+                    const err = (e.target.result || []).find(x => Number(x.questao_id) === Number(qId) && x.status !== 'Superado');
+                    if (!err) return;
+                    item.caderno_avancou = true;
+                    const intervals = typeof getErrorIntervals === 'function' ? getErrorIntervals() : [1, 7, 15, 30, 60];
+                    const nivel = err.nivel_revisao || 1;
+                    if (nivel >= 5) {
+                        err.status = 'Superado';
+                    } else {
+                        err.nivel_revisao = nivel + 1;
+                        err.proxima_revisao = addDaysToLocalStr(getTodayStr(), intervals[nivel] || 1);
+                    }
+                    cs.put(err);
+                    rmSalvar();
+                };
+            }
+            tx.oncomplete = () => { try { invalidateSimuladoCache(); } catch (e) {} };
+            rmSalvar();
+        };
+
+        window.rmNaoEnviar = (qId) => {
+            const sub = rmSub();
+            const item = sub && sub.questoes.find(x => x.id === qId);
+            if (item) { item.decidiu_caderno = true; rmSalvar(); }
+            const f = document.getElementById(`rm-form-${qId}`);
+            if (f) f.classList.add('hidden');
+        };
+
+        window.rmConfirmarErro = (qId) => {
+            const val = (p) => { const el = document.getElementById(`${p}-${qId}`); return el ? el.value.trim() : ''; };
+            const tipo = val('rm-tipo') || 'N/A', desc = val('rm-desc'), regra = val('rm-regra'), obs = val('rm-obs');
+            const tx = db.transaction(['caderno_erros'], 'readwrite');
+            const store = tx.objectStore('caderno_erros');
+            store.getAll().onsuccess = (e) => {
+                const existente = (e.target.result || []).find(x => parseInt(x.questao_id, 10) === qId);
+                const hoje = getTodayStr();
+                const amanha = addDaysToLocalStr(hoje, 1);
+                const fim = (msg, tipoMsg) => {
+                    showToast(msg, tipoMsg);
+                    const sub = rmSub();
+                    const item = sub && sub.questoes.find(x => x.id === qId);
+                    if (item) { item.decidiu_caderno = true; rmSalvar(); }
+                    const f = document.getElementById(`rm-form-${qId}`);
+                    if (f) f.classList.add('hidden');
+                    invalidateSimuladoCache();
+                };
+                if (existente) {
+                    existente.reincidencia = (existente.reincidencia || 0) + 1;
+                    existente.data_erro = hoje; existente.tipo_erro = tipo; existente.o_que_errei = desc;
+                    existente.regra_correta = regra; existente.status = 'Ativo'; existente.nivel_revisao = 1;
+                    existente.proxima_revisao = amanha; existente.observacoes = obs;
+                    store.put(existente).onsuccess = () => fim("Caderno de erros atualizado (reincidência registrada)", "warning");
+                } else {
+                    store.add({
+                        questao_id: qId, data_erro: hoje, tipo_erro: tipo, o_que_errei: desc, regra_correta: regra,
+                        reincidencia: 0, status: 'Ativo', observacoes: obs, nivel_revisao: 1, proxima_revisao: amanha
+                    }).onsuccess = () => fim("Enviado ao Caderno de Erros", "success");
+                }
+            };
+        };
+
+        window.rmAdicionarQuestao = () => {
+            const sub = rmSub();
+            if (!sub) return;
+            const stores = ['questoes'];
+            const temHist = db.objectStoreNames.contains('historico_tentativas');
+            if (temHist) stores.push('historico_tentativas');
+            const tx = db.transaction(stores, 'readonly');
+            let todasQ = [], hist = [];
+            tx.objectStore('questoes').getAll().onsuccess = (e) => { todasQ = e.target.result || []; };
+            if (temHist) tx.objectStore('historico_tentativas').getAll().onsuccess = (e) => { hist = e.target.result || []; };
+            tx.oncomplete = () => {
+                const usadas = new Set(sub.questoes.map(q => q.id));
+                const livres = todasQ.filter(q => Number(q.assunto_id) === sub.assunto_id && !usadas.has(Number(q.id)));
+                if (livres.length === 0) { showToast("Não há mais questões cadastradas para este assunto", "warning"); return; }
+                const q = rmEscolher(livres, rmMapaUltima(hist), 1)[0];
+                const item = { id: Number(q.id), resposta: '', resultado_sessao: 'Pendente' };
+                sub.questoes.push(item);
+                rmCtx.qDB[item.id] = q;
+                const list = document.getElementById('rm-q-list');
+                if (list) {
+                    list.insertAdjacentHTML('beforeend', rmCardQuestao(item, sub.questoes.length - 1));
+                    rmAtualizarCard(item.id);
+                    if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+                }
+                rmAtualizarContadores();
+                rmSalvar();
+            };
+        };
+
+        // Fecha o ciclo de revisão por questões do subassunto (mesma regra de concluirRevisaoAssunto).
+        window.rmConcluirQuestoes = () => {
+            const sub = rmSub();
+            if (!sub) return;
+            const d = rmDesempenho(sub);
+            if (d.total - d.acertos - d.erros > 0) {
+                showToast(`Responda todas as ${d.total} questões antes de continuar`, "warning");
+                return;
+            }
+            const hoje = getTodayStr();
+            const tx = db.transaction(['revisoes', 'assuntos'], 'readwrite');
+            const revStore = tx.objectStore('revisoes');
+            const assStore = tx.objectStore('assuntos');
+            revStore.getAll().onsuccess = (e) => {
+                const pendentes = (e.target.result || []).filter(r => Number(r.assunto_id) === sub.assunto_id && r.status === 'Pendente');
+                assStore.get(sub.assunto_id).onsuccess = (eA) => {
+                    const ass = eA.target.result;
+                    if (!ass) return;
+                    const intervals = getRevisionIntervals();
+                    const nivelAtual = ass.nivel_revisao || 1;
+                    const pctMin = getEvolucaoPctConfig();
+                    const pct = Math.round((d.acertos / d.total) * 100);
+                    let novoNivel = nivelAtual, dias;
+                    if (pct >= pctMin) {
+                        if (nivelAtual < 5) { novoNivel = nivelAtual + 1; dias = getIntervaloComPeso(ass.materia_id, intervals[novoNivel]); }
+                        else { novoNivel = 5; dias = getIntervaloComPeso(ass.materia_id, 60); }
+                    } else {
+                        dias = getIntervaloComPeso(ass.materia_id, intervals[nivelAtual]);
+                    }
+                    pendentes.forEach(r => { r.status = 'Concluida'; r.data_realizada = hoje; revStore.put(r); });
+                    ass.nivel_revisao = novoNivel;
+                    assStore.put(ass);
+                    revStore.add({ assunto_id: sub.assunto_id, data_agendada: addDaysToLocalStr(hoje, dias), data_realizada: null, status: 'Pendente' });
+                    sub.nivel_antes = nivelAtual; sub.nivel_depois = novoNivel; sub.dias_proxima = dias;
+                };
+            };
+            tx.oncomplete = () => {
+                sub.acertos = d.acertos; sub.erros = d.erros; sub.total = d.total;
+                sub.fase = 'teoria';
+                rmSalvar(() => {
+                    try { invalidateSimuladoCache(); loadAllData(); } catch (e) {}
+                    rmRenderSessao();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            };
+        };
+
+        const rmRenderFaseTeoria = (sub) => {
+            const c = document.getElementById('rm-fase-conteudo');
+            if (!c) return;
+            const d = rmDesempenho(sub);
+            const temQ = d.total > 0;
+            const corZona = d.zona === 'Excelência' ? 'text-green-400' : (d.zona === 'Alerta' ? 'text-amber-300' : 'text-red-400');
+            c.innerHTML = `
+                <div class="bg-gray-800 border border-gray-700 rounded-xl p-6 space-y-4">
+                    <h4 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2"><i data-lucide="book-open" class="w-6 h-6"></i><span>Revisão teórica</span></h4>
+                    ${temQ ? `
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        <div class="bg-gray-900 border border-gray-750 rounded-lg p-3"><div class="text-xxs text-gray-400">Acertos</div><div class="text-lg font-mono text-white">${d.acertos}/${d.total}</div></div>
+                        <div class="bg-gray-900 border border-gray-750 rounded-lg p-3"><div class="text-xxs text-gray-400">Nota bruta</div><div class="text-lg font-mono text-white">${Math.round(d.bruta)}%</div></div>
+                        <div class="bg-gray-900 border border-gray-750 rounded-lg p-3"><div class="text-xxs text-gray-400">Nota líquida</div><div class="text-lg font-mono text-white">${Math.round(d.liquida)}%</div></div>
+                        <div class="bg-gray-900 border border-gray-750 rounded-lg p-3"><div class="text-xxs text-gray-400">Zona</div><div class="text-lg font-medium ${corZona}">${d.zona}</div></div>
+                    </div>
+                    ${sub.nivel_depois ? `<p class="text-xs text-gray-400">Revisão por questões: nível ${sub.nivel_antes} → ${sub.nivel_depois}, próxima em ${sub.dias_proxima} dias.</p>` : ''}` : `<p class="text-xs text-gray-400">Este subassunto não tem questões cadastradas.</p>`}
+                    <p id="rm-teoria-proxima" class="text-xs text-gray-300"></p>
+                    <p class="text-xs text-gray-400">Leia o resumo e os links acima. Ao marcar como revisada, vale como uma revisão teórica normal do assunto.</p>
+                    <div class="flex flex-wrap gap-3 pt-2 border-t border-gray-700/50">
+                        <button onclick="rmConcluirTeoria(false)" class="bg-green-700 hover:bg-green-600 text-white text-xs font-medium py-2 px-6 rounded-xl transition flex items-center space-x-2"><i data-lucide="check" class="w-4 h-4"></i><span>Marcar teoria como revisada</span></button>
+                        <button onclick="rmConcluirTeoria(true)" class="bg-gray-700 hover:bg-gray-600 text-gray-200 text-xs font-medium py-2 px-4 rounded-xl transition">Pular teoria</button>
+                    </div>
+                </div>`;
+            // próxima revisão teórica estimada (desempenho acumulado + peso da matéria)
+            const stores = ['assuntos'];
+            const temHist = db.objectStoreNames.contains('historico_tentativas');
+            if (temHist) stores.push('historico_tentativas');
+            const tx = db.transaction(stores, 'readonly');
+            let ass = null, tent = [];
+            tx.objectStore('assuntos').get(sub.assunto_id).onsuccess = (e) => { ass = e.target.result; };
+            if (temHist) tx.objectStore('historico_tentativas').getAll().onsuccess = (e) => { tent = (e.target.result || []).filter(t => Number(t.assunto_id) === sub.assunto_id); };
+            tx.oncomplete = () => {
+                const el = document.getElementById('rm-teoria-proxima');
+                if (!el || !ass) return;
+                const cfg = getTeoricaIntervals();
+                let dias = cfg.inicial || 15, zona = 'Iniciante';
+                if (tent.length > 0) {
+                    const rate = tent.filter(t => t.resultado === 'Correto').length / tent.length * 100;
+                    if (rate >= 80) { dias = cfg.excelencia || 60; zona = 'Excelência'; }
+                    else if (rate >= 60) { dias = cfg.alerta || 30; zona = 'Alerta'; }
+                    else { dias = cfg.perigo || 15; zona = 'Perigo'; }
+                }
+                const comPeso = getIntervaloComPeso(ass.materia_id, dias);
+                el.innerText = `Ao revisar hoje, a próxima revisão teórica será em ${rmFmt(addDaysToLocalStr(getTodayStr(), comPeso))} (${zona} no acumulado, ${comPeso} dias).`;
+            };
+            if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+        };
+
+        window.rmConcluirTeoria = (pular) => {
+            const sub = rmSub();
+            if (!sub) return;
+            if (pular) { sub.teoria_revisada = false; rmFecharSub('feito'); return; }
+            const tx = db.transaction(['insights', 'assuntos'], 'readwrite');
+            tx.objectStore('insights').openCursor().onsuccess = (e) => {
+                const cur = e.target.result;
+                if (cur) {
+                    const ins = cur.value;
+                    if (Number(ins.assunto_id) === sub.assunto_id && ins.status === 'Ativo') { ins.status = 'Incluido'; cur.update(ins); }
+                    cur.continue();
+                }
+            };
+            const aStore = tx.objectStore('assuntos');
+            aStore.get(sub.assunto_id).onsuccess = (e) => {
+                const ass = e.target.result;
+                if (!ass) return;
+                ass.ultima_revisao_teorica = getTodayStr();
+                ass.status_estudo_teorico = 'em_ciclo';
+                ass.proxima_revisao_teorica_manual = null;
+                aStore.put(ass);
+            };
+            tx.oncomplete = () => { sub.teoria_revisada = true; rmFecharSub('feito'); };
+        };
+
+        const rmFecharSub = (estado) => {
+            const sub = rmSub();
+            if (!sub) return;
+            sub.estado = estado;
+            const prox = rmSessao.subassuntos.findIndex((s, i) => i > rmSessao.indice_atual && s.estado === 'pendente');
+            const alvo = prox !== -1 ? prox : rmSessao.subassuntos.findIndex(s => s.estado === 'pendente');
+            if (alvo === -1) { rmFinalizar(); return; }
+            rmSessao.indice_atual = alvo;
+            rmSalvar(() => {
+                try { invalidateSimuladoCache(); loadAllData(); } catch (e) {}
+                rmRenderSessao();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+        };
+
+        window.rmPularSub = () => {
+            const sub = rmSub();
+            if (!sub) return;
+            const respondidas = sub.questoes.some(q => q.resultado_sessao !== 'Pendente');
+            const msg = respondidas
+                ? 'Pular este subassunto? As respostas já dadas ficam no histórico de tentativas, mas não entram na nota desta revisão.'
+                : 'Pular este subassunto? Ele não entra na nota e nenhum ciclo é alterado.';
+            if (!confirm(msg)) return;
+            rmFecharSub('pulado');
+        };
+
+        window.rmPausar = () => {
+            rmSalvar(() => {
+                showToast("Revisão pausada. Você continua de onde parou", "success");
+                rmSessao = null;
+                rmMostrar('lista');
+                window.checkMateriasManutencaoPendentes();
+            });
+        };
+
+        const rmFinalizar = () => {
+            const feitos = rmSessao.subassuntos.filter(s => s.estado === 'feito');
+            const nome = rmSessao.materia_nome;
+            if (feitos.length === 0) {
+                const id = rmSessao.id;
+                const tx = db.transaction(['simulados'], 'readwrite');
+                tx.objectStore('simulados').delete(id);
+                tx.oncomplete = () => {
+                    showToast("Todos os subassuntos foram pulados. Revisão descartada", "warning");
+                    rmSessao = null;
+                    rmMostrar('lista');
+                    window.checkMateriasManutencaoPendentes();
+                };
+                return;
+            }
+            let tot = 0, ac = 0, er = 0;
+            feitos.forEach(s => {
+                tot += s.total || 0; ac += s.acertos || 0; er += s.erros || 0;
+                s.pct_bruta = s.total > 0 ? (s.acertos / s.total) * 100 : 0;
+                s.pct_liquida = s.total > 0 ? Math.max(0, s.acertos - s.erros) / s.total * 100 : 0;
+            });
+            rmSessao.status = 'concluido';
+            rmSessao.data_conclusao = new Date().toISOString();
+            rmSessao.total_questoes = tot; rmSessao.total_acertos = ac; rmSessao.total_erros = er;
+            rmSessao.pct_bruta = tot > 0 ? (ac / tot) * 100 : 0;
+            rmSessao.pct_liquida = tot > 0 ? Math.max(0, ac - er) / tot * 100 : 0;
+            const mId = rmSessao.materia_id;
+            const resumo = rmSessao;
+            const tx = db.transaction(['simulados', 'materias'], 'readwrite');
+            tx.objectStore('simulados').put(rmSessao);
+            const mStore = tx.objectStore('materias');
+            mStore.get(mId).onsuccess = (e) => {
+                const m = e.target.result;
+                if (m && m.data_proxima_varredura_manual) { m.data_proxima_varredura_manual = null; mStore.put(m); }
+            };
+            tx.oncomplete = () => {
+                rmSessao = null;
+                try { invalidateSimuladoCache(); loadAllData(); } catch (e) {}
+                showToast(`Revisão de "${nome}" concluída: bruta ${Math.round(resumo.pct_bruta)}%, líquida ${Math.round(resumo.pct_liquida)}%`, "success", 8000);
+                rmMostrar('lista');
+                window.checkMateriasManutencaoPendentes();
+            };
+        };
+
+        window.rmExcluirRevisao = (id) => {
+            if (!confirm('Excluir esta revisão do histórico? As respostas dela deixam de contar como questões feitas. Níveis, datas, revisões de teoria, erros já enviados ao Caderno e etapas avançadas do Caderno não são desfeitos.')) return;
+            const temHist = db.objectStoreNames.contains('historico_tentativas');
+            const stores = ['simulados', 'questoes'];
+            if (temHist) stores.push('historico_tentativas');
+            const tx = db.transaction(stores, 'readwrite');
+            tx.objectStore('simulados').delete(id);
+            if (temHist) {
+                const hs = tx.objectStore('historico_tentativas');
+                const qs = tx.objectStore('questoes');
+                hs.openCursor().onsuccess = (e) => {
+                    const cur = e.target.result;
+                    if (!cur) return;
+                    const r = cur.value;
+                    if (r.revisao_materia_id === id) {
+                        const qid = r.questao_id;
+                        cur.delete();
+                        qs.get(qid).onsuccess = (eq) => {
+                            const q = eq.target.result;
+                            if (q && (q.vezes_feita || 0) > 0) { q.vezes_feita = q.vezes_feita - 1; qs.put(q); }
+                        };
+                    }
+                    cur.continue();
+                };
+            }
+            tx.oncomplete = () => {
+                showToast("Revisão excluída do histórico", "success");
+                try { invalidateSimuladoCache(); loadAllData(); } catch (e) {}
+                window.checkMateriasManutencaoPendentes();
             };
         };
 
@@ -27963,57 +28178,6 @@ function initVesperaImagePasteListeners() {
         </div>
     </div>
 
-<!-- MODAL GERAR SIMULADO DE VARREDURA (MANUTENÇÃO) (v86.117) -->
-<div id="modal-gerar-simulado-manutencao" class="hidden fixed inset-0 z-50 bg-black/80  flex items-center justify-center p-4">
-    <div class="bg-gray-800 border border-gray-700 rounded-2xl max-w-lg w-full p-6 space-y-5 text-left">
-        <div class="flex items-center justify-between border-b border-gray-700 pb-3">
-            <div class="flex items-center space-x-2 text-amber-400">
-                <i data-lucide="shield-check" class="w-6 h-6"></i>
-                <h3 class="text-[16px] leading-6 font-medium text-gray-100">Gerar Simulado de Varredura</h3>
-            </div>
-            <button onclick="window.fecharModalGerarVarredura()" class="text-gray-400 hover:text-white p-1 rounded-lg">
-                <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
-        </div>
-
-        <div class="space-y-3">
-            <div class="bg-gray-900/80 p-3.5 rounded-xl border border-gray-750">
-                <span class="text-xxs font-medium text-amber-400 block">Matéria Selecionada</span>
-                <span id="modal-varredura-materia-nome" class="text-base font-medium text-white">---</span>
-            </div>
-
-            <p class="text-xs text-gray-300">
-                Esta varredura selecionará <strong>estritamente os subassuntos que pertencem aos Concursos FOCO ativos</strong>.
-            </p>
-
-            <div class="bg-gray-900/60 p-3.5 rounded-xl border border-gray-750 space-y-2.5">
-                <label class="block text-xxs font-medium text-gray-400 ">Quantidade de Questões por Subassunto</label>
-                <div class="flex items-center space-x-3">
-                    <input type="number" id="modal-varredura-qtd-sub" min="1" max="20" value="4"
-                           oninput="window.atualizarEstimativaQtdVarredura()"
-                           class="w-24 bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-center text-sm font-medium focus:outline-none focus:border-amber-500">
-                    <span class="text-xs text-gray-300">
-                        Subassuntos elegíveis no Foco: <strong id="modal-varredura-sub-count" class="text-amber-300 font-mono">0</strong>
-                    </span>
-                </div>
-                <div class="pt-1 text-xs text-amber-400 font-mono font-medium flex items-center justify-between border-t border-gray-800 pt-2">
-                    <span>Estimativa Total de Questões:</span>
-                    <span id="modal-varredura-total-est" class="text-sm bg-amber-950 px-2.5 py-0.5 rounded border border-amber-800">0 q</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="flex items-center justify-end space-x-3 pt-2 border-t border-gray-700">
-            <button onclick="window.fecharModalGerarVarredura()" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-gray-200 text-xs font-medium rounded-xl transition">
-                Cancelar
-            </button>
-            <button onclick="window.confirmarEGerarVarredura()" class="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-gray-950 text-xs font-medium rounded-xl transition flex items-center space-x-1.5">
-                <i data-lucide="play" class="w-4 h-4"></i>
-                <span>Iniciar Prova</span>
-            </button>
-        </div>
-    </div>
-</div>
 
 <footer class="w-full text-center py-2 px-4 text-[11px] text-gray-600 font-mono border-t border-gray-800 bg-gray-900">
     v87.2 - Login por E-mail/Senha + Simulado com Respostas + Ajustes de UI
