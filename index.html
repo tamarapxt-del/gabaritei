@@ -14805,7 +14805,25 @@ const loadAllData = () => {
         };
 
         // 3. RENDER REVISION TABLE IN DASHBOARD & REVISÃO DO DIA (Excluding 0 questions & Hibernated - v71)
+        // Sessão de Revisar Questões guardada no navegador cuja revisão já foi concluída (ex.: pela
+        // Revisão por matéria, ou em outro aparelho) não deve reaparecer depois de atualizar a página.
+        const descartarSessaoRevisaoObsoleta = () => {
+            if (!activeRevisaoAssunto || window.__dadosPesadosProntos !== true) return;
+            const rid = activeRevisaoAssunto.id;
+            try {
+                db.transaction(['revisoes'], 'readonly').objectStore('revisoes').get(rid).onsuccess = (e) => {
+                    const r = e.target.result;
+                    if ((!r || r.status !== 'Pendente') && activeRevisaoAssunto && activeRevisaoAssunto.id === rid) {
+                        activeRevisaoAssunto = null;
+                        localStorage.removeItem('active_revisao_session');
+                        try { renderRevisoesHoje(); } catch (e2) {}
+                    }
+                };
+            } catch (eObs) {}
+        };
+
         const renderRevisoesHoje = () => {
+            descartarSessaoRevisaoObsoleta();
             const todayStr = getTodayStr();
             const tableDash = document.getElementById('table-revisoes-hoje');
             if (tableDash) tableDash.innerHTML = "";
@@ -26070,6 +26088,13 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
             tx.oncomplete = () => {
                 sub.acertos = d.acertos; sub.erros = d.erros; sub.total = d.total;
                 sub.fase = 'teoria';
+                // Se havia uma sessão de Revisar Questões aberta (guardada no navegador) para este
+                // mesmo subassunto, ela deixou de valer: a revisão foi concluída aqui.
+                try {
+                    if (activeRevisaoAssunto && Number(activeRevisaoAssunto.assunto_id) === sub.assunto_id) activeRevisaoAssunto = null;
+                    const guardada = loadActiveSessionFromLocalStorage();
+                    if (guardada && Number(guardada.assunto_id) === sub.assunto_id) localStorage.removeItem('active_revisao_session');
+                } catch (eSess) {}
                 rmSalvar(() => {
                     try { invalidateSimuladoCache(); loadAllData(); } catch (e) {}
                     rmRenderSessao();
