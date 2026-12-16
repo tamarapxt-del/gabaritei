@@ -1878,6 +1878,9 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <button onclick="switchSubCadastro('sub-tab-questoes')" id="btn-sub-tab-questoes" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200 shrink-0">
                         5. Questões
                     </button>
+                    <button onclick="switchSubCadastro('sub-tab-corrigir')" id="btn-sub-tab-corrigir" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200 shrink-0">
+                        <span>7. Questões a corrigir</span> <span id="contador-questoes-corrigir" class="ml-1 text-xxs font-mono bg-gray-800 border border-gray-700 text-gray-300 rounded px-1.5 py-0.5">0</span>
+                    </button>
                     <button onclick="switchSubCadastro('sub-tab-tarefas')" id="btn-sub-tab-tarefas" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200 shrink-0">
                         6. Tarefas
                     </button>
@@ -2634,6 +2637,13 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                  <!-- Closes sub-tab-questoes (v62 Fixes Cadastros Tarefas Click) -->
 
             <!-- SUB TAB 4: TAREFAS -->
+                <div id="sub-tab-corrigir" class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 hidden text-left">
+                    <div>
+                        <h3 class="text-base font-medium text-white">Questões a corrigir</h3>
+                        <p class="text-xs text-gray-400 mt-0.5">Questões marcadas nas aleatórias ou na revisão. Enquanto estiverem aqui, ficam fora do sorteio, dos simulados, da Véspera e da Revisão por matéria</p>
+                    </div>
+                    <div id="lista-questoes-corrigir" class="space-y-3"></div>
+                </div>
                 <div id="sub-tab-tarefas" class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 hidden text-left">
                     <h4 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
                         <i data-lucide="check-square" class="w-5 h-5 text-gray-400"></i>
@@ -3277,6 +3287,15 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <button onclick="sortearProximaQuestaoAleatoria()" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xs font-medium py-2 px-3 rounded-lg shadow transition sm:ml-auto">
                                 <i data-lucide="skip-forward" class="w-4 h-4"></i>
                                 <span>Pular</span>
+                            </button>
+                        </div>
+
+                        <!-- Item 7: marcar a questão para corrigir depois, sem interromper a sessão -->
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                            <input type="text" id="aleatoria-nota-corrigir" maxlength="300" placeholder="Nota (opcional): o que parece errado?" class="flex-1 min-w-[200px] bg-gray-950 border border-gray-750 rounded text-xxs py-1.5 px-2 text-white placeholder-gray-600 focus:outline-none focus:border-blue-500">
+                            <button type="button" onclick="marcarQuestaoParaCorrigirAleatoria()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs inline-flex items-center space-x-1.5" title="Tira a questão do sorteio até você corrigir; não conta como acerto nem erro">
+                                <i data-lucide="flag" class="w-3.5 h-3.5 text-gray-400"></i>
+                                <span>Marcar para avaliar</span>
                             </button>
                         </div>
 
@@ -4131,6 +4150,18 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <div id="diag-chart-wrapper-2" class="hidden">
                         <div id="diag-chart-matriz-consolidada"></div>
                     </div>
+                </div>
+
+                <!-- Item 8: assuntos estagnados (muitas tentativas, acerto baixo, sem melhora) -->
+                <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4">
+                    <div>
+                        <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2 border-b border-gray-750 pb-3">
+                            <i data-lucide="trending-down" class="w-5 h-5 text-gray-400"></i>
+                            <span>Assuntos que não evoluem</span>
+                        </h3>
+                        <p id="diag-estagnacao-criterio" class="text-xs text-gray-400 mt-1"></p>
+                    </div>
+                    <div id="diag-estagnacao-lista"></div>
                 </div>
 
                 <!-- SEÇÃO 3: MATRIZ COMPARATIVA DE PRONTIDÃO (TODOS OS EDITAIS) -->
@@ -5058,6 +5089,16 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 <label class="block text-xxs text-gray-300 font-medium  mb-1">% Mínimo de Acerto p/ Evoluir</label>
                                 <input type="number" id="cfg-sessao-pct-evoluir" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-center text-sm focus:outline-none focus:border-purple-500" min="1" max="100" placeholder="60">
                                 <span class="text-[11px] text-gray-500 mt-1 block">Ex: 50%, 60%, 70% ou 80%</span>
+                            </div>
+                            <div>
+                                <label class="block text-xxs text-gray-300 font-medium  mb-1">Estagnação: mínimo de tentativas</label>
+                                <input type="number" id="cfg-estag-min" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-center text-sm focus:outline-none focus:border-blue-500" min="2">
+                                <span class="text-[11px] text-gray-500 mt-1 block">Assunto só entra na lista do Diagnóstico com pelo menos essa quantidade (padrão 10)</span>
+                            </div>
+                            <div>
+                                <label class="block text-xxs text-gray-300 font-medium  mb-1">Estagnação: melhora mínima (pontos %)</label>
+                                <input type="number" id="cfg-estag-delta" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-center text-sm focus:outline-none focus:border-blue-500" min="1">
+                                <span class="text-[11px] text-gray-500 mt-1 block">Menos que isso entre o começo e o fim das tentativas conta como estagnado (padrão 10)</span>
                             </div>
                         </div>
                     </div>
@@ -8017,7 +8058,7 @@ const initDB = () => {
 
             // 4. Questões
             tx.objectStore('questoes').getAll().onsuccess = (e) => {
-                simuladoCache.questoes = e.target.result || [];
+                simuladoCache.questoes = (e.target.result || []).filter(q => !q.marcada_corrigir); // item 7: questão marcada para corrigir fica fora dos simulados
                 checkDone();
             };
 
@@ -8522,7 +8563,7 @@ const initDB = () => {
                                         </div>
                                     </div>
 
-                                    <div class="text-xs text-gray-200 leading-relaxed font-sans whitespace-pre-line bg-gray-950/40 p-3 rounded-lg border border-gray-800">
+                                    <div data-marcavel="${q.id}" class="text-xs text-gray-200 leading-relaxed font-sans whitespace-pre-line bg-gray-950/40 p-3 rounded-lg border border-gray-800">
                                         ${q.enunciado}
                                     </div>
 
@@ -9168,7 +9209,7 @@ const initDB = () => {
                                             </div>
                                         </div>
 
-                                        <div class="text-xs text-gray-200 leading-relaxed whitespace-pre-line bg-gray-950/40 p-3 rounded-lg border border-gray-800">
+                                        <div data-marcavel="${q.id}" class="text-xs text-gray-200 leading-relaxed whitespace-pre-line bg-gray-950/40 p-3 rounded-lg border border-gray-800">
                                             ${q.enunciado}
                                         </div>
 
@@ -11559,7 +11600,7 @@ const reabrirResultadoSimulado = (simId) => {
         window.salvarMatrizEditais = salvarMatrizEditais;
 
         const switchSubCadastro = (subTabId) => {
-            const tabs = ['sub-tab-concurso-materia', 'sub-tab-editais-pesos', 'sub-tab-matriz-editais', 'sub-tab-assunto', 'sub-tab-questoes', 'sub-tab-tarefas'];
+            const tabs = ['sub-tab-concurso-materia', 'sub-tab-editais-pesos', 'sub-tab-matriz-editais', 'sub-tab-assunto', 'sub-tab-questoes', 'sub-tab-corrigir', 'sub-tab-tarefas'];
             tabs.forEach(t => {
                 const el = document.getElementById(t);
                 const btn = document.getElementById(`btn-${t}`);
@@ -11587,6 +11628,7 @@ const reabrirResultadoSimulado = (simId) => {
             if (subTabId === 'sub-tab-matriz-editais') {
                 renderMatrizEditais();
             }
+            if (typeof window.refrescarQuestoesACorrigir === 'function') window.refrescarQuestoesACorrigir();
         };
 
         // --- ITEM 12 (10/12/2026): CADASTRO GUIADO PASSO A PASSO ---
@@ -16001,7 +16043,8 @@ const loadAllData = () => {
                             <span id="label-sessao-status-${q.id}" class="text-xxs  bg-gray-900 px-2 py-0.5 rounded font-medium font-mono text-gray-400 shrink-0">Pendente</span>
                         </div>
                         ${badgeHeader}
-                        <p class="text-sm md:text-base text-gray-100 font-medium leading-relaxed whitespace-pre-line">${q.enunciado}</p>
+                        ${q.marcada_corrigir ? '<span class="inline-flex items-center text-xxs font-medium bg-gray-800 border border-gray-700 text-gray-300 rounded px-2 py-0.5">Marcada para corrigir</span>' : ''}
+                        <p data-marcavel="${q.id}" class="text-sm md:text-base text-gray-100 font-medium leading-relaxed whitespace-pre-line">${q.enunciado}</p>
                         
                         <div>
                             <label class="block text-xxs text-gray-400 mb-0.5 font-medium">Rascunho de Resposta</label>
@@ -16021,6 +16064,7 @@ const loadAllData = () => {
                                         <i data-lucide="edit-3" class="w-3 h-3 text-yellow-400"></i>
                                         <span>Editar Questão</span>
                                     </button>
+                                    ${q.marcada_corrigir ? `<button onclick="resolverQuestaoCorrigida(${q.id})" class="text-xxs bg-blue-600 hover:bg-blue-500 text-white py-1 px-2.5 rounded transition font-medium flex items-center space-x-1"><i data-lucide="check" class="w-3 h-3"></i><span>Resolver</span></button>` : ''}
                                     <button onclick="abrirModalAnotarInsight(${q.id}, 'questoes', ${q.assunto_id || 'activeRevisaoAssunto.assunto_id'})" class="text-xxs bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 py-1 px-2.5 rounded transition font-medium flex items-center space-x-1" title="Anotar pegadinha ou insight para esta questão">
                                         <i data-lucide="lightbulb" class="w-3 h-3 text-gray-400"></i>
                                         <span>Anotar Insight</span>
@@ -18525,6 +18569,301 @@ const loadAllData = () => {
             }).observe(d, { attributes: true, attributeFilter: ['class'] });
         });
 
+        // Item 9: Sublinhar / Grifar / Limpar enquanto resolve a questão (só no computador).
+        // A marcação é temporária: guardada em memória por questão (posições no texto do enunciado) e
+        // reaplicada sempre que a lista é redesenhada. Não altera nem grava nada na questão.
+        window._marcasEnunciado = window._marcasEnunciado || {};
+        const ESTILO_MARCA = {
+            sub: 'text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;',
+            gri: 'background:#e8c77a;color:#1a1405;border-radius:2px;'
+        };
+        const marcavelDe = (node) => {
+            const el = node && (node.nodeType === 1 ? node : node.parentElement);
+            return el ? el.closest('[data-marcavel]') : null;
+        };
+        const offsetNoTexto = (el, node, off) => {
+            const r = document.createRange();
+            r.selectNodeContents(el);
+            r.setEnd(node, off);
+            return r.toString().length;
+        };
+        const aplicarMarcaEmIntervalo = (el, ini, fim, tipo) => {
+            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            const nos = [];
+            let pos = 0, n;
+            while ((n = walker.nextNode())) { nos.push({ n, ini: pos, fim: pos + n.nodeValue.length }); pos += n.nodeValue.length; }
+            nos.forEach(o => {
+                const a = Math.max(ini, o.ini), b = Math.min(fim, o.fim);
+                if (a >= b) return;
+                let alvo = o.n;
+                if (b - o.ini < alvo.nodeValue.length) alvo.splitText(b - o.ini);
+                if (a - o.ini > 0) alvo = alvo.splitText(a - o.ini);
+                const span = document.createElement('span');
+                span.setAttribute('data-marca', tipo);
+                span.style.cssText = ESTILO_MARCA[tipo];
+                alvo.parentNode.insertBefore(span, alvo);
+                span.appendChild(alvo);
+            });
+        };
+        const redesenharMarcas = (el) => {
+            if (el._rawHtml === undefined) el._rawHtml = el.innerHTML;
+            el.innerHTML = el._rawHtml;
+            (window._marcasEnunciado[el.getAttribute('data-marcavel')] || []).forEach(m => aplicarMarcaEmIntervalo(el, m.ini, m.fim, m.tipo));
+        };
+        window.reaplicarMarcasEnunciado = () => {
+            document.querySelectorAll('[data-marcavel]').forEach(el => {
+                const qid = el.getAttribute('data-marcavel');
+                if (el.getAttribute('data-marca-qid') === qid && el.getAttribute('data-marca-ok') === '1') return;
+                el._rawHtml = el.innerHTML;
+                el.setAttribute('data-marca-qid', qid);
+                el.setAttribute('data-marca-ok', '1');
+                if ((window._marcasEnunciado[qid] || []).length) redesenharMarcas(el);
+            });
+        };
+        const barraMarcador = () => {
+            let b = document.getElementById('barra-marcador-enunciado');
+            if (b) return b;
+            b = document.createElement('div');
+            b.id = 'barra-marcador-enunciado';
+            b.className = 'hidden fixed z-[80] items-center gap-1 bg-gray-800 border border-gray-700 rounded-lg shadow-lg p-1';
+            const btn = (acao, icone, texto) => `<button type="button" data-acao="${acao}" class="inline-flex items-center space-x-1 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xxs font-medium py-1 px-2 rounded transition"><i data-lucide="${icone}" class="w-3.5 h-3.5 text-gray-400"></i><span>${texto}</span></button>`;
+            b.innerHTML = btn('sub', 'underline', 'Sublinhar') + btn('gri', 'highlighter', 'Grifar') + btn('limpar', 'eraser', 'Limpar');
+            b.addEventListener('mousedown', (e) => e.preventDefault());
+            b.addEventListener('click', (e) => {
+                const bt = e.target.closest('button[data-acao]');
+                if (bt) aplicarAcaoMarcador(bt.getAttribute('data-acao'));
+            });
+            document.body.appendChild(b);
+            if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+            return b;
+        };
+        const selecaoMarcavel = () => {
+            const sel = window.getSelection();
+            if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
+            const r = sel.getRangeAt(0);
+            const el = marcavelDe(r.startContainer);
+            if (!el || el !== marcavelDe(r.endContainer)) return null;
+            const ini = offsetNoTexto(el, r.startContainer, r.startOffset);
+            return { el, r, ini, fim: ini + r.toString().length };
+        };
+        const aplicarAcaoMarcador = (acao) => {
+            const m = selecaoMarcavel();
+            if (!m || m.fim <= m.ini) return;
+            const qid = m.el.getAttribute('data-marcavel');
+            const lista = window._marcasEnunciado[qid] = window._marcasEnunciado[qid] || [];
+            if (acao === 'limpar') {
+                window._marcasEnunciado[qid] = lista.filter(x => x.fim <= m.ini || x.ini >= m.fim);
+            } else {
+                lista.push({ ini: m.ini, fim: m.fim, tipo: acao });
+            }
+            redesenharMarcas(m.el);
+            window.getSelection().removeAllRanges();
+            barraMarcador().classList.add('hidden');
+        };
+        const atualizarBarraMarcador = () => {
+            if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 768px)').matches) return;
+            const bar = barraMarcador();
+            const m = selecaoMarcavel();
+            if (!m) { bar.classList.add('hidden'); bar.classList.remove('flex'); return; }
+            const rect = m.r.getBoundingClientRect();
+            bar.classList.remove('hidden'); bar.classList.add('flex');
+            const w = bar.offsetWidth || 240;
+            bar.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, rect.left + rect.width / 2 - w / 2)) + 'px';
+            bar.style.top = Math.max(8, rect.top - 44) + 'px';
+        };
+        document.addEventListener('mouseup', () => setTimeout(atualizarBarraMarcador, 10));
+        document.addEventListener('keyup', (e) => { if (e.key === 'Shift' || e.key.startsWith('Arrow')) setTimeout(atualizarBarraMarcador, 10); });
+        document.addEventListener('scroll', () => { const b = document.getElementById('barra-marcador-enunciado'); if (b) { b.classList.add('hidden'); b.classList.remove('flex'); } }, true);
+        if (typeof MutationObserver !== 'undefined') {
+            let tMarca = null;
+            new MutationObserver(() => { clearTimeout(tMarca); tMarca = setTimeout(window.reaplicarMarcasEnunciado, 60); })
+                .observe(document.body, { childList: true, subtree: true });
+        }
+
+        // Item 7: questões marcadas para corrigir (campo marcada_corrigir na própria questão).
+        // Enquanto marcada, sai do sorteio das aleatórias, dos simulados, da Véspera e da Revisão por matéria.
+        // Na Revisar Questões normal continua aparecendo (com etiqueta e botão Resolver).
+        const escHtmlCorrigir = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const marcarQuestaoParaCorrigir = (qId, nota, cb) => {
+            const tx = db.transaction(['questoes'], 'readwrite');
+            const st = tx.objectStore('questoes');
+            st.get(qId).onsuccess = (e) => {
+                const q = e.target.result;
+                if (!q) return;
+                q.marcada_corrigir = true;
+                q.nota_corrigir = nota || '';
+                q.data_marcada_corrigir = new Date().toISOString();
+                st.put(q);
+            };
+            tx.oncomplete = () => { if (typeof invalidateSimuladoCache === 'function') invalidateSimuladoCache(); window.refrescarQuestoesACorrigir(); if (cb) cb(); };
+        };
+        window.marcarQuestaoParaCorrigirAleatoria = () => {
+            const state = window._aleatoriaState;
+            const q = state && state.questaoAtual;
+            if (!q || !db) return;
+            const inp = document.getElementById('aleatoria-nota-corrigir');
+            const nota = inp ? inp.value.trim() : '';
+            marcarQuestaoParaCorrigir(q.id, nota, () => {
+                if (inp) inp.value = '';
+                state.pool = (state.pool || []).filter(item => item.questao.id !== q.id);
+                showToast('Questão marcada para avaliar. Fica fora do sorteio até você corrigir', 'info');
+                if (state.pool.length === 0) {
+                    document.getElementById('aleatoria-sem-pool').classList.remove('hidden');
+                    document.getElementById('aleatoria-conteudo').classList.add('hidden');
+                } else {
+                    sortearProximaQuestaoAleatoria();
+                }
+            });
+        };
+        window.resolverQuestaoCorrigida = (qId) => {
+            const tx = db.transaction(['questoes'], 'readwrite');
+            const st = tx.objectStore('questoes');
+            st.get(Number(qId)).onsuccess = (e) => {
+                const q = e.target.result;
+                if (!q) return;
+                q.marcada_corrigir = false;
+                q.nota_corrigir = '';
+                q.data_resolvida_corrigir = new Date().toISOString();
+                st.put(q);
+            };
+            tx.oncomplete = () => {
+                if (typeof invalidateSimuladoCache === 'function') invalidateSimuladoCache();
+                showToast('Questão resolvida. Volta para o sorteio e os simulados', 'success');
+                window.refrescarQuestoesACorrigir();
+                if (typeof activeRevisaoAssunto !== 'undefined' && activeRevisaoAssunto && activeRevisaoAssunto.questoes) {
+                    const item = activeRevisaoAssunto.questoes.find(x => Number(x.id) === Number(qId));
+                    if (item) { item.marcada_corrigir = false; renderQuestoesSessao(activeRevisaoAssunto.questoes, true); }
+                }
+                if (typeof loadAllData === 'function') loadAllData();
+            };
+        };
+        window.refrescarQuestoesACorrigir = () => {
+            if (typeof db === 'undefined' || !db) return;
+            const tx = db.transaction(['questoes', 'assuntos'], 'readonly');
+            let qs = [], ass = [];
+            tx.objectStore('questoes').getAll().onsuccess = (e) => { qs = e.target.result || []; };
+            tx.objectStore('assuntos').getAll().onsuccess = (e) => { ass = e.target.result || []; };
+            tx.oncomplete = () => {
+                const marcadas = qs.filter(q => q.marcada_corrigir).sort((a, b) => String(a.data_marcada_corrigir || '').localeCompare(String(b.data_marcada_corrigir || '')));
+                const cont = document.getElementById('contador-questoes-corrigir');
+                if (cont) cont.innerText = String(marcadas.length);
+                const lista = document.getElementById('lista-questoes-corrigir');
+                if (!lista) return;
+                if (marcadas.length === 0) {
+                    lista.innerHTML = '<p class="text-xs text-gray-500">Nenhuma questão marcada para corrigir</p>';
+                    return;
+                }
+                const G = 'bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs inline-flex items-center space-x-1.5';
+                lista.innerHTML = marcadas.map(q => {
+                    const a = ass.find(x => Number(x.id) === Number(q.assunto_id));
+                    const nomeAss = a ? (a.nome_assunto || a.nome || `Assunto ${a.id}`) : 'Assunto removido';
+                    const data = q.data_marcada_corrigir ? new Date(q.data_marcada_corrigir).toLocaleDateString('pt-BR') : '';
+                    const trecho = String(q.enunciado || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 220);
+                    return `<div class="bg-gray-900 border border-gray-750 rounded-lg p-3 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs text-gray-300 font-medium">${escHtmlCorrigir(nomeAss)}</span>
+                            <span class="text-xxs text-gray-500 font-mono">${q.banca ? escHtmlCorrigir(q.banca) + ' · ' : ''}Marcada em ${data}</span>
+                        </div>
+                        <p class="text-xs text-gray-400 leading-relaxed">${escHtmlCorrigir(trecho)}${trecho.length >= 220 ? '…' : ''}</p>
+                        ${q.nota_corrigir ? `<p class="text-xs text-gray-200 bg-gray-950/60 border border-gray-800 rounded p-2"><span class="text-gray-500">Nota:</span> ${escHtmlCorrigir(q.nota_corrigir)}</p>` : ''}
+                        <div class="flex flex-wrap items-center gap-2">
+                            ${a ? `<button type="button" onclick="abrirDriveAulaSubassuntoVespera(${a.id})" class="${G}"><i data-lucide="video" class="w-3.5 h-3.5 text-gray-400"></i><span>Abrir aula</span></button>` : ''}
+                            <button type="button" onclick="abrirEditarQuestaoModal(${q.id})" class="${G}"><i data-lucide="edit-3" class="w-3.5 h-3.5 text-gray-400"></i><span>Editar Questão</span></button>
+                            <button type="button" onclick="resolverQuestaoCorrigida(${q.id})" class="bg-blue-600 hover:bg-blue-500 text-white font-medium py-1 px-2.5 rounded shadow transition text-xxs inline-flex items-center space-x-1.5"><i data-lucide="check" class="w-3.5 h-3.5"></i><span>Marcar como resolvida</span></button>
+                        </div>
+                    </div>`;
+                }).join('');
+                if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+            };
+        };
+
+        // Item 8: Diagnóstico de Prova — assuntos estagnados (muitas tentativas, acerto baixo e sem melhora).
+        const getEstagMinTentativas = () => { const v = parseInt(localStorage.getItem('config_estag_min_tentativas'), 10); return (isNaN(v) || v < 2) ? 10 : v; };
+        const getEstagDeltaPP = () => { const v = parseFloat(localStorage.getItem('config_estag_delta_pp')); return (isNaN(v) || v <= 0) ? 10 : v; };
+        const renderEstagnacaoDiagnostico = () => {
+            const box = document.getElementById('diag-estagnacao-lista');
+            if (!box || typeof db === 'undefined' || !db) return;
+            const stores = ['concursos', 'concurso_materia', 'concurso_pesos', 'materias', 'assuntos', 'historico_tentativas'];
+            const tx = db.transaction(stores, 'readonly');
+            const d = {};
+            stores.forEach(s => { tx.objectStore(s).getAll().onsuccess = (e) => { d[s] = e.target.result || []; }; });
+            tx.oncomplete = () => {
+                const minTent = getEstagMinTentativas();
+                const delta = getEstagDeltaPP();
+                const limiar = getEvolucaoPctConfig();
+                const info = document.getElementById('diag-estagnacao-criterio');
+                if (info) info.innerText = `Assuntos dos concursos foco com ${minTent}+ tentativas, acerto abaixo de ${limiar}% e menos de ${delta} pontos de melhora entre o começo e o fim`;
+
+                const focoIds = getConcursosFocoIdsAtivos(d.concursos);
+                const assuntosFoco = new Set();
+                focoIds.forEach(cid => {
+                    const f = getConcursoLinkedSubjects(cid, d.concurso_pesos, d.concurso_materia, d.assuntos, d.materias);
+                    if (!f || f.isEmpty) return;
+                    const fullMat = new Set(Array.from(f.fullMateriaIds).map(Number));
+                    const espec = new Set(Array.from(f.specificAssuntoIds).map(Number));
+                    d.assuntos.forEach(a => {
+                        if (espec.has(Number(a.id))) { assuntosFoco.add(Number(a.id)); return; }
+                        const ids = [a.materia_id, a.materia_l1_id, a.materia_l2_id, a.materia_l3_id, a.materia_l4_id].filter(x => x !== null && x !== undefined && x !== '').map(Number);
+                        if (ids.some(m => fullMat.has(m))) assuntosFoco.add(Number(a.id));
+                    });
+                });
+
+                const porAssunto = {};
+                d.historico_tentativas.forEach(h => {
+                    const aid = Number(h.assunto_id);
+                    if (!aid || !assuntosFoco.has(aid)) return;
+                    (porAssunto[aid] = porAssunto[aid] || []).push(h);
+                });
+                const hojeStr = getTodayStr();
+                const linhas = [];
+                Object.keys(porAssunto).forEach(k => {
+                    const aid = Number(k);
+                    const lista = porAssunto[aid].slice().sort((x, y) => String(x.data || '').localeCompare(String(y.data || '')) || ((x.id || 0) - (y.id || 0)));
+                    const n = lista.length;
+                    if (n < minTent) return;
+                    const acertos = (arr) => arr.filter(h => h.resultado === 'Correto' || h.acertou === true).length;
+                    const total = (acertos(lista) / n) * 100;
+                    if (total >= limiar) return;
+                    const m = Math.min(10, Math.floor(n / 2));
+                    const inicio = (acertos(lista.slice(0, m)) / m) * 100;
+                    const atual = (acertos(lista.slice(n - m)) / m) * 100;
+                    if (atual - inicio >= delta) return;
+                    const ass = d.assuntos.find(a => Number(a.id) === aid);
+                    if (!ass) return;
+                    const rootId = typeof getRootMateriaGeralId === 'function' ? getRootMateriaGeralId(ass.materia_id, d.materias) : ass.materia_id;
+                    const mat = d.materias.find(x => Number(x.id) === Number(rootId));
+                    const cfgT = getTeoricaIntervals();
+                    const intervalo = total >= 80 ? (cfgT.excelencia || 60) : total >= 60 ? (cfgT.alerta || 30) : (cfgT.perigo || 15);
+                    let due = ass.proxima_revisao_teorica_manual || (ass.ultima_revisao_teorica ? addDaysToLocalStr(ass.ultima_revisao_teorica, intervalo) : addDaysToLocalStr(ass.data_cadastro || hojeStr, 15));
+                    linhas.push({ aid, nome: ass.nome_assunto || ass.nome || `Assunto ${aid}`, materia: mat ? mat.nome : '', n, inicio: Math.round(inicio), atual: Math.round(atual), due });
+                });
+                linhas.sort((a, b) => b.n - a.n);
+
+                if (linhas.length === 0) {
+                    box.innerHTML = '<p class="text-xs text-gray-500">Nenhum assunto estagnado nos concursos foco</p>';
+                    return;
+                }
+                const G = 'bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs inline-flex items-center space-x-1.5';
+                box.innerHTML = `<div class="overflow-x-auto"><table class="w-full text-left text-xs min-w-[640px] bg-gray-900">
+                    <thead class="bg-gray-750 text-gray-300 font-mono border-b border-gray-700"><tr>
+                        <th class="p-3">Assunto</th><th class="p-3 text-center">Tentativas</th><th class="p-3 text-center">Começo → atual</th><th class="p-3 text-center">Próxima revisão da teoria</th><th class="p-3"></th>
+                    </tr></thead>
+                    <tbody class="divide-y divide-gray-750">` + linhas.map(l => {
+                        const atraso = typeof textoAtrasoRevisao === 'function' ? textoAtrasoRevisao(l.due) : { texto: '', atrasada: false };
+                        return `<tr class="hover:bg-gray-800/50">
+                            <td class="p-3"><div class="font-medium text-gray-100">${escHtmlEstag(l.nome)}</div><div class="text-xxs text-gray-500">${escHtmlEstag(l.materia)}</div></td>
+                            <td class="p-3 text-center font-mono">${l.n}</td>
+                            <td class="p-3 text-center font-mono">${l.inicio}% → ${l.atual}%</td>
+                            <td class="p-3 text-center font-mono">${safeFormatDate(l.due)}${atraso.texto ? `<div class="text-xxs ${atraso.atrasada ? 'text-red-400' : 'text-gray-500'}">${atraso.texto}</div>` : ''}</td>
+                            <td class="p-3 text-right"><button type="button" onclick="carregarSessaoTeoria(${l.aid})" class="${G}"><i data-lucide="book-open" class="w-3.5 h-3.5 text-gray-400"></i><span>Revisar teoria</span></button></td>
+                        </tr>`;
+                    }).join('') + `</tbody></table></div>`;
+                if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+            };
+        };
+        const escHtmlEstag = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        window.renderEstagnacaoDiagnostico = renderEstagnacaoDiagnostico;
+
         const toggleAjustarDataTeoria = (cancel = false) => {
             const d = document.getElementById('bib-teoria-ajustar-div');
             if (!d) return;
@@ -19147,6 +19486,7 @@ const loadAllData = () => {
                         }
 
                         invalidateSimuladoCache(); loadAllData();
+                        if (window.refrescarQuestoesACorrigir) setTimeout(window.refrescarQuestoesACorrigir, 500);
                     };
                 }
             };
@@ -20129,6 +20469,10 @@ const loadAllData = () => {
                 if (qEl) qEl.value = getSessaoQtdConfig();
                 const pEl = document.getElementById('cfg-sessao-pct-evoluir');
                 if (pEl) pEl.value = getEvolucaoPctConfig();
+                const emEl = document.getElementById('cfg-estag-min');
+                if (emEl) emEl.value = getEstagMinTentativas();
+                const edEl = document.getElementById('cfg-estag-delta');
+                if (edEl) edEl.value = getEstagDeltaPP();
             }
             renderConfiguracaoTiposErro();
             renderStudyCategoriesConfig();
@@ -20282,6 +20626,10 @@ const loadAllData = () => {
             const pVal = parseInt(document.getElementById('cfg-sessao-pct-evoluir').value, 10);
             localStorage.setItem('config_qtd_questoes_sessao', (isNaN(qVal) || qVal <= 0) ? 5 : qVal);
             localStorage.setItem('config_pct_acerto_evoluir', (isNaN(pVal) || pVal <= 0) ? 60 : pVal);
+            const emVal = parseInt((document.getElementById('cfg-estag-min') || {}).value, 10);
+            const edVal = parseFloat((document.getElementById('cfg-estag-delta') || {}).value);
+            localStorage.setItem('config_estag_min_tentativas', (isNaN(emVal) || emVal < 2) ? 10 : emVal);
+            localStorage.setItem('config_estag_delta_pp', (isNaN(edVal) || edVal <= 0) ? 10 : edVal);
 
             intervalsMap[1] = rev[1];
             intervalsMap[2] = rev[2];
@@ -22398,6 +22746,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
         function renderDiagnosticoProva() {
             updateVisaoDiagnosticoButtons();
+            if (typeof renderEstagnacaoDiagnostico === 'function') renderEstagnacaoDiagnostico();
             const containerButtons = document.getElementById('diag-foco-buttons-container');
             const tbodyMaterias = document.getElementById('tbody-diag-materias');
             const tbodyConsolidada = document.getElementById('tbody-diag-matriz-consolidada');
@@ -25939,7 +26288,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     .map(a => ({ id: Number(a.id), nome: a.nome_assunto || a.nome || `Assunto ${a.id}` }))
                     .sort(rmCompararSub)
                     .map((a, i) => {
-                        const doAssunto = todasQ.filter(q => Number(q.assunto_id) === a.id);
+                        const doAssunto = todasQ.filter(q => Number(q.assunto_id) === a.id && !q.marcada_corrigir);
                         const sel = rmEscolher(doAssunto, ultima, qtd);
                         return {
                             assunto_id: a.id, nome: a.nome, ordem: i + 1,
@@ -26059,7 +26408,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                         <span id="rm-lbl-${id}" class="text-xxs bg-gray-900 px-2 py-0.5 rounded font-medium font-mono text-gray-400 shrink-0">Pendente</span>
                     </div>
                     ${badges.length ? `<div class="flex flex-wrap gap-1.5 items-center pb-1">${badges.join('')}</div>` : ''}
-                    <p class="text-sm md:text-base text-gray-100 font-medium leading-relaxed whitespace-pre-line">${q.enunciado || ''}</p>
+                    <p data-marcavel="${q.id}" class="text-sm md:text-base text-gray-100 font-medium leading-relaxed whitespace-pre-line">${q.enunciado || ''}</p>
                     <div>
                         <label class="block text-xxs text-gray-400 mb-0.5 font-medium">Rascunho de resposta</label>
                         <textarea id="rm-rascunho-${id}" rows="4" oninput="rmRascunho(${id}, this.value)" onchange="rmSalvar()" class="w-full bg-gray-900 border border-gray-750 rounded text-xs py-1 px-2 text-white focus:outline-none focus:border-blue-500">${rmEsc(item.resposta || '')}</textarea>
@@ -27294,7 +27643,7 @@ function processVesperaRender(assuntos, materias, concursos, cmList, questoes, c
             // priorizadas pela Banca Foco selecionada.
             const extraCountVespera = (window._vesperaExtraQuestionsCount && window._vesperaExtraQuestionsCount[a.id]) || 0;
             const targetQCountVespera = 2 + extraCountVespera;
-            const targetQuestionsVespera = getQuestoesVesperaParaAssunto(a.id, questoes, errosList, bancaFocoVespera, prioBancasOrdenadasVespera, targetQCountVespera);
+            const targetQuestionsVespera = getQuestoesVesperaParaAssunto(a.id, (questoes || []).filter(q => !q.marcada_corrigir), errosList, bancaFocoVespera, prioBancasOrdenadasVespera, targetQCountVespera);
             window._vesperaLockedQuestionIds = window._vesperaLockedQuestionIds || {};
             if (targetQuestionsVespera.length > 0) {
                 window._vesperaLockedQuestionIds[a.id] = targetQuestionsVespera.map(q => q.id);
@@ -27870,7 +28219,7 @@ function _aleatoriaMontarPool(dados, focoIds) {
         return aMatIds.some(mId => materiaIdsFocoFull.has(mId));
     });
     const assuntoIdsFoco = new Set(assuntosFoco.map(a => a.id));
-    const questoesFoco = dados.questoes.filter(q => assuntoIdsFoco.has(q.assunto_id));
+    const questoesFoco = dados.questoes.filter(q => assuntoIdsFoco.has(q.assunto_id) && !q.marcada_corrigir);
 
     if (questoesFoco.length === 0) {
         document.getElementById('aleatoria-sem-pool').classList.remove('hidden');
@@ -27984,7 +28333,16 @@ function sortearProximaQuestaoAleatoria() {
     const anoEl = document.getElementById('aleatoria-ano-badge');
     if (q.ano) { anoEl.textContent = q.ano; anoEl.classList.remove('hidden'); } else { anoEl.classList.add('hidden'); }
 
-    document.getElementById('aleatoria-enunciado').innerHTML = q.enunciado || '';
+    (() => {
+        const elEn = document.getElementById('aleatoria-enunciado');
+        const antigo = elEn.getAttribute('data-marcavel');
+        if (antigo && String(antigo) !== String(q.id)) delete window._marcasEnunciado[antigo];
+        elEn.setAttribute('data-marcavel', q.id);
+        elEn.removeAttribute('data-marca-ok');
+        elEn._rawHtml = undefined;
+        elEn.innerHTML = q.enunciado || '';
+        if (window.reaplicarMarcasEnunciado) window.reaplicarMarcasEnunciado();
+    })();
     document.getElementById('aleatoria-gabarito-box').classList.add('hidden');
     document.getElementById('aleatoria-pos-resposta').classList.add('hidden');
     document.getElementById('aleatoria-form-erro').classList.add('hidden');
