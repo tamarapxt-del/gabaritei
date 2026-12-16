@@ -2424,7 +2424,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                     <button type="button" onclick="selecionarPorFiltroStaging('nenhum')" class="bg-gray-800 hover:bg-gray-700 text-gray-300 px-2.5 py-1 rounded text-xxs font-semibold transition">
                                         [ ] Desmarcar Todas
                                     </button>
-                                    <button type="button" onclick="selecionarPorFiltroStaging('novos')" class="bg-amber-900/40 hover:bg-amber-800/60 text-amber-300 border border-amber-800/60 px-2.5 py-1 rounded text-xxs font-semibold transition">
+                                    <button type="button" onclick="selecionarPorFiltroStaging('novos')" class="bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 px-2.5 py-1 rounded text-xxs font-semibold transition">
                                         <i class="dot dot-warn"></i>Marcar Todos os "Novos Assuntos"
                                     </button>
                                     <button type="button" onclick="selecionarPorFiltroStaging('duplicadas')" class="bg-red-900/40 hover:bg-red-800/60 text-red-300 border border-red-800/60 px-2.5 py-1 rounded text-xxs font-semibold transition">
@@ -2791,12 +2791,12 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <!-- v-redesign Item 1: linha de ações: botões de referência (estilo leve) → Véspera (destaque dourado) ... Adiar (isolado à direita) -->
                         <div class="acoes-revisao-linha flex items-center flex-wrap gap-2 pt-3 border-t border-gray-700/50">
                             <div class="flex items-center flex-wrap gap-2 flex-1">
-                                <a id="btn-ler-resumo-revisao" href="#" onclick="event.preventDefault(); abrirResumoTelaCheiaRevisao();" class="flex items-center space-x-1.5 bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 font-medium py-1.5 px-3 rounded-lg transition text-xs">
-                                    <i data-lucide="book-open" class="w-4 h-4 text-yellow-400"></i>
+                                <a id="btn-ler-resumo-revisao" href="#" onclick="event.preventDefault(); abrirResumoTelaCheiaRevisao();" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1.5 px-3 rounded-lg transition text-xs">
+                                    <i data-lucide="book-open" class="w-4 h-4 text-gray-400"></i>
                                     <span>Ler Resumo do Assunto</span>
                                 </a>
-                                <button id="btn-revisao-dia-vespera" onclick="abrirResumoVesperaDoAssuntoAtual('revisao-dia')" class="flex items-center space-x-1.5 bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 font-medium py-1.5 px-3 rounded-lg transition text-xs">
-                                    <i data-lucide="zap" class="w-4 h-4 text-yellow-400"></i>
+                                <button id="btn-revisao-dia-vespera" onclick="abrirResumoVesperaDoAssuntoAtual('revisao-dia')" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1.5 px-3 rounded-lg transition text-xs">
+                                    <i data-lucide="zap" class="w-4 h-4 text-gray-400"></i>
                                     <span>Resumo de Véspera</span>
                                 </button>
                                 <a id="btn-notebooklm-revisao" href="#" target="_blank" rel="noopener noreferrer" class="hidden flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs" title="Abrir Caderno NotebookLM desta Matéria em Nova Guia">
@@ -2804,8 +2804,8 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                     <span>NotebookLM</span>
                                 </a>
                             </div>
-                            <button onclick="adiarRevisaoAssuntoAmanha()" class="flex items-center space-x-1.5 bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 font-medium py-1.5 px-3 rounded-lg transition text-xs shrink-0" title="Adiar a revisão deste assunto para amanhã">
-                                <i data-lucide="calendar" class="w-4 h-4 text-yellow-400"></i>
+                            <button onclick="adiarRevisaoAssuntoAmanha()" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1.5 px-3 rounded-lg transition text-xs shrink-0" title="Adiar a revisão deste assunto para amanhã">
+                                <i data-lucide="calendar" class="w-4 h-4 text-gray-400"></i>
                                 <span>Adiar para Amanhã</span>
                             </button>
                         </div>
@@ -2837,7 +2837,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         
                         <!-- ADD +1 QUESTION BUTTON - Relocated to the bottom! -->
                         <div class="mt-6 pt-4 border-t border-gray-700/50 flex justify-center">
-                            <button id="btn-add-questao-sessao" onclick="adicionarMaisUmaQuestaoSessao()" class="bg-purple-950/40 hover:bg-purple-900 border border-purple-800 text-purple-300 hover:text-white text-xs font-medium py-2 px-6 rounded-xl shadow transition flex items-center space-x-2 h-10" title="Gerar mais uma questão avulsa para esta revisão">
+                            <button id="btn-add-questao-sessao" onclick="adicionarMaisUmaQuestaoSessao()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xs font-medium py-2 px-6 rounded-xl shadow transition flex items-center space-x-2 h-10" title="Gerar mais uma questão avulsa para esta revisão">
                                 <i data-lucide="plus-circle" class="w-4 h-4"></i>
                                 <span>Adicionar +1 Questão</span>
                             </button>
@@ -3188,12 +3188,12 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
                             <!-- Footer Actions (v86.80) -->
                             <div class="bg-gray-900 border border-gray-750 p-3 rounded-lg flex flex-col md:flex-row justify-between items-center gap-2.5 shrink-0">
-                                <button onclick="adiarTeoriaParaAmanha()" class="w-full md:w-auto bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 font-medium py-2 px-4 rounded-lg text-xs transition flex items-center justify-center space-x-1.5 h-9" title="Adia esta leitura teórica para amanhã com 1 clique">
-                                    <i data-lucide="calendar" class="w-4 h-4 text-yellow-400"></i>
+                                <button onclick="adiarTeoriaParaAmanha()" class="w-full md:w-auto bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-2 px-4 rounded-lg text-xs transition flex items-center justify-center space-x-1.5 h-9" title="Adia esta leitura teórica para amanhã com 1 clique">
+                                    <i data-lucide="calendar" class="w-4 h-4 text-gray-400"></i>
                                     <span>Adiar para Amanhã</span>
                                 </button>
                                 <div class="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto">
-                                    <button onclick="concluirLeituraTeorica()" class="w-full sm:w-auto bg-green-700 hover:bg-green-600 text-white font-medium py-2 px-4 rounded-lg text-xs transition flex items-center justify-center space-x-1.5 h-9 shadow" title="Apenas conclui a revisão teórica deste assunto">
+                                    <button onclick="concluirLeituraTeorica()" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 px-4 rounded-lg text-xs transition flex items-center justify-center space-x-1.5 h-9 shadow" title="Apenas conclui a revisão teórica deste assunto">
                                         <i data-lucide="check" class="w-4 h-4"></i>
                                         <span>Concluir Leitura Teórica</span>
                                     </button>
@@ -3257,11 +3257,11 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             </button>
                             <!-- Ajuste validado (item 12): Acertei/Errei sempre juntos, lado a lado -->
                             <div class="flex items-center gap-3">
-                                <button id="btn-aleatoria-acertei" onclick="responderQuestaoAleatoria(true)" class="flex items-center space-x-1.5 bg-green-700 hover:bg-green-600 text-white text-xs font-medium py-2 px-3 rounded-lg shadow transition">
+                                <button id="btn-aleatoria-acertei" onclick="responderQuestaoAleatoria(true)" class="inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-green-700 hover:bg-green-600 text-white">
                                     <i data-lucide="check" class="w-4 h-4"></i>
                                     <span>Acertei</span>
                                 </button>
-                                <button id="btn-aleatoria-errei" onclick="responderQuestaoAleatoria(false)" class="flex items-center space-x-1.5 bg-red-700 hover:bg-red-600 text-white text-xs font-medium py-2 px-3 rounded-lg shadow transition">
+                                <button id="btn-aleatoria-errei" onclick="responderQuestaoAleatoria(false)" class="inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-red-700 hover:bg-red-600 text-white">
                                     <i data-lucide="x" class="w-4 h-4"></i>
                                     <span>Errei</span>
                                 </button>
@@ -3583,63 +3583,38 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                             <span id="bib-teoria-zona-txt" class="font-mono text-xxs text-gray-500 block"></span>
                                         </div>
                                     </div>
-                                    <div class="flex items-center space-x-1">
-                                        <input type="date" id="input-bib-teoria-reagenda-data" class="bg-gray-950 border border-gray-750 rounded text-xxs py-1 px-1.5 text-white focus:outline-none focus:border-blue-500 w-28 h-7">
-                                        <button onclick="reagendarTeoriaDesdeBiblioteca()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs h-7" title="Reagendar manualmente a leitura teórica deste assunto">
-                                            Reagendar
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <button id="btn-bib-teoria-ajustar" onclick="toggleAjustarDataTeoria()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs inline-flex items-center space-x-1.5" title="Reagendar manualmente a leitura teórica deste assunto">
+                                            <i data-lucide="calendar" class="w-3.5 h-3.5 text-gray-400"></i>
+                                            <span>Ajustar data</span>
                                         </button>
+                                        <button onclick="if (activeBibliotecaAssuntoId) carregarSessaoTeoria(activeBibliotecaAssuntoId)" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs inline-flex items-center space-x-1.5" title="Abrir a Revisão de Teoria deste assunto">
+                                            <i data-lucide="book-open-check" class="w-3.5 h-3.5 text-gray-400"></i>
+                                            <span>Revisar teoria</span>
+                                        </button>
+                                    </div>
+                                    <div id="bib-teoria-ajustar-div" class="hidden flex flex-wrap items-center gap-2">
+                                        <input type="date" id="input-bib-teoria-reagenda-data" class="bg-gray-950 border border-gray-750 rounded text-xxs py-1 px-1.5 text-white focus:outline-none focus:border-blue-500 w-32 h-7">
+                                        <button onclick="reagendarTeoriaDesdeBiblioteca()" class="bg-blue-600 hover:bg-blue-500 text-white font-medium py-1 px-2.5 rounded text-xxs h-7 transition">Salvar</button>
+                                        <button onclick="toggleAjustarDataTeoria(true)" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs inline-flex items-center space-x-1.5 h-7">Cancelar</button>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="bg-gray-900 border border-gray-750 rounded-lg p-3 space-y-3">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <button id="btn-bib-nota-toggle" onclick="toggleBibNota()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs flex items-center space-x-1.5">
-                                        <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-gray-400"></i>
-                                        <span>Adicionar nota</span>
-                                    </button>
-                                    <button id="btn-bib-links-toggle" onclick="toggleEditBibLinks()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs flex items-center space-x-1.5">
-                                        <i data-lucide="edit-2" class="w-3.5 h-3.5 text-gray-400"></i>
-                                        <span>Editar links de aula</span>
-                                    </button>
-                                </div>
-                                <div id="bib-nota-edit-div" class="hidden space-y-2">
-                                    <textarea id="textarea-bib-insight-manual" rows="2" placeholder="Anotar nota de aula, PDF ou detalhe importante..." class="w-full bg-gray-950 border border-gray-750 rounded text-xxs py-1 px-2 text-white placeholder-gray-600 focus:outline-none focus:border-blue-500 custom-scrollbar"></textarea>
-                                    <div class="flex space-x-2">
-                                        <button onclick="adicionarInsightManualDesdeBiblioteca()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-1 px-2 rounded text-xs transition">
-                                            Salvar nota
-                                        </button>
-                                        <button onclick="toggleBibNota(true)" class="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 py-1 px-2 rounded text-xs transition">
-                                            Cancelar
-                                        </button>
-                                    </div>
-                                </div>
-                                        <!-- Hidden inline links info editor form -->
-                                        <div id="bib-links-edit-div" class="hidden space-y-3 bg-gray-950/50 p-3 rounded-lg border border-gray-800">
-                                            <span class="text-xs text-yellow-500 font-medium block flex items-center space-x-1">
-                                                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                                                <span>Editar Links</span>
-                                            </span>
-                                            <div>
-                                                <label class="block text-xxs font-medium text-gray-500  mb-1">Links de Aula (um por linha)</label>
-                                                <textarea id="input-bib-edit-links" rows="5" placeholder="Ex:&#10;Aula 1: https://drive...&#10;Aula 2: https://drive..." class="w-full bg-gray-900 border border-gray-750 rounded-lg p-2 text-white text-xs focus:outline-none focus:border-blue-500 font-mono custom-scrollbar"></textarea>
-                                            </div>
-                                            <div class="flex space-x-2 pt-1">
-                                                <button onclick="salvarAlteracaoBibLinks()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-1.5 px-2 rounded text-xs transition">
-                                                    Salvar
-                                                </button>
-                                                <button onclick="toggleEditBibLinks(true)" class="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 py-1.5 px-2 rounded text-xs transition">
-                                                    Cancelar
-                                                </button>
-                                            </div>
-                                        </div>
-                            </div>
+                            
 
                             <div class="flex flex-col gap-4 flex-1 min-h-0">
                                 <!-- HTML viewer with expand & edit triggers -->
-                                <div class="flex flex-col h-full min-h-0 relative">
-                                    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-1">
-                                        <span class="text-xs text-gray-400 ">Resumo em HTML</span>
+                                <div class="flex flex-col h-full min-h-0 relative w-full">
+                                    <span class="text-xs text-gray-400 mb-1">Resumo em HTML</span>
+                                    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-2">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <button id="btn-bib-links-toggle" onclick="toggleEditBibLinks()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs inline-flex items-center space-x-1.5">
+                                                <i data-lucide="edit-2" class="w-3.5 h-3.5 text-gray-400"></i>
+                                                <span>Editar links de aula</span>
+                                            </button>
+                                            <div id="bib-links-aula-botoes-row" class="flex flex-wrap items-center gap-2"></div>
+                                        </div>
                                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                                             <button onclick="abrirResumoTelaCheia()" class="text-xs text-blue-400 hover:text-blue-300 flex items-center space-x-1 whitespace-nowrap">
                                                 <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
@@ -3653,10 +3628,44 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                                 <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-300"></i>
                                                 <span>Véspera</span>
                                             </button>
+                                            <button id="btn-bib-nota-toggle" onclick="toggleBibNota()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs inline-flex items-center space-x-1.5">
+                                                <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-gray-400"></i>
+                                                <span>Anotar Insight</span>
+                                            </button>
                                         </div>
                                     </div>
-                                    <!-- v-redesign: linha de botões de aula (links cadastrados), rápido acesso junto do resumo -->
-                                    <div id="bib-links-aula-botoes-row" class="flex flex-wrap items-center gap-2 mb-2"></div>
+                                    <div class="space-y-3">
+                                    <div id="bib-nota-edit-div" class="hidden space-y-2">
+                                        <textarea id="textarea-bib-insight-manual" rows="2" placeholder="Anotar nota de aula, PDF ou detalhe importante..." class="w-full bg-gray-950 border border-gray-750 rounded text-xxs py-1 px-2 text-white placeholder-gray-600 focus:outline-none focus:border-blue-500 custom-scrollbar"></textarea>
+                                        <div class="flex space-x-2">
+                                            <button onclick="adicionarInsightManualDesdeBiblioteca()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-1 px-2 rounded text-xs transition">
+                                                Salvar nota
+                                            </button>
+                                            <button onclick="toggleBibNota(true)" class="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 py-1 px-2 rounded text-xs transition">
+                                                Cancelar
+                                            </button>
+                                        </div>
+                                    </div>
+                                            <!-- Hidden inline links info editor form -->
+                                            <div id="bib-links-edit-div" class="hidden space-y-3 bg-gray-950/50 p-3 rounded-lg border border-gray-800">
+                                                <span class="text-xs text-yellow-500 font-medium block flex items-center space-x-1">
+                                                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                                    <span>Editar Links</span>
+                                                </span>
+                                                <div>
+                                                    <label class="block text-xxs font-medium text-gray-500  mb-1">Links de Aula (um por linha)</label>
+                                                    <textarea id="input-bib-edit-links" rows="5" placeholder="Ex:&#10;Aula 1: https://drive...&#10;Aula 2: https://drive..." class="w-full bg-gray-900 border border-gray-750 rounded-lg p-2 text-white text-xs focus:outline-none focus:border-blue-500 font-mono custom-scrollbar"></textarea>
+                                                </div>
+                                                <div class="flex space-x-2 pt-1">
+                                                    <button onclick="salvarAlteracaoBibLinks()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-1.5 px-2 rounded text-xs transition">
+                                                        Salvar
+                                                    </button>
+                                                    <button onclick="toggleEditBibLinks(true)" class="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 py-1.5 px-2 rounded text-xs transition">
+                                                        Cancelar
+                                                    </button>
+                                                </div>
+                                            </div>
+                                </div>
                                     <div id="bib-html-container" class="flex-1 bg-white text-gray-900 rounded-lg p-4 overflow-auto shadow-inner custom-scrollbar"></div>
                                     
                                     <!-- Hidden Rich Text Editor -->
@@ -3839,7 +3848,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 <i data-lucide="briefcase" class="w-3.5 h-3.5"></i>
                                 <span>Alterar Cargo em Lote</span>
                             </button>
-                            <button onclick="alterarAnoEmLote()" class="bg-yellow-950/50 hover:bg-yellow-900 border border-yellow-800 text-yellow-200 text-xxs font-medium py-1.5 px-3 rounded-lg shadow transition flex items-center space-x-1">
+                            <button onclick="alterarAnoEmLote()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xxs font-medium py-1.5 px-3 rounded-lg shadow transition flex items-center space-x-1">
                                 <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
                                 <span>Alterar Ano em Lote</span>
                             </button>
@@ -4295,7 +4304,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 <i data-lucide="check-check" class="w-4 h-4"></i>
                                 <span>Finalizar e Entregar Resultado</span>
                             </button>
-                            <button onclick="salvarSimuladoElaboracao()" class="bg-yellow-600 hover:bg-yellow-500 text-white font-medium text-xs py-2 px-3.5 rounded-lg shadow flex items-center space-x-1.5 transition">
+                            <button onclick="salvarSimuladoElaboracao()" class="bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs py-2 px-3.5 rounded-lg shadow flex items-center space-x-1.5 transition">
                                 <i data-lucide="save" class="w-4 h-4"></i>
                                 <span>Salvar para Continuar Depois</span>
                             </button>
@@ -6504,8 +6513,11 @@ const getRevisionIntervals = () => {
         // opts.href → gera <a> (link/download); opts.onclick → gera <button>.
         const renderBotaoSecundario = (icone, texto, opts) => {
             opts = opts || {};
-            const classeBase = "flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs";
-            const iconeHtml = icone ? `<i data-lucide="${icone}" class="w-3.5 h-3.5 text-gray-400"></i>` : '';
+            const classeBaseCinza = "inline-flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs";
+            const iconeHtml = icone ? `<i data-lucide="${icone}" class="w-3.5 h-3.5 ${opts.azul ? 'text-blue-300' : 'text-gray-400'}"></i>` : '';
+            const classeBase = opts.azul
+                ? "inline-flex items-center space-x-1.5 bg-blue-900/60 hover:bg-blue-800 border border-blue-700 text-blue-300 hover:text-white font-medium py-1 px-2.5 rounded shadow transition text-xxs"
+                : classeBaseCinza;
             if (opts.href) {
                 const downloadAttr = opts.download ? ` download="${opts.download}"` : '';
                 const targetAttr = opts.target === false ? '' : ' target="_blank"';
@@ -6522,6 +6534,9 @@ const getRevisionIntervals = () => {
         // Padrão único do link do NotebookLM em todas as telas: botão discreto, ícone de livro e o texto "NotebookLM".
         const renderBotaoNotebookLM = (href) => renderBotaoSecundario('book-open', 'NotebookLM', { href: href, rel: 'noopener noreferrer', title: 'Abrir Caderno no NotebookLM em nova guia' });
         window.renderBotaoNotebookLM = renderBotaoNotebookLM;
+        // Link do Google Drive: azul só no card do Ciclo (opts.azul); nas tabelas fica cinza, igual ao NotebookLM.
+        const renderBotaoDrive = (href, azul) => renderBotaoSecundario('external-link', 'Google Drive', { href: href, rel: 'noopener noreferrer', title: 'Abrir pasta no Google Drive em nova guia', azul: !!azul });
+        window.renderBotaoDrive = renderBotaoDrive;
 
         const renderPDFLinks = (pdfData, pdfName) => {
             if (!pdfData) {
@@ -8496,14 +8511,14 @@ const initDB = () => {
 
                                             <div class="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-2">
                                                 <div class="flex items-center space-x-2 w-full md:w-auto">
-                                                    <button id="btn-acertei-prova-${q.id}" onclick="julgarQuestaoSimuladoImediata(${q.id}, true)" class="flex-1 md:flex-initial py-1.5 px-3 rounded-lg text-xxs font-medium transition ${jaJulgada && item.acertou ? 'bg-green-600 text-white shadow' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}">
-                                                        <i class="dot dot-pos"></i>Acertei
+                                                    <button id="btn-acertei-prova-${q.id}" onclick="julgarQuestaoSimuladoImediata(${q.id}, true)" class="flex-1 md:flex-initial ${jaJulgada ? (item.acertou ? 'inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-green-700 hover:bg-green-600 text-white' : 'inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-400') : 'inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-green-700 hover:bg-green-600 text-white'}">
+                                                        <i data-lucide="check" class="w-4 h-4"></i><span>Acertei</span>
                                                     </button>
-                                                    <button id="btn-errei-prova-${q.id}" onclick="julgarQuestaoSimuladoImediata(${q.id}, false)" class="flex-1 md:flex-initial py-1.5 px-3 rounded-lg text-xxs font-medium transition ${jaJulgada && item.acertou === false ? 'bg-red-600 text-white shadow' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}">
-                                                        <i class="dot dot-neg"></i>Errei
+                                                    <button id="btn-errei-prova-${q.id}" onclick="julgarQuestaoSimuladoImediata(${q.id}, false)" class="flex-1 md:flex-initial ${jaJulgada ? (item.acertou === false ? 'inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-red-700 hover:bg-red-600 text-white' : 'inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-400') : 'inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-red-700 hover:bg-red-600 text-white'}">
+                                                        <i data-lucide="x" class="w-4 h-4"></i><span>Errei</span>
                                                     </button>
                                                 </div>
-                                                <button onclick="toggleFormCadernoErrosProvaImediata(${q.id})" class="text-xxs bg-yellow-900/40 text-yellow-300 border border-yellow-800/50 hover:bg-yellow-900/60 py-1.5 px-3 rounded-lg font-medium transition flex items-center justify-center space-x-1">
+                                                <button onclick="toggleFormCadernoErrosProvaImediata(${q.id})" class="text-xxs bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 py-1.5 px-3 rounded-lg font-medium transition flex items-center justify-center space-x-1">
                                                     <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
                                                     <span>Caderno de Erros</span>
                                                 </button>
@@ -8669,8 +8684,8 @@ const initDB = () => {
                 card.classList.remove('border-gray-750', 'border-green-700/60', 'border-green-800/80', 'border-red-800/80');
                 card.classList.add(acertou ? 'border-green-800/80' : 'border-red-800/80');
             }
-            if (btnAcertei) btnAcertei.className = `flex-1 md:flex-initial py-1.5 px-3 rounded-lg text-xxs font-medium transition ${acertou ? 'bg-green-600 text-white shadow' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`;
-            if (btnErrei) btnErrei.className = `flex-1 md:flex-initial py-1.5 px-3 rounded-lg text-xxs font-medium transition ${acertou === false ? 'bg-red-600 text-white shadow' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`;
+            if (btnAcertei) btnAcertei.className = `flex-1 md:flex-initial ${acertou ? 'inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-green-700 hover:bg-green-600 text-white' : 'inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-400'}`;
+            if (btnErrei) btnErrei.className = `flex-1 md:flex-initial ${acertou === false ? 'inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-red-700 hover:bg-red-600 text-white' : 'inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-400'}`;
             if (badge) {
                 badge.classList.remove('hidden');
                 badge.className = `${acertou ? 'bg-green-950 text-green-300 border border-green-800' : 'bg-red-950 text-red-300 border border-red-800'} font-medium px-2.5 py-0.5 rounded`;
@@ -9175,16 +9190,16 @@ const initDB = () => {
                                         <div class="flex flex-col md:flex-row justify-between items-center gap-3 pt-2 border-t border-gray-800">
                                             <div class="flex items-center space-x-2 w-full md:w-auto">
                                                 <span class="text-xxs font-medium text-gray-400 ">Ajuste Manual</span>
-                                                <button onclick="setAjusteManualQuestao(${q.id}, true)" class="flex-1 md:flex-initial py-1 px-3 rounded text-xxs font-medium transition ${isAcerto ? 'bg-green-600 text-white shadow' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}">
-                                                    <i class="dot dot-pos"></i>Acertei
+                                                <button onclick="setAjusteManualQuestao(${q.id}, true)" class="flex-1 md:flex-initial ${isAcerto ? 'inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-green-700 hover:bg-green-600 text-white' : 'inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-400'}">
+                                                    <i data-lucide="check" class="w-4 h-4"></i><span>Acertei</span>
                                                 </button>
-                                                <button onclick="setAjusteManualQuestao(${q.id}, false)" class="flex-1 md:flex-initial py-1 px-3 rounded text-xxs font-medium transition ${!isAcerto ? 'bg-red-600 text-white shadow' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}">
-                                                    <i class="dot dot-neg"></i>Errei
+                                                <button onclick="setAjusteManualQuestao(${q.id}, false)" class="flex-1 md:flex-initial ${!isAcerto ? 'inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-red-700 hover:bg-red-600 text-white' : 'inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-400'}">
+                                                    <i data-lucide="x" class="w-4 h-4"></i><span>Errei</span>
                                                 </button>
                                             </div>
 
                                             <div class="flex items-center space-x-2 w-full md:w-auto justify-end">
-                                                <button onclick="toggleFormCadernoErrosSimulado(${q.id})" class="text-xxs bg-yellow-900/40 text-yellow-300 border border-yellow-800/50 hover:bg-yellow-900/60 py-1.5 px-3 rounded-lg font-medium transition flex items-center space-x-1">
+                                                <button onclick="toggleFormCadernoErrosSimulado(${q.id})" class="text-xxs bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 py-1.5 px-3 rounded-lg font-medium transition flex items-center space-x-1">
                                                     <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
                                                     <span>Caderno de Erros</span>
                                                 </button>
@@ -15913,15 +15928,15 @@ const loadAllData = () => {
                                         <i data-lucide="edit-3" class="w-3 h-3 text-yellow-400"></i>
                                         <span>Editar Questão</span>
                                     </button>
-                                    <button onclick="abrirModalAnotarInsight(${q.id}, 'questoes', ${q.assunto_id || 'activeRevisaoAssunto.assunto_id'})" class="text-xxs bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 py-1 px-2.5 rounded transition font-medium flex items-center space-x-1" title="Anotar pegadinha ou insight para esta questão">
-                                        <i data-lucide="lightbulb" class="w-3 h-3 text-yellow-400"></i>
+                                    <button onclick="abrirModalAnotarInsight(${q.id}, 'questoes', ${q.assunto_id || 'activeRevisaoAssunto.assunto_id'})" class="text-xxs bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 py-1 px-2.5 rounded transition font-medium flex items-center space-x-1" title="Anotar pegadinha ou insight para esta questão">
+                                        <i data-lucide="lightbulb" class="w-3 h-3 text-gray-400"></i>
                                         <span>Anotar Insight</span>
                                     </button>
                                 </div>
                                 <!-- Item 12 (12/12/2026): no celular Acertei/Errei ocupam a largura toda, lado a lado. -->
                                 <div class="flex items-center gap-1.5 w-full md:w-auto md:shrink-0">
-                                    <button onclick="julgarQuestaoSessao(${q.id}, 'Correto')" class="flex-1 md:flex-none bg-green-700 hover:bg-green-600 text-white text-sm md:text-xxs py-2.5 md:py-1 px-2.5 rounded transition font-medium">Acertei</button>
-                                    <button onclick="julgarQuestaoSessao(${q.id}, 'Errado')" class="flex-1 md:flex-none bg-red-700 hover:bg-red-600 text-white text-sm md:text-xxs py-2.5 md:py-1 px-2.5 rounded transition font-medium">Errei</button>
+                                    <button onclick="julgarQuestaoSessao(${q.id}, 'Correto')" class="flex-1 md:flex-none inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-green-700 hover:bg-green-600 text-white"><i data-lucide="check" class="w-4 h-4"></i><span>Acertei</span></button>
+                                    <button onclick="julgarQuestaoSessao(${q.id}, 'Errado')" class="flex-1 md:flex-none inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-red-700 hover:bg-red-600 text-white"><i data-lucide="x" class="w-4 h-4"></i><span>Errei</span></button>
                                 </div>
                             </div>
                         </div>
@@ -16723,8 +16738,8 @@ const loadAllData = () => {
                                     <p class="text-green-400 font-medium">Gabarito Oficial: ${q.gabarito || "Removido"}</p>
                                     ${q.id ? `
                                         <div class="mt-2 pt-2 border-t border-gray-800/60 flex justify-end gap-2 flex-wrap">
-                                            <button onclick="if (${err.assunto_id || (q ? q.assunto_id : 0)}) abrirModalEditarResumoVespera(${err.assunto_id || (q ? q.assunto_id : 0)})" class="text-xxs bg-amber-950/80 hover:bg-amber-900/90 text-amber-300 border border-amber-800/80 py-1 px-2.5 rounded transition font-medium flex items-center space-x-1 shadow-sm" title="Ver / Editar Resumo de Véspera deste assunto">
-                                                <i data-lucide="zap" class="w-3 h-3 text-amber-400"></i>
+                                            <button onclick="if (${err.assunto_id || (q ? q.assunto_id : 0)}) abrirModalEditarResumoVespera(${err.assunto_id || (q ? q.assunto_id : 0)})" class="text-xxs bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 py-1 px-2.5 rounded transition font-medium flex items-center space-x-1 shadow-sm" title="Ver / Editar Resumo de Véspera deste assunto">
+                                                <i data-lucide="zap" class="w-3 h-3 text-gray-400"></i>
                                                 <span>Resumo de Véspera</span>
                                             </button>
                                             <button onclick="abrirEditarQuestaoModal(${q.id})" class="text-xxs bg-gray-800 hover:bg-gray-700 text-yellow-400 border border-gray-700 py-1 px-2.5 rounded transition font-medium flex items-center space-x-1" title="Editar enunciado e dados da questão">
@@ -16815,12 +16830,12 @@ const loadAllData = () => {
                                      evita o aperto em navegador ocupando só parte de um monitor) + flex-wrap
                                      como segurança extra caso ainda não caiba em alguma largura. -->
                                 <div id="julgamento-btn-box-${err.id}" class="flex flex-wrap gap-2.5 w-full sm:w-auto sm:ml-auto max-md:flex-nowrap">
-                                    <button onclick="julgarErroSessao(${err.id}, true)" class="max-md:flex-1 bg-green-700 hover:bg-green-600 text-white text-xs sm:text-sm font-medium py-2.5 px-3 sm:py-2.5 sm:px-5 rounded-lg shadow transition flex items-center justify-center space-x-1.5 shrink-0">
+                                    <button onclick="julgarErroSessao(${err.id}, true)" class="max-md:flex-1 inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-green-700 hover:bg-green-600 text-white shrink-0">
                                         <i data-lucide="check" class="w-4 h-4"></i>
                                         <span class="lg:hidden">Acertei</span>
                                         <span class="hidden lg:inline">Acertei Desta Vez</span>
                                     </button>
-                                    <button onclick="document.getElementById('form-reincidencia-${err.id}').classList.toggle('hidden'); if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();" class="max-md:flex-1 bg-red-700 hover:bg-red-600 text-white text-xs sm:text-sm font-medium py-2.5 px-3 sm:py-2.5 sm:px-5 rounded-lg shadow transition flex items-center justify-center space-x-1.5 shrink-0">
+                                    <button onclick="document.getElementById('form-reincidencia-${err.id}').classList.toggle('hidden'); if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();" class="max-md:flex-1 inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-red-700 hover:bg-red-600 text-white shrink-0">
                                         <i data-lucide="x" class="w-4 h-4"></i>
                                         <span class="lg:hidden">Errei</span>
                                         <span class="hidden lg:inline">Errei Novamente</span>
@@ -17179,12 +17194,7 @@ const loadAllData = () => {
                                 <tr class="hover:bg-gray-750 text-xxs">
                                     <td class="p-2 font-mono font-medium text-gray-400">#${err.id}</td>
                                     <td class="p-2 whitespace-nowrap">${safeFormatDate(err.data_erro)}</td>
-                                    <td class="p-2 font-semibold text-blue-400">${mNome}${(() => {
-                                const rootMatId = typeof getRootMateriaGeralId === 'function' ? getRootMateriaGeralId(ass.materia_id, materiasData) : ass.materia_id;
-                                const rootMat = materiasData.find(m => Number(m.id) === Number(rootMatId));
-                                const nbLink = rootMat ? (rootMat.notebook_link || rootMat.caderno_link || '') : '';
-                                return (nbLink && nbLink.trim()) ? ` <span class="inline-block ml-1 align-middle">${renderBotaoNotebookLM(nbLink.trim())}</span>` : '';
-                            })()}</td>
+                                    <td class="p-2 font-semibold text-blue-400">${mNome}</td>
                                     <td class="p-2 font-medium" title="${assFullName}">${assFullName}</td>
                                     <td class="p-2 truncate max-w-[200px]" title="${q.enunciado || ''}">
                                         ${q.banca ? `[${q.banca}] ` : ""}${q.enunciado || "Excluído"}
@@ -18379,6 +18389,13 @@ const loadAllData = () => {
         };
 
         // Campo de nota teórica: abre abaixo da linha de botões (fecha o de links)
+        const toggleAjustarDataTeoria = (cancel = false) => {
+            const d = document.getElementById('bib-teoria-ajustar-div');
+            if (!d) return;
+            if (cancel) d.classList.add('hidden'); else d.classList.toggle('hidden');
+        };
+        window.toggleAjustarDataTeoria = toggleAjustarDataTeoria;
+
         const toggleBibNota = (cancel = false) => {
             const notaDiv = document.getElementById('bib-nota-edit-div');
             if (!notaDiv) return;
@@ -21692,6 +21709,7 @@ const loadAllData = () => {
                 if (ass) {
                     ass.proxima_revisao_teorica_manual = dataInput;
                     store.put(ass).onsuccess = () => {
+                        toggleAjustarDataTeoria(true);
                         showToast(`Próxima revisão teórica agendada manualmente para ${safeFormatDate(dataInput)}`, "success");
                         activeTeoriaAssunto = null;
                         document.getElementById('revisar-teoria-assunto-conteudo').classList.add('hidden');
@@ -21828,6 +21846,7 @@ const loadAllData = () => {
                 if (ass) {
                     ass.proxima_revisao_teorica_manual = dataInput;
                     store.put(ass).onsuccess = () => {
+                        toggleAjustarDataTeoria(true);
                         showToast(`Próxima revisão teórica agendada manualmente para ${safeFormatDate(dataInput)}`, "success");
                         visualizarBibliotecaAssunto(activeBibliotecaAssuntoId);
                         invalidateSimuladoCache(); loadAllData();
@@ -24408,10 +24427,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                         <div class="flex flex-wrap items-center gap-2">
                             ${currentMateria.link_drive ? `
-                                <a href="${currentMateria.link_drive}" target="_blank" class="bg-blue-900/60 hover:bg-blue-800 text-blue-300 hover:text-white text-xs font-medium py-2 px-3 rounded-lg border border-blue-700 transition flex items-center space-x-1.5">
-                                    <i data-lucide="external-link" class="w-4 h-4"></i>
-                                    <span>Google Drive</span>
-                                </a>
+                                ${renderBotaoDrive(currentMateria.link_drive, true)}
                             ` : ''}
                             ${currentMateria.link_notebooklm ? `
                                 ${renderBotaoNotebookLM(currentMateria.link_notebooklm)}
@@ -24980,15 +24996,14 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                             </td>
                             <td class="p-3 font-medium text-white">
                                 <div>${m.nome}</div>
-                                ${m.link_drive ? `<a href="${m.link_drive}" target="_blank" class="text-xxs text-blue-400 hover:underline mr-2">[Drive]</a>` : ''}
-                                ${m.link_notebooklm ? renderBotaoNotebookLM(m.link_notebooklm) : ''}
+                                ${(m.link_drive || m.link_notebooklm) ? `<div class="flex flex-wrap items-center gap-1.5 mt-1">${m.link_drive ? renderBotaoDrive(m.link_drive, false) : ''}${m.link_notebooklm ? renderBotaoNotebookLM(m.link_notebooklm) : ''}</div>` : ''}
                             </td>
                             <td class="p-3 text-gray-400">${oficialName}</td>
                             <td class="p-3 text-center font-mono">${total > 0 ? total : 'Livre'}</td>
                             <td class="p-3 text-center font-mono text-emerald-400 font-medium">${total > 0 ? `${concluidasCount} / ${total}` : '-'}</td>
                             <td class="p-3 text-center">
                                 <div class="flex items-center justify-center space-x-1.5">
-                                    <button onclick="moverMateriaParaTopo(${m.id})" class="bg-gray-700 hover:bg-gray-600 text-amber-400 p-1.5 rounded transition" title="Mover para o Topo (Prioridade 1)">
+                                    <button onclick="moverMateriaParaTopo(${m.id})" class="bg-gray-700 hover:bg-gray-600 text-gray-300 p-1.5 rounded transition" title="Mover para o Topo (Prioridade 1)">
                                         <i data-lucide="arrow-up-to-line" class="w-3.5 h-3.5"></i>
                                     </button>
                                     <button onclick="alterarPrioridadeMateria(${m.id}, ${(m.prioridade || idx + 1) - 1})" class="bg-gray-700 hover:bg-gray-600 text-gray-300 p-1.5 rounded transition" title="Subir Prioridade">
@@ -25071,8 +25086,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                     <span class="text-emerald-400">✓</span>
                                     <span>${m.nome}</span>
                                 </div>
-                                ${m.link_drive ? `<a href="${m.link_drive}" target="_blank" class="text-xxs text-blue-400 hover:underline mr-2">[Drive]</a>` : ''}
-                                ${m.link_notebooklm ? renderBotaoNotebookLM(m.link_notebooklm) : ''}
+                                ${(m.link_drive || m.link_notebooklm) ? `<div class="flex flex-wrap items-center gap-1.5 mt-1">${m.link_drive ? renderBotaoDrive(m.link_drive, false) : ''}${m.link_notebooklm ? renderBotaoNotebookLM(m.link_notebooklm) : ''}</div>` : ''}
                             </td>
                             <td class="p-3 text-gray-400">${oficialName}</td>
                             <td class="p-3 text-center font-mono">${total > 0 ? `${concluidasCount} / ${total}` : 'Livre'}</td>
@@ -25084,7 +25098,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                             </td>
                             <td class="p-3 text-center">
                                 <div class="flex items-center justify-center space-x-2">
-                                    <button onclick="reativarMateriaCiclo(${m.id})" class="bg-amber-900/50 hover:bg-amber-800 text-amber-300 border border-amber-700/60 py-1 px-2.5 rounded-lg transition text-xxs font-medium flex items-center space-x-1 shadow-sm" title="Reativar e Reiniciar Ciclo desta Matéria">
+                                    <button onclick="reativarMateriaCiclo(${m.id})" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 py-1 px-2.5 rounded-lg transition text-xxs font-medium flex items-center space-x-1 shadow-sm" title="Reativar e Reiniciar Ciclo desta Matéria">
                                         <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                                         <span>Reativar / Reiniciar</span>
                                     </button>
@@ -25877,10 +25891,10 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                         </div>
                         <div class="flex items-center flex-wrap gap-2 pt-3 border-t border-gray-700/50">
                             <div class="flex items-center flex-wrap gap-2 flex-1">
-                                <button onclick="abrirResumoTelaCheiaRevisao(${sub.assunto_id})" class="flex items-center space-x-1.5 bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 font-medium py-1.5 px-3 rounded-lg transition text-xs"><i data-lucide="book-open" class="w-4 h-4 text-yellow-400"></i><span>Ler resumo do assunto</span></button>
-                                <button onclick="abrirModalEditarResumoVespera(${sub.assunto_id})" class="flex items-center space-x-1.5 bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 font-medium py-1.5 px-3 rounded-lg transition text-xs"><i data-lucide="zap" class="w-4 h-4 text-yellow-400"></i><span>Resumo de véspera</span></button>
+                                <button onclick="abrirResumoTelaCheiaRevisao(${sub.assunto_id})" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1.5 px-3 rounded-lg transition text-xs"><i data-lucide="book-open" class="w-4 h-4 text-gray-400"></i><span>Ler resumo do assunto</span></button>
+                                <button onclick="abrirModalEditarResumoVespera(${sub.assunto_id})" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1.5 px-3 rounded-lg transition text-xs"><i data-lucide="zap" class="w-4 h-4 text-gray-400"></i><span>Resumo de véspera</span></button>
                                 ${nbLink ? `<a href="${rmEsc(nbLink)}" target="_blank" rel="noopener noreferrer" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded-lg transition text-xs"><i data-lucide="book-open" class="w-3.5 h-3.5 text-gray-400"></i><span>NotebookLM</span></a>` : ''}
-                                <button onclick="abrirModalAnotarInsight(null, 'revisao-materia', ${sub.assunto_id})" class="flex items-center space-x-1.5 bg-yellow-900/30 hover:bg-yellow-800/50 border border-yellow-800 text-yellow-300 font-medium py-1.5 px-3 rounded-lg transition text-xs"><i data-lucide="lightbulb" class="w-4 h-4 text-yellow-400"></i><span>Anotar insight</span></button>
+                                <button onclick="abrirModalAnotarInsight(null, 'revisao-materia', ${sub.assunto_id})" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1.5 px-3 rounded-lg transition text-xs"><i data-lucide="lightbulb" class="w-4 h-4 text-gray-400"></i><span>Anotar insight</span></button>
                             </div>
                             <button onclick="rmPularSub()" class="flex items-center space-x-1.5 bg-gray-700 hover:bg-gray-600 text-gray-200 font-medium py-1.5 px-3 rounded-lg transition text-xs"><i data-lucide="skip-forward" class="w-4 h-4"></i><span>Pular subassunto</span></button>
                         </div>
@@ -25917,8 +25931,8 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                         <button onclick="rmToggleGab(${id})" class="text-xxs bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 py-1 px-2.5 rounded transition font-medium flex items-center space-x-1"><i data-lucide="key" class="w-3 h-3"></i><span>Mostrar gabarito</span></button>
                         <div class="flex items-center gap-1.5 w-full md:w-auto">
-                            <button onclick="rmJulgar(${id}, 'Correto')" class="flex-1 md:flex-none bg-green-700 hover:bg-green-600 text-white text-sm md:text-xxs py-2.5 md:py-1 px-2.5 rounded transition font-medium">Acertei</button>
-                            <button onclick="rmJulgar(${id}, 'Errado')" class="flex-1 md:flex-none bg-red-700 hover:bg-red-600 text-white text-sm md:text-xxs py-2.5 md:py-1 px-2.5 rounded transition font-medium">Errei</button>
+                            <button onclick="rmJulgar(${id}, 'Correto')" class="flex-1 md:flex-none inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-green-700 hover:bg-green-600 text-white"><i data-lucide="check" class="w-4 h-4"></i><span>Acertei</span></button>
+                            <button onclick="rmJulgar(${id}, 'Errado')" class="flex-1 md:flex-none inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-red-700 hover:bg-red-600 text-white"><i data-lucide="x" class="w-4 h-4"></i><span>Errei</span></button>
                         </div>
                     </div>
                     <div id="rm-gab-${id}" class="${item.gab_aberto ? '' : 'hidden'} bg-gray-900 border border-gray-800 rounded p-3 text-xs text-green-400 space-y-2">
@@ -25989,7 +26003,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     </div>
                     <div id="rm-q-list" class="space-y-6"></div>
                     <div class="mt-6 pt-4 border-t border-gray-700/50 flex flex-wrap justify-center gap-3">
-                        <button onclick="rmAdicionarQuestao()" class="bg-purple-950/40 hover:bg-purple-900 border border-purple-800 text-purple-300 hover:text-white text-xs font-medium py-2 px-6 rounded-xl transition flex items-center space-x-2"><i data-lucide="plus-circle" class="w-4 h-4"></i><span>Adicionar +1 questão</span></button>
+                        <button onclick="rmAdicionarQuestao()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xs font-medium py-2 px-6 rounded-xl transition flex items-center space-x-2"><i data-lucide="plus-circle" class="w-4 h-4"></i><span>Adicionar +1 questão</span></button>
                         <button onclick="rmConcluirQuestoes()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium py-2 px-6 rounded-xl transition flex items-center space-x-2"><i data-lucide="arrow-right" class="w-4 h-4"></i><span>Concluir questões e ir para a teoria</span></button>
                     </div>
                 </div>`;
@@ -27167,11 +27181,11 @@ function processVesperaRender(assuntos, materias, concursos, cmList, questoes, c
                             <p class="text-xxs text-gray-500 font-mono">${textoDesempenhoAssuntoVespera(a.id)}</p>
                         </div>
                         <div class="flex items-center flex-wrap gap-2 shrink-0">
-                            <button onclick="abrirDriveAulaSubassuntoVespera(${a.id})" class="text-xs bg-purple-900/40 hover:bg-purple-800/60 text-purple-300 border border-purple-700/50 px-3 py-1.5 rounded-lg flex items-center space-x-1 font-semibold transition shadow" title="Abrir Pasta do Drive / Videoaula do Subassunto">
+                            <button onclick="abrirDriveAulaSubassuntoVespera(${a.id})" class="text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 px-3 py-1.5 rounded-lg flex items-center space-x-1 font-semibold transition shadow" title="Abrir Pasta do Drive / Videoaula do Subassunto">
                                 <i data-lucide="video" class="w-3.5 h-3.5"></i>
                                 <span>Abrir Aula</span>
                             </button>
-                            <button onclick="window.abrirResumoHtmlVesperaNovaAba(${a.id})" class="text-xs bg-blue-900/40 hover:bg-blue-800/60 text-blue-300 border border-blue-700/50 px-3 py-1.5 rounded-lg flex items-center space-x-1 font-semibold transition shadow">
+                            <button onclick="window.abrirResumoHtmlVesperaNovaAba(${a.id})" class="text-xs bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 px-3 py-1.5 rounded-lg flex items-center space-x-1 font-semibold transition shadow">
                                 <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                                 <span>Abrir Resumo</span>
                             </button>
@@ -27193,7 +27207,7 @@ function processVesperaRender(assuntos, materias, concursos, cmList, questoes, c
                         </h4>
                         ${questionsBlockHtmlVespera}
                         <div class="flex justify-center pt-1">
-                            <button onclick="adicionarMaisUmaQuestaoVespera(${a.id})" class="text-xxs text-amber-300 hover:text-amber-200 font-semibold bg-amber-950/80 hover:bg-amber-900 border border-amber-800 px-3 py-1.5 rounded-lg transition flex items-center space-x-1 shadow">
+                            <button onclick="adicionarMaisUmaQuestaoVespera(${a.id})" class="text-xxs font-semibold bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 px-3 py-1.5 rounded-lg transition flex items-center space-x-1 shadow">
                                 <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
                                 <span>Adicionar +1 Questão</span>
                             </button>
@@ -27371,7 +27385,7 @@ function renderQuestaoVesperaCard(q, assuntoId) {
             </div>
 
             <div class="pt-1 flex items-center justify-between">
-                <button id="btn-show-gab-vespera-${q.id}" onclick="revelarGabaritoComentarioVespera(${q.id})" class="${isAnsweredInSession ? 'hidden' : ''} px-3 py-1.5 bg-amber-950/80 hover:bg-amber-900 text-amber-300 border border-amber-700/80 text-xxs font-medium rounded-lg transition flex items-center space-x-1.5 shadow">
+                <button id="btn-show-gab-vespera-${q.id}" onclick="revelarGabaritoComentarioVespera(${q.id})" class="${isAnsweredInSession ? 'hidden' : ''} px-3 py-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xxs font-medium rounded-lg transition flex items-center space-x-1.5 shadow">
                     <i data-lucide="eye" class="w-3.5 h-3.5"></i>
                     <span>Ver Gabarito & Comentário</span>
                 </button>
@@ -27391,13 +27405,13 @@ function renderQuestaoVesperaCard(q, assuntoId) {
                 <div id="q-vespera-actions-${q.id}" class="border-t border-gray-800 pt-3 flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center space-x-3">
                         <span class="text-xxs text-gray-400 font-medium ">Sua Resposta</span>
-                        <button ${isAnsweredInSession ? 'disabled' : ''} id="btn-acertou-q-vespera-${q.id}" onclick="registrarRespostaVesperaAuto(${q.id}, true, ${assuntoId})" class="px-3 py-1.5 ${isAnsweredInSession ? 'opacity-50 cursor-not-allowed bg-green-950 text-green-400' : 'bg-green-950/80 hover:bg-green-900 text-green-300'} border border-green-700 text-xs font-medium rounded-lg transition flex items-center space-x-1 shadow">
-                            <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
-                            <span><i class="dot dot-pos"></i>Acertei</span>
+                        <button ${isAnsweredInSession ? 'disabled' : ''} id="btn-acertou-q-vespera-${q.id}" onclick="registrarRespostaVesperaAuto(${q.id}, true, ${assuntoId})" class="${isAnsweredInSession ? (sessionAcerto ? 'inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-green-700 hover:bg-green-600 text-white' : 'inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-400') + ' cursor-not-allowed' : 'inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-green-700 hover:bg-green-600 text-white'}">
+                            <i data-lucide="check" class="w-4 h-4"></i>
+                            <span>Acertei</span>
                         </button>
-                        <button ${isAnsweredInSession ? 'disabled' : ''} id="btn-errou-q-vespera-${q.id}" onclick="registrarRespostaVesperaAuto(${q.id}, false, ${assuntoId})" class="px-3 py-1.5 ${isAnsweredInSession ? 'opacity-50 cursor-not-allowed bg-red-950 text-red-400' : 'bg-red-950/80 hover:bg-red-900 text-red-300'} border border-red-700 text-xs font-medium rounded-lg transition flex items-center space-x-1 shadow">
-                            <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
-                            <span><i class="dot dot-neg"></i>Errei</span>
+                        <button ${isAnsweredInSession ? 'disabled' : ''} id="btn-errou-q-vespera-${q.id}" onclick="registrarRespostaVesperaAuto(${q.id}, false, ${assuntoId})" class="${isAnsweredInSession ? (!sessionAcerto ? 'inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-red-700 hover:bg-red-600 text-white' : 'inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-400') + ' cursor-not-allowed' : 'inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-red-700 hover:bg-red-600 text-white'}">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                            <span>Errei</span>
                         </button>
                     </div>
                     <button id="btn-edit-q-vespera-${q.id}" ${isAnsweredInSession ? '' : 'disabled title="Responda a questão primeiro para liberar a edição"'} onclick="window.abrirModalEditarQuestaoVespera(${q.id})" class="px-3 py-1.5 ${isAnsweredInSession ? 'bg-blue-900/80 hover:bg-blue-800 text-blue-300 border border-blue-700 cursor-pointer' : 'bg-gray-800 text-gray-500 border border-gray-700 opacity-50 cursor-not-allowed'} text-xs font-medium rounded-lg transition flex items-center space-x-1 shadow font-semibold">
@@ -27476,8 +27490,8 @@ function registrarRespostaVesperaAuto(qId, isAcerto, assuntoId) {
 
                 const btnAcerto = document.getElementById(`btn-acertou-q-vespera-${qId}`);
                 const btnErro = document.getElementById(`btn-errou-q-vespera-${qId}`);
-                if (btnAcerto) { btnAcerto.disabled = true; btnAcerto.className = "px-3 py-1.5 opacity-50 cursor-not-allowed bg-green-950 text-green-400 border border-green-700 text-xs font-medium rounded-lg flex items-center space-x-1"; }
-                if (btnErro) { btnErro.disabled = true; btnErro.className = "px-3 py-1.5 opacity-50 cursor-not-allowed bg-red-950 text-red-400 border border-red-700 text-xs font-medium rounded-lg flex items-center space-x-1"; }
+                if (btnAcerto) { btnAcerto.disabled = true; btnAcerto.className = (isAcerto ? "inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-green-700 hover:bg-green-600 text-white" : "inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-400") + " cursor-not-allowed"; }
+                if (btnErro) { btnErro.disabled = true; btnErro.className = (!isAcerto ? "inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-red-700 hover:bg-red-600 text-white" : "inline-flex items-center justify-center space-x-1.5 text-xs font-medium py-2 px-3 rounded-lg shadow transition bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-400") + " cursor-not-allowed"; }
 
                 const btnEdit = document.getElementById(`btn-edit-q-vespera-${qId}`);
                 if (btnEdit) {
@@ -28402,7 +28416,7 @@ function initVesperaImagePasteListeners() {
                 <button onclick="fecharModalEditarResumoVespera()" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-semibold rounded-xl transition">
                     Cancelar
                 </button>
-                <button onclick="salvarModalResumoVespera()" class="px-5 py-2 bg-amber-600 hover:bg-amber-500 text-white text-xs font-medium rounded-xl transition flex items-center space-x-1.5">
+                <button onclick="salvarModalResumoVespera()" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium rounded-xl transition flex items-center space-x-1.5">
                     <i data-lucide="check" class="w-4 h-4"></i>
                     <span>Salvar Véspera</span>
                 </button>
