@@ -20,7 +20,9 @@
         html, body { background-color: #0e1117; }
         body { opacity: 0; }
         body.tw-ready { opacity: 1; transition: opacity .15s ease; }
-    </style>
+            .editor-html-expandido { position: fixed !important; inset: 0; z-index: 70; background: #0e1117; padding: 16px; height: auto !important; }
+        .editor-html-expandido textarea { min-height: 0 !important; }
+</style>
 
     <!-- Google Identity Services: necessário para login/autorização do Google Drive (Publicar/Sincronizar na nuvem).
          Único recurso do sistema que depende de internet por natureza (precisa falar com o Google). -->
@@ -3178,6 +3180,12 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 </div>
                                 <!-- Hidden Rich Text Editor for Teoria (v71) -->
                                 <div id="teor-html-edit-div" class="hidden flex-1 flex flex-col space-y-2 min-h-0 h-full w-full">
+                                    <div class="flex justify-end">
+                                        <button type="button" onclick="expandirEditorHtml('teor-html-edit-div')" data-expandir-btn class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs inline-flex items-center space-x-1.5">
+                                            <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-gray-400"></i>
+                                            <span>Expandir</span>
+                                        </button>
+                                    </div>
                                     <textarea id="teor-html-editor-textarea" class="flex-1 w-full bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg border border-gray-700 focus:outline-none focus:border-blue-500 min-h-[250px] h-full custom-scrollbar" placeholder="Cole seu HTML de resumo aqui..."></textarea>
                                     <div class="flex justify-end space-x-2">
                                         <button onclick="toggleEditTeorHTML(true)" class="bg-gray-700 hover:bg-gray-600 text-white text-xxs font-medium py-1 px-3 rounded-lg transition">Cancelar</button>
@@ -3527,12 +3535,19 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                             <div>
                                                 <span class="text-xxs text-gray-500 font-medium block">Próxima revisão</span>
                                                 <span id="bib-proxima-revisao-txt" class="font-mono text-white text-md font-medium block mt-0.5">Carregando...</span>
+                                                <span id="bib-proxima-revisao-atraso" class="font-mono text-xxs text-gray-500 block"></span>
                                             </div>
                                         </div>
+                                        <div class="flex flex-wrap items-center gap-2">
                                         <button onclick="toggleEditRevisionInfo()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs flex items-center space-x-1.5">
                                             <i data-lucide="calendar" class="w-3.5 h-3.5 text-gray-400"></i>
                                             <span>Ajustar nível/data</span>
                                         </button>
+                                        <button onclick="if (activeBibliotecaAssuntoId) gerarRevisaoDiretaGrade(activeBibliotecaAssuntoId)" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs flex items-center space-x-1.5" title="Abrir a Revisão de Questões deste assunto (a próxima agendada, em qualquer data)">
+                                            <i data-lucide="help-circle" class="w-3.5 h-3.5 text-gray-400"></i>
+                                            <span>Revisar questões</span>
+                                        </button>
+                                        </div>
                                     </div>
                                 <!-- Hidden inline revision info form -->
                                 <div id="bib-rev-info-edit-div" class="hidden space-y-3 bg-gray-950/50 p-3 rounded-lg border border-gray-800 mt-2">
@@ -3578,8 +3593,9 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                             <span id="bib-teoria-ultima-txt" class="font-mono text-white text-md font-medium block mt-0.5">Nunca</span>
                                         </div>
                                         <div>
-                                            <span class="text-xxs text-gray-500 font-medium block">Próxima revisão</span>
+                                            <span id="bib-teoria-proxima-label" class="text-xxs text-gray-500 font-medium block">Próxima revisão</span>
                                             <span id="bib-teoria-proxima-txt" class="font-mono text-white text-md font-medium block mt-0.5">Calcular...</span>
+                                            <span id="bib-teoria-atraso" class="font-mono text-xxs text-gray-500 block"></span>
                                             <span id="bib-teoria-zona-txt" class="font-mono text-xxs text-gray-500 block"></span>
                                         </div>
                                     </div>
@@ -3670,7 +3686,13 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                     
                                     <!-- Hidden Rich Text Editor -->
                                     <div id="bib-html-edit-div" class="hidden flex-1 flex flex-col space-y-2 min-h-0">
-                                        <textarea id="bib-html-editor-textarea" class="flex-1 w-full bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg border border-gray-700 focus:outline-none focus:border-blue-500 h-full custom-scrollbar" placeholder="Cole seu HTML de resumo aqui..."></textarea>
+                                        <div class="flex justify-end">
+                                        <button type="button" onclick="expandirEditorHtml('bib-html-edit-div')" data-expandir-btn class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs inline-flex items-center space-x-1.5">
+                                            <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-gray-400"></i>
+                                            <span>Expandir</span>
+                                        </button>
+                                    </div>
+                                    <textarea id="bib-html-editor-textarea" class="flex-1 w-full bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg border border-gray-700 focus:outline-none focus:border-blue-500 h-full custom-scrollbar" placeholder="Cole seu HTML de resumo aqui..."></textarea>
                                         <div class="flex space-x-2 justify-end">
                                             <button onclick="salvarAlteracaoBibHTML()" class="bg-green-700 hover:bg-green-600 text-white font-semibold py-1.5 px-4 rounded shadow text-xs transition flex items-center space-x-1">
                                                 <i data-lucide="save" class="w-3.5 h-3.5"></i>
@@ -6147,6 +6169,26 @@ let db;
             let maxDays = new Date(targetYear, targetMonth + 1, 0).getDate();
             let finalDay = Math.min(day, maxDays);
             return `${targetYear}-${String(targetMonth + 1).padStart(2, '0')}-${String(finalDay).padStart(2, '0')}`;
+        };
+
+        // Itens 11/12: "Atrasada há N dia(s)" em vermelho ou "Vence hoje" abaixo da data de revisão.
+        const textoAtrasoRevisao = (dateStr) => {
+            if (!dateStr) return { texto: '', atrasada: false };
+            const [ya, ma, da] = String(dateStr).split('-').map(Number);
+            const [yh, mh, dh] = getTodayStr().split('-').map(Number);
+            if (!ya || !yh) return { texto: '', atrasada: false };
+            const dias = Math.round((Date.UTC(yh, mh - 1, dh) - Date.UTC(ya, ma - 1, da)) / 86400000);
+            if (dias > 0) return { texto: `Atrasada há ${dias} dia${dias === 1 ? '' : 's'}`, atrasada: true };
+            if (dias === 0) return { texto: 'Vence hoje', atrasada: false };
+            return { texto: '', atrasada: false };
+        };
+        window.textoAtrasoRevisao = textoAtrasoRevisao;
+        const pintarAtrasoRevisao = (elId, dateStr) => {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            const r = textoAtrasoRevisao(dateStr);
+            el.innerText = r.texto;
+            el.className = `font-mono text-xxs block ${r.atrasada ? 'text-red-400' : 'text-gray-500'}`;
         };
 
         const addDaysToLocalStr = (dateStr, days) => {
@@ -11595,6 +11637,52 @@ const reabrirResultadoSimulado = (simId) => {
             window._cadastroGuiado.passo = 2;
             switchSubCadastro('sub-tab-matriz-editais');
             renderBannerCadastroGuiado();
+            destacarMateriaGuiadoNaMatriz();
+        };
+
+        // Item 4: cadeia de nós (matéria → ... → nó) a partir do nó guardado no passo 1.
+        const cadeiaNoGuiado = () => {
+            const st = window._cadastroGuiado;
+            const lista = (typeof allMateriasCache !== 'undefined' && allMateriasCache) || [];
+            const cadeia = [];
+            let atual = lista.find(m => Number(m.id) === Number(st && st.noId));
+            while (atual && cadeia.length < 6) {
+                cadeia.unshift(atual);
+                atual = atual.parent_id ? lista.find(m => Number(m.id) === Number(atual.parent_id)) : null;
+            }
+            return cadeia;
+        };
+
+        // Item 4: passo 2 rola até a matéria raiz do nó criado e destaca a linha na matriz.
+        const destacarMateriaGuiadoNaMatriz = () => {
+            const tentar = (n) => {
+                const cadeia = cadeiaNoGuiado();
+                if (!cadeia.length) return;
+                const row = document.querySelector(`#table-matriz-pesos tr.matriz-materia-row[data-materia-id="${cadeia[0].id}"]`);
+                if (!row) { if (n < 6) setTimeout(() => tentar(n + 1), 300); return; }
+                row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                row.style.outline = '2px solid #e8c77a';
+                row.style.outlineOffset = '-2px';
+                setTimeout(() => { row.style.outline = ''; row.style.outlineOffset = ''; }, 4000);
+            };
+            setTimeout(() => tentar(0), 250);
+        };
+
+        // Item 4: passo 3 abre com os níveis já selecionados até o nó criado.
+        const preSelecionarArvoreAssuntoGuiado = () => {
+            const cadeia = cadeiaNoGuiado();
+            if (!cadeia.length) return;
+            const ids = ['select-assunto-materia', 'select-assunto-l2', 'select-assunto-l3', 'select-assunto-l4'];
+            cadeia.slice(0, 4).forEach((no, i) => {
+                populateDropdownLevel(ids[i], i + 1, i === 0 ? null : cadeia[i - 1].id);
+                const sel = document.getElementById(ids[i]);
+                if (sel) sel.value = String(no.id);
+            });
+            const prof = Math.min(cadeia.length, 4);
+            if (prof < 4) {
+                resetAssuntoTreeLevel(prof + 1);
+                populateDropdownLevel(ids[prof], prof + 1, cadeia[prof - 1].id);
+            }
         };
 
         window.avancarCadastroGuiadoAposMatriz = function() {
@@ -11603,6 +11691,7 @@ const reabrirResultadoSimulado = (simId) => {
             st.passo = 3;
             switchSubCadastro('sub-tab-assunto');
             renderBannerCadastroGuiado();
+            setTimeout(preSelecionarArvoreAssuntoGuiado, 150);
         };
 
         window.avancarCadastroGuiadoAposAssunto = function(novoAssuntoId) {
@@ -15217,6 +15306,10 @@ const loadAllData = () => {
                             const finalParent1 = (!isNaN(parent1) && parent1) || null;
                             
                             const deepestMateriaId = finalParent4 || finalParent3 || finalParent2 || finalParent1;
+                            // Item 4: o Cadastro Guiado guarda o nó mais profundo criado/escolhido no passo 1
+                            if (window._cadastroGuiado && window._cadastroGuiado.ativo && window._cadastroGuiado.passo === 1 && deepestMateriaId) {
+                                window._cadastroGuiado.noId = deepestMateriaId;
+                            }
                             
                             if (concursoIds.length > 0 && deepestMateriaId) {
                                 const joinTx = db.transaction(['concurso_materia'], 'readwrite');
@@ -17580,8 +17673,20 @@ const loadAllData = () => {
 
                             bibTeoriaUltima.innerText = ass.ultima_revisao_teorica ? safeFormatDate(ass.ultima_revisao_teorica) : "Nunca lido";
                             
-                            const pctDetail = rate !== null ? `${zoneName}: ${Math.round(rate)}% · ${interval} dias` : `${zoneName}: 15 dias`;
+                            const nuncaLido = !ass.ultima_revisao_teorica;
+                            const manualDef = !!ass.proxima_revisao_teorica_manual;
+                            let pctDetail;
+                            if (nuncaLido && !manualDef) {
+                                pctDetail = rate !== null
+                                    ? `Acerto de ${Math.round(rate)}% (zona ${zoneName}): depois de ler, revisa a cada ${interval} dias`
+                                    : `Sem questões feitas ainda: depois de ler, revisa a cada ${interval} dias`;
+                            } else {
+                                pctDetail = rate !== null ? `${zoneName}: ${Math.round(rate)}% · ${interval} dias` : `${zoneName}: 15 dias`;
+                            }
+                            const elLabelProx = document.getElementById('bib-teoria-proxima-label');
+                            if (elLabelProx) elLabelProx.innerText = (nuncaLido && !manualDef) ? 'Primeira leitura até' : 'Próxima revisão';
                             bibTeoriaProxima.innerText = safeFormatDate(dueDate);
+                            pintarAtrasoRevisao('bib-teoria-atraso', dueDate);
                             const elZona = document.getElementById('bib-teoria-zona-txt');
                             if (elZona) elZona.innerText = pctDetail;
                             bibTeoriaReagenda.value = ass.proxima_revisao_teorica_manual || "";
@@ -17590,6 +17695,7 @@ const loadAllData = () => {
 
                     // Load pending revision date for this subject
                     document.getElementById('bib-proxima-revisao-txt').innerText = "Sem revisão agendada";
+                    pintarAtrasoRevisao('bib-proxima-revisao-atraso', '');
                     document.getElementById('input-bib-edit-data').value = "";
                     revStore.openCursor().onsuccess = (eRev) => {
                         const cursor = eRev.target.result;
@@ -17599,6 +17705,7 @@ const loadAllData = () => {
                                 // Found pending revision!
                                 const formattedDate = safeFormatDate(r.data_agendada);
                                 document.getElementById('bib-proxima-revisao-txt').innerText = `${formattedDate}`;
+                                pintarAtrasoRevisao('bib-proxima-revisao-atraso', r.data_agendada);
                                 document.getElementById('input-bib-edit-data').value = r.data_agendada;
                                 return; // Stop searching once found
                             }
@@ -18389,6 +18496,35 @@ const loadAllData = () => {
         };
 
         // Campo de nota teórica: abre abaixo da linha de botões (fecha o de links)
+        // Item 6: botão Expandir/Voltar leva o editor de HTML para a tela cheia (Biblioteca e aba Teoria).
+        const expandirEditorHtml = (divId) => {
+            const d = document.getElementById(divId);
+            if (!d) return;
+            const ligado = d.classList.toggle('editor-html-expandido');
+            const b = d.querySelector('[data-expandir-btn]');
+            if (b) {
+                b.querySelector('span').innerText = ligado ? 'Voltar' : 'Expandir';
+                const ic = b.querySelector('i');
+                if (ic) { ic.setAttribute('data-lucide', ligado ? 'minimize-2' : 'maximize-2'); }
+                if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+            }
+            const ta = d.querySelector('textarea');
+            if (ta) ta.focus();
+        };
+        window.expandirEditorHtml = expandirEditorHtml;
+        // Ao fechar o editor (Cancelar/Salvar), a expansão é desfeita para a próxima abertura.
+        ['bib-html-edit-div', 'teor-html-edit-div'].forEach(id => {
+            const d = document.getElementById(id);
+            if (!d || typeof MutationObserver === 'undefined') return;
+            new MutationObserver(() => {
+                if (d.classList.contains('hidden') && d.classList.contains('editor-html-expandido')) {
+                    d.classList.remove('editor-html-expandido');
+                    const b = d.querySelector('[data-expandir-btn]');
+                    if (b) { b.querySelector('span').innerText = 'Expandir'; const ic = b.querySelector('i'); if (ic) ic.setAttribute('data-lucide', 'maximize-2'); }
+                }
+            }).observe(d, { attributes: true, attributeFilter: ['class'] });
+        });
+
         const toggleAjustarDataTeoria = (cancel = false) => {
             const d = document.getElementById('bib-teoria-ajustar-div');
             if (!d) return;
