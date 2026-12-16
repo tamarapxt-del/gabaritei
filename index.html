@@ -854,7 +854,16 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             function usuariaEstaEditandoCampo() {
                 const el = document.activeElement;
                 const emCampo = !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit', 'range', 'file'].includes(el.type)) || el.isContentEditable);
-                return emCampo && (Date.now() - _ultimaEdicaoEm < 4000);
+                if (!emCampo) return false;
+                if (Date.now() - _ultimaEdicaoEm < 4000) return true;
+                // Item 5: também espera com o cursor numa caixa que tem texto ou com texto selecionado nela
+                if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {
+                    try {
+                        if (el.value && el.value.length > 0) return true;
+                        if (el.selectionStart !== el.selectionEnd) return true;
+                    } catch (e) {}
+                }
+                return false;
             }
             let _tentativasAdiar = 0;
             function agendarRefreshPorSnapshot() {
@@ -15836,6 +15845,9 @@ const loadAllData = () => {
                 ini: document.activeElement.selectionStart,
                 fim: document.activeElement.selectionEnd
             } : null;
+            // Item 5: guarda a altura que a usuária deu a cada caixa de texto (arrastar o canto) para devolver depois
+            const alturasCaixas = {};
+            container.querySelectorAll('textarea[id]').forEach(t => { if (t.style.height) alturasCaixas[t.id] = t.style.height; });
             const rolagemAntes = window.scrollY;
             container.innerHTML = "";
 
@@ -15957,6 +15969,7 @@ const loadAllData = () => {
             lucide.createIcons();
             // restaura gabaritos abertos, foco/cursor do campo e a rolagem da página
             gabaritosAbertos.forEach(gid => { const el = document.getElementById(gid); if (el) el.classList.remove('hidden'); });
+            Object.keys(alturasCaixas).forEach(tid => { const el = document.getElementById(tid); if (el) el.style.height = alturasCaixas[tid]; });
             if (campoAtivo) {
                 const campo = document.getElementById(campoAtivo.id);
                 if (campo) {
@@ -18004,7 +18017,19 @@ const loadAllData = () => {
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-gray-400  mb-1">Enunciado da Questão / Fonte *</label>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                        <label class="block text-xs font-semibold text-gray-400">Enunciado da Questão / Fonte *</label>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="sublinharEnunciadoEdicao()" title="Sublinha o trecho selecionado no enunciado" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs">
+                                <i data-lucide="underline" class="w-3.5 h-3.5 text-gray-400"></i>
+                                <span>Sublinhar</span>
+                            </button>
+                            <button type="button" onclick="removerSublinhadoEnunciadoEdicao()" title="Remove o sublinhado do trecho selecionado" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs">
+                                <i data-lucide="eraser" class="w-3.5 h-3.5 text-gray-400"></i>
+                                <span>Remover sublinhado</span>
+                            </button>
+                        </div>
+                    </div>
                     <textarea id="edit-questao-enunciado" rows="6" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-xs focus:outline-none focus:border-blue-500 font-sans leading-relaxed custom-scrollbar"></textarea>
                 </div>
 
@@ -18869,6 +18894,42 @@ const loadAllData = () => {
                 }
             };
         };
+
+        // Item 20: sublinhar trechos do enunciado na janela Editar Questão (guarda <u>...</u> no próprio texto)
+        const sublinharEnunciadoEdicao = () => {
+            const ta = document.getElementById('edit-questao-enunciado');
+            if (!ta) return;
+            const ini = ta.selectionStart, fim = ta.selectionEnd;
+            if (ini === fim) { showToast("Selecione o trecho que deseja sublinhar", "warning"); return; }
+            const v = ta.value;
+            ta.value = v.slice(0, ini) + '<u>' + v.slice(ini, fim) + '</u>' + v.slice(fim);
+            ta.focus();
+            ta.setSelectionRange(ini + 3, fim + 3);
+        };
+        window.sublinharEnunciadoEdicao = sublinharEnunciadoEdicao;
+
+        const removerSublinhadoEnunciadoEdicao = () => {
+            const ta = document.getElementById('edit-questao-enunciado');
+            if (!ta) return;
+            const ini = ta.selectionStart, fim = ta.selectionEnd;
+            if (ini === fim) { showToast("Selecione o trecho que deseja deixar sem sublinhado", "warning"); return; }
+            // desfaz o sublinhado de todo trecho <u>...</u> que encosta na seleção
+            let v = ta.value, removeu = false;
+            const re = /<u>([\s\S]*?)<\/u>/g;
+            let m, partes = [], ultimo = 0;
+            while ((m = re.exec(v)) !== null) {
+                const a = m.index, b = m.index + m[0].length;
+                partes.push(v.slice(ultimo, a));
+                partes.push(a < fim && b > ini ? (removeu = true, m[1]) : m[0]);
+                ultimo = b;
+            }
+            partes.push(v.slice(ultimo));
+            if (!removeu) { showToast("Não há sublinhado nesse trecho", "info"); return; }
+            ta.value = partes.join('');
+            ta.focus();
+            ta.setSelectionRange(Math.min(ini, ta.value.length), Math.min(ini, ta.value.length));
+        };
+        window.removerSublinhadoEnunciadoEdicao = removerSublinhadoEnunciadoEdicao;
 
         const fecharEditarQuestaoModal = () => {
             document.getElementById('edit-questao-modal').classList.add('hidden');
@@ -21103,26 +21164,33 @@ const loadAllData = () => {
                 }
 
                 const activeInsights = fetchedInsights.filter(ins => Number(ins.assunto_id) === Number(assuntoId) && ins.status === 'Ativo');
-                const panel = document.getElementById('teoria-insights-accordion-panel');
+                const panel = document.getElementById('teoria-insights-panel');
+                const collapseBox = document.getElementById('teoria-insights-collapse-container');
+                const toggleIcon = document.getElementById('teoria-insights-toggle-icon');
                 const listDiv = document.getElementById('teoria-insights-list');
                 const countBadge = document.getElementById('teoria-insights-count');
 
                 if (countBadge) countBadge.innerText = activeInsights.length;
 
+                // Item 15: o quadro só aparece quando o assunto tem insights ativos, já expandido.
+                if (panel) panel.classList.toggle('hidden', activeInsights.length === 0);
+                if (collapseBox) collapseBox.classList.remove('hidden');
+                if (toggleIcon) toggleIcon.innerText = '[-] Recolher';
+
                 if (listDiv) {
-                    if (activeInsights.length === 0) {
-                        listDiv.innerHTML = `<p class="text-xs text-gray-500 p-3 text-center">Nenhum insight atrelado a este assunto ainda. Insira notas e macetes durante a resolução de questões</p>`;
-                    } else {
-                        listDiv.innerHTML = activeInsights.map(ins => `
-                            <div class="bg-gray-900 border border-amber-500/30 p-3 rounded-lg text-xs space-y-1">
-                                <div class="flex justify-between items-center text-xxs text-amber-400 font-mono font-medium">
-                                    <span>Insight / Ponto Focal</span>
-                                    <span>${typeof safeFormatDate === 'function' ? safeFormatDate(ins.data) : ins.data}</span>
+                    const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    listDiv.innerHTML = activeInsights.map(ins => {
+                        const dataIns = ins.data_criacao || ins.data;
+                        const dataTxt = dataIns && typeof safeFormatDate === 'function' ? safeFormatDate(dataIns) : (dataIns || '');
+                        return `
+                            <div class="bg-gray-900 border border-gray-700 p-3 rounded-lg text-xs space-y-1 list-none">
+                                <div class="flex justify-between items-center text-xxs text-gray-400">
+                                    <span>${ins.questao_id ? 'Insight de questão' : 'Nota do assunto'}</span>
+                                    <span>${dataTxt}</span>
                                 </div>
-                                <p class="text-gray-200 leading-relaxed">${ins.texto || ''}</p>
-                            </div>
-                        `).join('');
-                    }
+                                <p class="text-gray-200 leading-relaxed whitespace-pre-wrap">${esc(ins.texto)}</p>
+                            </div>`;
+                    }).join('');
                 }
             };
 
@@ -21596,7 +21664,7 @@ const loadAllData = () => {
                 const cursor = e.target.result;
                 if (cursor) {
                     const ins = cursor.value;
-                    if (ins.assunto_id === activeTeoriaAssunto.id && ins.status === 'Ativo') {
+                    if (Number(ins.assunto_id) === Number(activeTeoriaAssunto.id) && ins.status === 'Ativo') {
                         ins.status = 'Incluido';
                         cursor.update(ins);
                     }
@@ -21644,7 +21712,7 @@ const loadAllData = () => {
                 const cursor = e.target.result;
                 if (cursor) {
                     const ins = cursor.value;
-                    if (ins.assunto_id === activeTeoriaAssunto.id && ins.status === 'Ativo') {
+                    if (Number(ins.assunto_id) === Number(activeTeoriaAssunto.id) && ins.status === 'Ativo') {
                         ins.status = 'Incluido';
                         cursor.update(ins);
                     }
@@ -21686,7 +21754,7 @@ const loadAllData = () => {
                 const cursor = e.target.result;
                 if (cursor) {
                     const ins = cursor.value;
-                    if (ins.assunto_id === targetAssuntoId && ins.status === 'Ativo') {
+                    if (Number(ins.assunto_id) === Number(targetAssuntoId) && ins.status === 'Ativo') {
                         ins.status = 'Incluido';
                         cursor.update(ins);
                     }
@@ -24150,37 +24218,31 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 const hasWeights = pool.some(m => parseInt(m.peso || 1, 10) > 1);
                 if (!hasWeights) return pool;
 
-                const items = pool.map(m => ({
-                    materia: m,
-                    weight: Math.max(1, parseInt(m.peso || 1, 10)),
-                    remaining: Math.max(1, parseInt(m.peso || 1, 10)),
-                    acc: 0
-                }));
-
-                const totalSlots = items.reduce((sum, item) => sum + item.remaining, 0);
-                const seq = [];
-
-                for (let pos = 0; pos < totalSlots; pos++) {
-                    // Accumulate weights into state
-                    items.forEach(item => {
-                        if (item.remaining > 0) {
-                            item.acc += item.weight;
-                        }
-                    });
-
-                    // Sort candidates by accumulated balance
-                    const candidates = items.filter(i => i.remaining > 0).sort((a, b) => b.acc - a.acc);
-                    if (candidates.length === 0) break;
-
-                    let picked = candidates[0];
-                    // Prevent consecutive duplicate if alternative candidate is available
-                    if (seq.length > 0 && candidates.length > 1 && picked.materia.id === seq[seq.length - 1].id) {
-                        picked = candidates[1];
+                // Item 2: espaçamento regular. Cada matéria de peso N, num ciclo de T posições, aparece N vezes, cada
+                // aparição a cerca de T/N da anterior. A fase de cada matéria (onde ela começa) usa a razão áurea,
+                // para que matérias diferentes, inclusive as de peso 1, não caiam todas na mesma posição.
+                const totalSlots = pool.reduce((sum, m) => sum + Math.max(1, parseInt(m.peso || 1, 10)), 0);
+                const FASE = 0.6180339887498949;
+                const aparicoes = [];
+                pool.forEach((m, idxM) => {
+                    const w = Math.max(1, parseInt(m.peso || 1, 10));
+                    const fase = (idxM * FASE) % 1;
+                    for (let k = 0; k < w; k++) {
+                        aparicoes.push({ materia: m, pos: (k + fase) * (totalSlots / w), peso: w, ordem: idxM });
                     }
+                });
+                aparicoes.sort((a, b) => (a.pos - b.pos) || (b.peso - a.peso) || (a.ordem - b.ordem));
+                const seq = aparicoes.map(a => a.materia);
 
-                    seq.push(picked.materia);
-                    picked.remaining--;
-                    picked.acc -= totalSlots;
+                // Separa a mesma matéria colada em duas posições seguidas, trocando com o próximo item diferente
+                for (let i = 1; i < seq.length; i++) {
+                    if (seq[i].id !== seq[i - 1].id) continue;
+                    for (let k = i + 1; k < seq.length; k++) {
+                        if (seq[k].id !== seq[i].id && (k + 1 >= seq.length || seq[k + 1].id !== seq[i].id) && seq[k].id !== seq[i - 1].id) {
+                            [seq[i], seq[k]] = [seq[k], seq[i]];
+                            break;
+                        }
+                    }
                 }
 
                 // Prevent wrap-around duplicate: the cycle repeats (pointer goes from the
@@ -24673,7 +24735,11 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 }
                 const pointer = getPointerCicloAtivo();
                 setPointerCicloAtivo(pointer + 1);
-                renderCicloEstudos();
+                if (isMateriaConcluded || (totalAulas > 0 && numeroAula === totalAulas)) {
+                    renumerarCicloAtivas(() => renderCicloEstudos());
+                } else {
+                    renderCicloEstudos();
+                }
             };
 
             storeMat.get(materiaId).onsuccess = (eM) => {
@@ -24739,6 +24805,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     obj.status = 'Ativa';
                     obj.zerada = false;
                     obj.data_conclusao = null;
+                    obj.prioridade = 999999; // volta para o fim da fila; renumerada logo depois
                     storeMat.put(obj);
                 }
             };
@@ -24755,7 +24822,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
             tx.oncomplete = () => {
                 showToast("Matéria reativada com sucesso. Ela retornou para a fila do Ciclo de Estudos.", "success");
-                renderCicloEstudos();
+                renumerarCicloAtivas(() => renderCicloEstudos());
             };
         };
         window.reativarMateriaCiclo = reativarMateriaCiclo;
@@ -24851,6 +24918,13 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
             const materiasAtivas = listMateriasCiclo.filter(m => !isMateriaCicloZerada(m, listAulasCiclo));
             const materiasConcluidas = listMateriasCiclo.filter(m => isMateriaCicloZerada(m, listAulasCiclo));
+
+            // Item 3: conserta de uma vez buracos já existentes na numeração (uma vez por sessão)
+            if (!window.__cicloRenumeradoNaSessao) {
+                window.__cicloRenumeradoNaSessao = true;
+                const prAtivas = materiasAtivas.map(m => parseInt(m.prioridade) || 0).sort((x, y) => x - y);
+                if (prAtivas.some((v, i) => v !== i + 1)) renumerarCicloAtivas(() => renderCicloEstudos());
+            }
 
             let html = `
                 <div class="space-y-6">
@@ -25195,6 +25269,31 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
             document.getElementById('btn-salvar-materia-ciclo-label').innerText = "Salvar Matéria no Ciclo";
         };
 
+        // Item 3: as ativas ficam numeradas de 1 a N sem buracos; as concluídas vão para o histórico, depois das ativas, sem aparecer com posição
+        const aplicarPrioridadesCiclo = (storeMat, list, aulas) => {
+            const ord = list.slice().sort((x, y) => ((parseInt(x.prioridade) || 0) - (parseInt(y.prioridade) || 0)) || ((x.id || 0) - (y.id || 0)));
+            const ativas = ord.filter(m => !isMateriaCicloZerada(m, aulas));
+            const concluidas = ord.filter(m => isMateriaCicloZerada(m, aulas));
+            ativas.concat(concluidas).forEach((m, idx) => {
+                if (parseInt(m.prioridade) !== idx + 1) { m.prioridade = idx + 1; storeMat.put(m); }
+            });
+            return ativas;
+        };
+
+        const renumerarCicloAtivas = (cb) => {
+            if (!db) { if (cb) cb(); return; }
+            const tx = db.transaction(['planejamento_materias', 'planejamento_aulas'], 'readwrite');
+            const sM = tx.objectStore('planejamento_materias');
+            const sA = tx.objectStore('planejamento_aulas');
+            sM.getAll().onsuccess = (eM) => {
+                const list = eM.target.result || [];
+                sA.getAll().onsuccess = (eA) => {
+                    aplicarPrioridadesCiclo(sM, list, eA.target.result || []);
+                    if (cb) cb();
+                };
+            };
+        };
+
         const excluirMateriaCiclo = (materiaId) => {
             if (!db) return;
             if (!confirm("Deseja realmente excluir esta matéria do Ciclo de Estudos?")) return;
@@ -25212,11 +25311,8 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                     storeMat.getAll().onsuccess = (eM) => {
                         const list = eM.target.result || [];
-                        list.sort((a, b) => (parseInt(a.prioridade) || 0) - (parseInt(b.prioridade) || 0));
-                        list.forEach((m, idx) => {
-                            m.prioridade = idx + 1;
-                            storeMat.put(m);
-                        });
+                        const aulasRestantes = aulas.filter(a => parseInt(a.materia_id) !== parseInt(materiaId));
+                        aplicarPrioridadesCiclo(storeMat, list, aulasRestantes);
                         showToast("Matéria removida do Ciclo", "info");
                         renderCicloEstudos();
                     };
@@ -25256,29 +25352,33 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
             if (!db) return;
             const targetP = Math.max(1, parseInt(novaPrioridadeTarget) || 1);
 
-            const tx = db.transaction(['planejamento_materias'], 'readwrite');
+            const tx = db.transaction(['planejamento_materias', 'planejamento_aulas'], 'readwrite');
             const storeMat = tx.objectStore('planejamento_materias');
+            const storeAulasP = tx.objectStore('planejamento_aulas');
 
             storeMat.getAll().onsuccess = (e) => {
                 const list = e.target.result || [];
                 if (list.length === 0) return;
+                storeAulasP.getAll().onsuccess = (eAu) => {
+                    const aulasP = eAu.target.result || [];
 
-                list.sort((a, b) => (parseInt(a.prioridade) || 0) - (parseInt(b.prioridade) || 0));
+                    // Item 3: a posição vale só entre as ativas (as concluídas ficam no histórico, sem posição)
+                    list.sort((a, b) => ((parseInt(a.prioridade) || 0) - (parseInt(b.prioridade) || 0)) || ((a.id || 0) - (b.id || 0)));
+                    const targetObj = list.find(m => parseInt(m.id) === parseInt(materiaId));
+                    if (!targetObj) return;
 
-                const targetObj = list.find(m => parseInt(m.id) === parseInt(materiaId));
-                if (!targetObj) return;
+                    const ativasSemAlvo = list.filter(m => parseInt(m.id) !== parseInt(materiaId) && !isMateriaCicloZerada(m, aulasP));
+                    const concluidas = list.filter(m => parseInt(m.id) !== parseInt(materiaId) && isMateriaCicloZerada(m, aulasP));
+                    const insertIdx = Math.min(ativasSemAlvo.length, targetP - 1);
+                    ativasSemAlvo.splice(insertIdx, 0, targetObj);
 
-                const filtered = list.filter(m => parseInt(m.id) !== parseInt(materiaId));
-                const insertIdx = Math.min(filtered.length, targetP - 1);
-                filtered.splice(insertIdx, 0, targetObj);
+                    ativasSemAlvo.concat(concluidas).forEach((m, idx) => {
+                        if (parseInt(m.prioridade) !== idx + 1) { m.prioridade = idx + 1; storeMat.put(m); }
+                    });
 
-                filtered.forEach((m, idx) => {
-                    m.prioridade = idx + 1;
-                    storeMat.put(m);
-                });
-
-                showToast(`Prioridade de "${targetObj.nome}" atualizada para Posição ${insertIdx + 1}`, "success");
-                renderCicloEstudos();
+                    showToast(`Prioridade de "${targetObj.nome}" atualizada para Posição ${insertIdx + 1}`, "success");
+                    renderCicloEstudos();
+                };
             };
         };
 
@@ -27992,6 +28092,8 @@ function initVesperaImagePasteListeners() {
         </div>
     </div>
 
+
+
     <!-- EDIT QUESTION MODAL OVERLAY -->
     <div id="edit-questao-modal" class="fixed inset-0 bg-black/85  z-50 flex items-center justify-center hidden p-4 md:p-8">
         <div class="bg-gray-800 text-gray-100 rounded-2xl w-full max-w-2xl flex flex-col overflow-hidden border border-gray-700 animate-fade-in">
@@ -28031,7 +28133,19 @@ function initVesperaImagePasteListeners() {
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-gray-400  mb-1">Enunciado da Questão / Fonte *</label>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                        <label class="block text-xs font-semibold text-gray-400">Enunciado da Questão / Fonte *</label>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="sublinharEnunciadoEdicao()" title="Sublinha o trecho selecionado no enunciado" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs">
+                                <i data-lucide="underline" class="w-3.5 h-3.5 text-gray-400"></i>
+                                <span>Sublinhar</span>
+                            </button>
+                            <button type="button" onclick="removerSublinhadoEnunciadoEdicao()" title="Remove o sublinhado do trecho selecionado" class="flex items-center space-x-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs">
+                                <i data-lucide="eraser" class="w-3.5 h-3.5 text-gray-400"></i>
+                                <span>Remover sublinhado</span>
+                            </button>
+                        </div>
+                    </div>
                     <textarea id="edit-questao-enunciado" rows="6" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white text-xs focus:outline-none focus:border-blue-500 font-sans leading-relaxed custom-scrollbar"></textarea>
                 </div>
 
