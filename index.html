@@ -300,8 +300,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
         .stat-figure.is-key { color: var(--gold-ink); }
 
         /* Sequência: bolhas do cartão-resposta, uma por dia */
-        .bolhas { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-        .bolha { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--text-3); opacity: 0.55; }
+        /* Item 8 (17/12/2026): 30 bolinhas (últimos 30 dias): uma linha no computador, duas linhas iguais de 15 no celular. */
+        .bolhas { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 4px; width: 100%; justify-items: center; }
+        .bolha { width: 100%; max-width: 14px; aspect-ratio: 1 / 1; border-radius: 50%; border: 1.5px solid var(--text-3); opacity: 0.55; box-sizing: border-box; }
+        @media (max-width: 767px) { .bolhas { grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 6px; } }
         .bolha.on { background: var(--text-2); border-color: var(--text-2); opacity: 1; }
         .bolha.hoje { border-color: var(--gold); opacity: 1; }
         .bolha.hoje.on { background: var(--gold); }
@@ -511,8 +513,10 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
            escondido por padrão no celular, abrindo só quando o botão de menu (☰) é tocado. */
         /* Item 14 (12/12/2026): no celular as abas de Cadastros e Minha Biblioteca viram um seletor
            (mostra só a aba atual; ao tocar, abre a lista com os nomes inteiros). */
+        /* Item 3 (17/12/2026): o seletor vertical entra já em telas de até 1100px, para os títulos
+           das abas não se sobreporem em telas médias. */
         .seletor-abas-mobile { display: none; }
-        @media (max-width: 767px) {
+        @media (max-width: 1100px) {
             .seletor-abas-wrap > .seletor-abas-mobile {
                 display: block; width: 100%; background-color: #1f2937; color: #e5e7eb;
                 border: 1px solid #374151; border-radius: 0.5rem; padding: 0.5rem 0.75rem; min-height: 2.75rem; font-size: 0.875rem;
@@ -1744,7 +1748,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <span id="streak-constancia-pct" class="absolute inset-0 flex items-center justify-center text-sm font-semibold text-gray-100">0%</span>
                         </div>
                     </div>
-                    <div id="streak-bolhas" class="bolhas shrink-0 mt-3" aria-label="Dias estudados nas últimas três semanas"></div>
+                    <div id="streak-bolhas" class="bolhas shrink-0 mt-3" aria-label="Dias estudados nos últimos 30 dias"></div>
                 </div>
 
                 <!-- Item 9 (11/12/2026): metas semanais de questões e de tempo de estudo —
@@ -1878,11 +1882,11 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <button onclick="switchSubCadastro('sub-tab-questoes')" id="btn-sub-tab-questoes" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200 shrink-0">
                         5. Questões
                     </button>
-                    <button onclick="switchSubCadastro('sub-tab-corrigir')" id="btn-sub-tab-corrigir" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200 shrink-0">
-                        <span>7. Questões a corrigir</span> <span id="contador-questoes-corrigir" class="ml-1 text-xxs font-mono bg-gray-800 border border-gray-700 text-gray-300 rounded px-1.5 py-0.5">0</span>
-                    </button>
                     <button onclick="switchSubCadastro('sub-tab-tarefas')" id="btn-sub-tab-tarefas" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200 shrink-0">
                         6. Tarefas
+                    </button>
+                    <button onclick="switchSubCadastro('sub-tab-corrigir')" id="btn-sub-tab-corrigir" class="py-2.5 px-4 font-semibold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-200 shrink-0">
+                        <span>7. Questões a corrigir</span> <span id="contador-questoes-corrigir" class="ml-1 text-xxs font-mono bg-gray-800 border border-gray-700 text-gray-300 rounded px-1.5 py-0.5">0</span>
                     </button>
                 </div><div class="sm:hidden pointer-events-none absolute right-0 top-0 bottom-[1px] w-8 bg-gradient-to-l from-gray-900 to-transparent"></div></div>
 
@@ -3644,6 +3648,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                     <span class="text-xs text-gray-400 mb-1">Resumo em HTML</span>
                                     <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-2">
                                         <div class="flex flex-wrap items-center gap-2">
+                                            <span id="bib-notebooklm-slot" class="contents"></span>
                                             <button id="btn-bib-links-toggle" onclick="toggleEditBibLinks()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs inline-flex items-center space-x-1.5">
                                                 <i data-lucide="edit-2" class="w-3.5 h-3.5 text-gray-400"></i>
                                                 <span>Editar links de aula</span>
@@ -4152,18 +4157,6 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     </div>
                 </div>
 
-                <!-- Item 8: assuntos estagnados (muitas tentativas, acerto baixo, sem melhora) -->
-                <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4">
-                    <div>
-                        <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2 border-b border-gray-750 pb-3">
-                            <i data-lucide="trending-down" class="w-5 h-5 text-gray-400"></i>
-                            <span>Assuntos que não evoluem</span>
-                        </h3>
-                        <p id="diag-estagnacao-criterio" class="text-xs text-gray-400 mt-1"></p>
-                    </div>
-                    <div id="diag-estagnacao-lista"></div>
-                </div>
-
                 <!-- SEÇÃO 3: MATRIZ COMPARATIVA DE PRONTIDÃO (TODOS OS EDITAIS) -->
                 <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4">
                     <div>
@@ -4190,6 +4183,18 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             </tbody>
                         </table>
                     </div>
+                </div>
+
+                <!-- Item 8: assuntos estagnados (muitas tentativas, acerto baixo, sem melhora) -->
+                <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4">
+                    <div>
+                        <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2 border-b border-gray-750 pb-3">
+                            <i data-lucide="trending-down" class="w-5 h-5 text-gray-400"></i>
+                            <span>Assuntos que não evoluem</span>
+                        </h3>
+                        <p id="diag-estagnacao-criterio" class="text-xs text-gray-400 mt-1"></p>
+                    </div>
+                    <div id="diag-estagnacao-lista"></div>
                 </div>
             </section>
 
@@ -11695,17 +11700,28 @@ const reabrirResultadoSimulado = (simId) => {
             return cadeia;
         };
 
-        // Item 4: passo 2 rola até a matéria raiz do nó criado e destaca a linha na matriz.
+        // Item 4/2: passo 2 expande a matriz até o subassunto criado, rola até ele e destaca a linha.
         const destacarMateriaGuiadoNaMatriz = () => {
             const tentar = (n) => {
                 const cadeia = cadeiaNoGuiado();
                 if (!cadeia.length) return;
-                const row = document.querySelector(`#table-matriz-pesos tr.matriz-materia-row[data-materia-id="${cadeia[0].id}"]`);
-                if (!row) { if (n < 6) setTimeout(() => tentar(n + 1), 300); return; }
-                row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                row.style.outline = '2px solid #e8c77a';
-                row.style.outlineOffset = '-2px';
-                setTimeout(() => { row.style.outline = ''; row.style.outlineOffset = ''; }, 4000);
+                const rootRow = document.querySelector(`#container-matriz-editais-table tr.matriz-materia-row[data-materia-id="${cadeia[0].id}"]`);
+                if (!rootRow) { if (n < 6) setTimeout(() => tentar(n + 1), 300); return; }
+                const noFinal = cadeia[cadeia.length - 1];
+                let alvo = rootRow;
+                if (cadeia.length > 1) {
+                    // abre o acordeão da matéria raiz (só se ainda estiver fechado)
+                    const painel = document.querySelector(`.matriz-acc-panel-${cadeia[0].id}`);
+                    if (painel && painel.classList.contains('hidden')) toggleMatrizAccordion(`matriz-acc-${cadeia[0].id}`);
+                    const cb = document.querySelector(`#container-matriz-editais-table input[data-submateria-id="${noFinal.id}"]`)
+                        || document.querySelector(`#container-matriz-editais-table input[data-assunto-id="${(window._cadastroGuiado || {}).assuntoId}"]`);
+                    const linha = cb ? cb.closest('tr') : null;
+                    if (linha) alvo = linha;
+                }
+                alvo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                alvo.style.outline = '2px solid #e8c77a';
+                alvo.style.outlineOffset = '-2px';
+                setTimeout(() => { alvo.style.outline = ''; alvo.style.outlineOffset = ''; }, 5000);
             };
             setTimeout(() => tentar(0), 250);
         };
@@ -11734,6 +11750,17 @@ const reabrirResultadoSimulado = (simId) => {
             switchSubCadastro('sub-tab-assunto');
             renderBannerCadastroGuiado();
             setTimeout(preSelecionarArvoreAssuntoGuiado, 150);
+            // O loadAllData() disparado ao salvar a matriz reconstrói os selects depois; reaplica.
+            [600, 1400, 2500].forEach(ms => setTimeout(() => {
+                const g = window._cadastroGuiado;
+                if (!(g && g.ativo && g.passo === 3)) return;
+                const cad = cadeiaNoGuiado();
+                if (!cad.length) return;
+                const ids = ['select-assunto-materia', 'select-assunto-l2', 'select-assunto-l3', 'select-assunto-l4'];
+                const ult = document.getElementById(ids[Math.min(cad.length, 4) - 1]);
+                if (ult && ult.value === String(cad[Math.min(cad.length, 4) - 1].id)) return; // já está certo
+                preSelecionarArvoreAssuntoGuiado();
+            }, ms));
         };
 
         window.avancarCadastroGuiadoAposAssunto = function(novoAssuntoId) {
@@ -11743,8 +11770,34 @@ const reabrirResultadoSimulado = (simId) => {
             st.assuntoId = novoAssuntoId;
             switchSubCadastro('sub-tab-questoes');
             if (typeof switchModoCadastroQuestao === 'function') switchModoCadastroQuestao('assunto');
-            const selectImport = document.getElementById('select-importacao-assunto');
-            if (selectImport && novoAssuntoId) selectImport.value = String(novoAssuntoId);
+            const selecionarAssuntoImportacao = () => {
+                const g = window._cadastroGuiado;
+                if (!g || !g.ativo || g.passo !== 4 || !novoAssuntoId) return;
+                const selectImport = document.getElementById('select-importacao-assunto');
+                if (!selectImport || !selectImport._cascadeSelect1) return;
+                if (![...selectImport.options].some(o => o.value === String(novoAssuntoId))) return;
+                const s1 = selectImport._cascadeSelect1, s2 = selectImport._cascadeSelect2, s3 = selectImport._cascadeSelect3, s4 = selectImport._cascadeSelect4;
+                if (selectImport.value === String(novoAssuntoId) && s2.value) return; // já está certo
+                const dispara = (sel, val) => {
+                    if (!val || ![...sel.options].some(o => o.value === val)) return false;
+                    sel.value = val;
+                    if (typeof sel.onchange === 'function') sel.onchange();
+                    return true;
+                };
+                db.transaction(['assuntos'], 'readonly').objectStore('assuntos').get(Number(novoAssuntoId)).onsuccess = (e) => {
+                    const ass = e.target.result;
+                    if (!ass) return;
+                    // Usa os próprios seletores (como se a pessoa escolhesse nível a nível): o método
+                    // syncCascade do seletor não repovoa os níveis, por isso não serve aqui.
+                    if (!dispara(s1, String(ass.materia_id || ass.materia_l1_id || ''))) return;
+                    if (!dispara(s2, String(ass.subassunto_1 || ass.nome_assunto || '').trim())) return;
+                    if (dispara(s3, String(ass.subassunto_2 || '').trim())) dispara(s4, String(ass.subassunto_3 || '').trim());
+                    if ([...selectImport.options].some(o => o.value === String(novoAssuntoId))) selectImport.value = String(novoAssuntoId);
+                };
+            };
+            selecionarAssuntoImportacao();
+            // O assunto novo só entra na lista depois que o refresh assíncrono termina; reaplica.
+            [400, 1000, 2000, 3500].forEach(ms => setTimeout(selecionarAssuntoImportacao, ms));
             renderBannerCadastroGuiado();
         };
 
@@ -13505,11 +13558,56 @@ tbodyHtml += `
                                    subNodeIds.includes(ass.materia_l4_id);
                         });
                         
-                        if (isUsed) {
-                            showToast("Bloqueado: Não é possível excluir esta pasta porque existem assuntos de estudos vinculados a ela ou a alguma de suas subpastas", "warning");
+                        const assuntosVinculados = assuntos.filter(ass =>
+                            subNodeIds.includes(ass.materia_id) ||
+                            subNodeIds.includes(ass.materia_l2_id) ||
+                            subNodeIds.includes(ass.materia_l3_id) ||
+                            subNodeIds.includes(ass.materia_l4_id));
+
+                        if (assuntosVinculados.length > 0) {
+                            // Item 1: lista os assuntos que bloqueiam e oferece excluir tudo junto
+                            const idsAss = assuntosVinculados.map(a => a.id);
+                            const contar = (store) => new Promise(res => {
+                                if (!db.objectStoreNames.contains(store)) return res([]);
+                                db.transaction([store], 'readonly').objectStore(store).getAll().onsuccess = (ev) => res(ev.target.result || []);
+                            });
+                            Promise.all([contar('questoes'), contar('revisoes'), contar('caderno_erros')]).then(([qs, revs, errs]) => {
+                                const qPorAss = {};
+                                qs.forEach(q => { if (idsAss.includes(q.assunto_id)) qPorAss[q.assunto_id] = (qPorAss[q.assunto_id] || 0) + 1; });
+                                const linhas = assuntosVinculados.map(a => {
+                                    const nome = a.nome_assunto || a.subassunto_1 || ('Assunto ' + a.id);
+                                    const nq = qPorAss[a.id] || 0;
+                                    const temResumo = (a.html_conteudo && String(a.html_conteudo).trim()) ? 'com resumo' : 'sem resumo';
+                                    return `• ${nome} (${nq} questão${nq === 1 ? '' : 'ões'}, ${temResumo})`;
+                                });
+                                const lim = linhas.slice(0, 15);
+                                const resto = linhas.length > lim.length ? `\n… e mais ${linhas.length - lim.length} assunto(s)` : '';
+                                const msg = `Esta pasta não está vazia. Os assuntos abaixo estão vinculados a ela ou às subpastas:\n\n${lim.join('\n')}${resto}\n\nExcluir a pasta JUNTO com esses assuntos, suas questões, revisões e itens do caderno de erros? Esta ação não pode ser desfeita.`;
+                                if (!confirm(msg)) return;
+
+                                const stores = ['materias', 'assuntos'];
+                                ['questoes', 'revisoes', 'caderno_erros'].forEach(n => { if (db.objectStoreNames.contains(n)) stores.push(n); });
+                                const txw = db.transaction(stores, 'readwrite');
+                                subNodeIds.forEach(id => txw.objectStore('materias').delete(id));
+                                idsAss.forEach(id => txw.objectStore('assuntos').delete(id));
+                                qs.filter(q => idsAss.includes(q.assunto_id)).forEach(q => txw.objectStore('questoes').delete(q.id));
+                                revs.filter(r => idsAss.includes(r.assunto_id)).forEach(r => txw.objectStore('revisoes').delete(r.id));
+                                errs.filter(r => idsAss.includes(r.assunto_id)).forEach(r => txw.objectStore('caderno_erros').delete(r.id));
+                                txw.oncomplete = () => {
+                                    showToast(`Pasta, subpastas e ${idsAss.length} assunto(s) excluídos`, 'success');
+                                    selectedOrganizadorNoId = null;
+                                    document.getElementById('organizador-no-selecionado-box').innerHTML = `
+                                        <p class="text-gray-500">Selecione um nó na árvore à esquerda para começar.</p>
+                                    `;
+                                    document.getElementById('organizador-action-fields').classList.add('hidden');
+                                    document.getElementById('organizador-action-button-container').classList.add('hidden');
+                                    invalidateSimuladoCache(); loadAllData();
+                                    renderOrganizadorHierarquias();
+                                };
+                            });
                             return;
                         }
-                        
+
                         // Proceed to delete nodes from database since they are completely empty of study subjects
                         const transactionWrite = db.transaction(['materias'], 'readwrite');
                         const storeWrite = transactionWrite.objectStore('materias');
@@ -13944,11 +14042,11 @@ const loadAllData = () => {
                     totalDiasEl.innerText = `${diasEstudados.size} ${diasEstudados.size === 1 ? 'dia de estudo no total' : 'dias de estudo no total'}`;
                 }
 
-                // Últimas três semanas como bolhas do cartão-resposta: preenchida = dia estudado
+                // Últimos 30 dias como bolhas do cartão-resposta: preenchida = dia estudado
                 const bolhasEl = document.getElementById('streak-bolhas');
                 if (bolhasEl) {
                     const html = [];
-                    for (let k = 20; k >= 0; k--) {
+                    for (let k = 29; k >= 0; k--) {
                         const dia = addDaysToLocalStr(todayStr, -k);
                         const on = diasEstudados.has(dia);
                         const rotulo = dia.split('-').reverse().slice(0, 2).join('/');
@@ -16861,7 +16959,7 @@ const loadAllData = () => {
                             <div class="bg-gray-900 border border-gray-750 rounded-lg p-3 space-y-2 relative text-left flex flex-col justify-between">
                                 <div>
                                     <p class="text-gray-400 font-medium text-xxs font-mono mb-1">Enunciado / Questão:</p>
-                                    <p class="text-gray-200 whitespace-pre-line leading-relaxed">${q.enunciado || "Removido"}</p>
+                                    <p ${q.id ? `data-marcavel="${q.id}"` : ''} class="text-gray-200 whitespace-pre-line leading-relaxed">${q.enunciado || "Removido"}</p>
                                 </div>
 
                                 <!-- Campo de Rascunho Temporário (5 Linhas / Sem DB) -->
@@ -17522,7 +17620,8 @@ const loadAllData = () => {
 
             let indexMateria = {};
             matStore.getAll().onsuccess = (eMat) => {
-                eMat.target.result.forEach(m => { indexMateria[m.id] = m.nome; });
+                const todasMateriasBib = eMat.target.result || [];
+                todasMateriasBib.forEach(m => { indexMateria[m.id] = m.nome; });
 
                 assStore.get(id).onsuccess = (eAss) => {
                     const ass = eAss.target.result;
@@ -17530,6 +17629,15 @@ const loadAllData = () => {
 
                     document.getElementById('biblioteca-no-selection').classList.add('hidden');
                     document.getElementById('biblioteca-viewer-conteudo').classList.remove('hidden');
+
+                    // Item 9: botão do NotebookLM da matéria (primeiro da linha); some se não houver link.
+                    const slotNb = document.getElementById('bib-notebooklm-slot');
+                    if (slotNb) {
+                        const rootIdNb = typeof getRootMateriaGeralId === 'function' ? getRootMateriaGeralId(ass.materia_id, todasMateriasBib) : ass.materia_id;
+                        const rootMatNb = todasMateriasBib.find(m => Number(m.id) === Number(rootIdNb));
+                        const linkNb = rootMatNb ? String(rootMatNb.notebook_link || rootMatNb.caderno_link || '').trim() : '';
+                        slotNb.innerHTML = /^https?:\/\//i.test(linkNb) ? renderBotaoNotebookLM(linkNb) : '';
+                    }
 
                     const mNome = indexMateria[ass.materia_id] || "Desconhecida";
                     document.getElementById('bib-materia-badge').innerText = mNome;
@@ -18393,6 +18501,7 @@ const loadAllData = () => {
                         if (textarea) textarea.value = ass.html_conteudo || "";
                         viewer.classList.add('hidden');
                         editorDiv.classList.remove('hidden');
+                        if (!editorDiv.classList.contains('editor-html-expandido') && typeof expandirEditorHtml === 'function') expandirEditorHtml(editorDiv.id); // Item 5: abre já em tela cheia
                         if (btnText) btnText.innerText = "Modo Edição";
                         if (btnIcon) btnIcon.setAttribute('data-lucide', 'eye');
                     }
@@ -18488,6 +18597,7 @@ const loadAllData = () => {
                         document.getElementById('bib-html-editor-textarea').value = ass.html_conteudo || "";
                         viewer.classList.add('hidden');
                         editorDiv.classList.remove('hidden');
+                        if (!editorDiv.classList.contains('editor-html-expandido') && typeof expandirEditorHtml === 'function') expandirEditorHtml(editorDiv.id); // Item 5: abre já em tela cheia
                         if (btnText) btnText.innerText = "Modo Edição";
                         if (btnIcon) btnIcon.setAttribute('data-lucide', 'eye');
                     }
@@ -18575,7 +18685,8 @@ const loadAllData = () => {
         window._marcasEnunciado = window._marcasEnunciado || {};
         const ESTILO_MARCA = {
             sub: 'text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;',
-            gri: 'background:#e8c77a;color:#1a1405;border-radius:2px;'
+            gri: 'background:#e8c77a;color:#1a1405;border-radius:2px;',
+            tac: 'text-decoration:line-through;text-decoration-thickness:2px;'
         };
         const marcavelDe = (node) => {
             const el = node && (node.nodeType === 1 ? node : node.parentElement);
@@ -18627,7 +18738,7 @@ const loadAllData = () => {
             b.id = 'barra-marcador-enunciado';
             b.className = 'hidden fixed z-[80] items-center gap-1 bg-gray-800 border border-gray-700 rounded-lg shadow-lg p-1';
             const btn = (acao, icone, texto) => `<button type="button" data-acao="${acao}" class="inline-flex items-center space-x-1 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xxs font-medium py-1 px-2 rounded transition"><i data-lucide="${icone}" class="w-3.5 h-3.5 text-gray-400"></i><span>${texto}</span></button>`;
-            b.innerHTML = btn('sub', 'underline', 'Sublinhar') + btn('gri', 'highlighter', 'Grifar') + btn('limpar', 'eraser', 'Limpar');
+            b.innerHTML = btn('sub', 'underline', 'Sublinhar') + btn('gri', 'highlighter', 'Grifar') + btn('tac', 'strikethrough', 'Tachar') + btn('limpar', 'eraser', 'Limpar');
             b.addEventListener('mousedown', (e) => e.preventDefault());
             b.addEventListener('click', (e) => {
                 const bt = e.target.closest('button[data-acao]');
@@ -24866,19 +24977,11 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     const val = currentMateria.colunas_custom[col.key];
                     if (!val) return "";
                     const isUrl = val.startsWith("http://") || val.startsWith("https://");
+                    // Item 7: mesmo tamanho, altura, espaçamento e raio dos botões Drive/NotebookLM.
                     if (isUrl) {
-                        return `
-                            <a href="${val}" target="_blank" class="bg-gray-700 hover:bg-gray-600 text-gray-200 text-xs font-medium py-2 px-3 rounded-lg border border-gray-600 transition flex items-center space-x-1.5">
-                                <i data-lucide="external-link" class="w-3.5 h-3.5 text-indigo-400"></i>
-                                <span>${col.nome}</span>
-                            </a>
-                        `;
+                        return renderBotaoSecundario('external-link', col.nome, { href: val, rel: 'noopener noreferrer' });
                     }
-                    return `
-                        <span class="bg-gray-700/80 text-gray-300 text-xs font-semibold py-2 px-3 rounded-lg border border-gray-600 inline-flex items-center space-x-1">
-                            <strong class="text-indigo-400">${col.nome}:</strong> <span>${val}</span>
-                        </span>
-                    `;
+                    return `<span class="inline-flex items-center space-x-1.5 bg-gray-800 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow text-xxs"><strong class="font-semibold text-indigo-300">${col.nome}:</strong><span>${val}</span></span>`;
                 }).join('');
             }
 
@@ -25544,7 +25647,8 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                     <th class="p-3">Matéria / Item</th>
                                     <th class="p-3">Matéria Oficial</th>
                                     <th class="p-3 text-center">Total Aulas</th>
-                                    <th class="p-3 text-center">Status / Conclusão</th>
+                                    <th class="p-3 text-center">Status</th>
+                                    <th class="p-3 text-center">Concluída em</th>
                                     <th class="p-3 text-center">Ações</th>
                                 </tr>
                             </thead>
@@ -25577,10 +25681,9 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                             <td class="p-3 text-center font-mono">${total > 0 ? `${concluidasCount} / ${total}` : 'Livre'}</td>
                             <td class="p-3 text-center">
                                 <!-- Item 18 (10/12/2026): raio menor (badge, não mais "pílula" arredondada demais). -->
-                                <span class="bg-green-950 text-green-300 border border-green-800 px-2.5 py-1 rounded-md text-xxs font-mono font-semibold">
-                                    Concluída ${m.data_conclusao ? `em ${m.data_conclusao.split('-').reverse().join('/')}` : ''}
-                                </span>
+                                <span class="bg-green-950 text-green-300 border border-green-800 px-2.5 py-1 rounded-md text-xxs font-mono font-semibold whitespace-nowrap inline-block">Concluída</span>
                             </td>
+                            <td class="p-3 text-center font-mono text-gray-400 whitespace-nowrap">${m.data_conclusao ? String(m.data_conclusao).split('T')[0].split('-').reverse().join('/') : '—'}</td>
                             <td class="p-3 text-center">
                                 <div class="flex items-center justify-center space-x-2">
                                     <button onclick="reativarMateriaCiclo(${m.id})" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 py-1 px-2.5 rounded-lg transition text-xxs font-medium flex items-center space-x-1 shadow-sm" title="Reativar e Reiniciar Ciclo desta Matéria">
@@ -25601,7 +25704,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     if (isExpanded) {
                         html += `
                             <tr>
-                                <td colspan="5" class="p-3 bg-gray-950/80 border-t border-b border-indigo-900/40">
+                                <td colspan="6" class="p-3 bg-gray-950/80 border-t border-b border-indigo-900/40">
                                     ${renderAulasMateriaSubTable(m, listAulasCiclo)}
                                 </td>
                             </tr>
@@ -27855,15 +27958,13 @@ function renderQuestaoVesperaCard(q, assuntoId) {
                 <div>${statusBadge}</div>
             </div>
 
-            <div class="text-gray-200 leading-relaxed font-sans text-xs whitespace-pre-line">
-                ${(function(txt){
+            <div data-marcavel="${q.id}" class="text-gray-200 leading-relaxed font-sans text-xs whitespace-pre-line">${(function(txt){
                     if(!txt) return 'Enunciado não cadastrado.';
                     if(!txt.includes('\n') && /[a-e]\)/i.test(txt)){
                         return txt.replace(/\s+([a-e]\))/gi, '\n$1');
                     }
                     return txt;
-                })(enunciadoText)}
-            </div>
+                })(enunciadoText)}</div>
 
             <div class="pt-1">
                 <textarea id="q-vespera-scratchpad-${q.id}" placeholder="Rascunho temporário (use este espaço para esquematizar seu raciocínio)..." class="w-full bg-gray-950 border border-gray-800 text-gray-300 font-sans text-xs p-2.5 rounded-lg focus:outline-none focus:border-amber-500/50 min-h-[60px] custom-scrollbar" style="resize: vertical;"></textarea>
