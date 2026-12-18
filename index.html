@@ -24763,14 +24763,22 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
             `).join('');
         };
 
+        // Item 11 (18/12/2026): categorias criadas em Configurações (Categorias de Tempo de Estudo).
+        const escAttrCiclo = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        const getCategoriasOrdenadasCiclo = () => [...getCustomStudyCategories()].sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }));
+
         const renderSelectMatOficiaisCiclo = (listMatOficiais) => {
             const selForm = document.getElementById('select-ciclo-materia-oficial');
             if (selForm) {
                 const sortedMat = [...listMatOficiais].filter(m => (!m.parent_id || m.parent_id === null) && (!m.nivel || m.nivel === 1))
                     .sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' }));
+                const cats = getCategoriasOrdenadasCiclo();
                 const optionsHtml = `<option value="">-- Nenhuma (Livre) --</option>` +
-                    sortedMat.map(m => `<option value="${m.id}">${m.nome}</option>`).join('');
+                    `<optgroup label="Matérias">` + sortedMat.map(m => `<option value="${m.id}">${m.nome}</option>`).join('') + `</optgroup>` +
+                    (cats.length ? `<optgroup label="Categorias">` + cats.map(c => `<option value="custom:${escAttrCiclo(c)}">${escAttrCiclo(c)}</option>`).join('') + `</optgroup>` : '');
+                const valorAnterior = selForm.value;
                 selForm.innerHTML = optionsHtml;
+                if (valorAnterior && [...selForm.options].some(o => o.value === valorAnterior)) selForm.value = valorAnterior;
             }
         };
 
@@ -24784,13 +24792,15 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     optionsHtml += `<option value="materia:${m.id}" ${isSel}>${m.nome}</option>`;
                 });
             optionsHtml += `</optgroup>`;
-            optionsHtml += `<optgroup label="Categorias Especiais">`;
-            const customCats = ["Simulado", "Exercícios / Questões", "Lei Seca / Leitura", "Revisão Geral", "Outros"];
-            customCats.forEach(c => {
-                const isSel = (selectedId && selectedId === `custom:${c}`) ? 'selected' : '';
-                optionsHtml += `<option value="custom:${c}" ${isSel}>${c}</option>`;
-            });
-            optionsHtml += `</optgroup>`;
+            const customCats = getCategoriasOrdenadasCiclo();
+            if (customCats.length) {
+                optionsHtml += `<optgroup label="Categorias">`;
+                customCats.forEach(c => {
+                    const isSel = (selectedId && selectedId === `custom:${c}`) ? 'selected' : '';
+                    optionsHtml += `<option value="custom:${escAttrCiclo(c)}" ${isSel}>${escAttrCiclo(c)}</option>`;
+                });
+                optionsHtml += `</optgroup>`;
+            }
             return optionsHtml;
         };
 
@@ -24985,7 +24995,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 }).join('');
             }
 
-            const oficialSelectHtml = renderSelectOficialCardCiclo(listMatOficiais, currentMateria.materia_oficial_id ? `materia:${currentMateria.materia_oficial_id}` : null);
+            const oficialSelectHtml = renderSelectOficialCardCiclo(listMatOficiais, currentMateria.categoria_oficial ? `custom:${currentMateria.categoria_oficial}` : (currentMateria.materia_oficial_id ? `materia:${currentMateria.materia_oficial_id}` : null));
 
             containerCard.innerHTML = `
                 <div class="bg-gray-800 border-2 ${isLastLesson ? 'border-amber-500 shadow-amber-500/20' : 'border-indigo-600 shadow-indigo-600/20'} rounded-2xl p-6 relative overflow-hidden transition-colors">
@@ -25571,6 +25581,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                         const matOf = listMatOficiais.find(mo => parseInt(mo.id) === parseInt(m.materia_oficial_id));
                         if (matOf) oficialName = matOf.nome;
                     }
+                    if (m.categoria_oficial) oficialName = m.categoria_oficial;
 
                     const isExpanded = (expandedMateriaAulasModalId === m.id);
 
@@ -25665,6 +25676,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                         const matOf = listMatOficiais.find(mo => parseInt(mo.id) === parseInt(m.materia_oficial_id));
                         if (matOf) oficialName = matOf.nome;
                     }
+                    if (m.categoria_oficial) oficialName = m.categoria_oficial;
 
                     const isExpanded = (expandedMateriaAulasModalId === m.id);
 
@@ -25738,7 +25750,9 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 return;
             }
 
-            const oficialId = selectOficial && selectOficial.value ? parseInt(selectOficial.value) : null;
+            const valorOficial = selectOficial && selectOficial.value ? selectOficial.value : '';
+            const categoriaOficial = valorOficial.startsWith('custom:') ? valorOficial.slice(7) : null;
+            const oficialId = valorOficial && !categoriaOficial ? parseInt(valorOficial) : null;
             const totalAulas = inputAulas && inputAulas.value ? Math.max(0, parseInt(inputAulas.value) || 0) : 0;
             const linkDrive = inputDrive ? (inputDrive.value || "").trim() : "";
             const linkNotebooklm = inputNotebooklm ? (inputNotebooklm.value || "").trim() : "";
@@ -25770,6 +25784,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     if (obj) {
                         obj.nome = nome;
                         obj.materia_oficial_id = oficialId;
+                        obj.categoria_oficial = categoriaOficial;
                         obj.aulas_total = totalAulas;
                         obj.link_drive = linkDrive;
                         obj.link_notebooklm = linkNotebooklm;
@@ -25795,6 +25810,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     const newMateria = {
                         nome: nome,
                         materia_oficial_id: oficialId,
+                        categoria_oficial: categoriaOficial,
                         prioridade: maxPrioridade + 1,
                         peso: pesoVal,
                         aulas_total: totalAulas,
@@ -25824,7 +25840,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                 document.getElementById('input-ciclo-materia-id').value = obj.id;
                 document.getElementById('input-ciclo-materia-nome').value = obj.nome || "";
-                document.getElementById('select-ciclo-materia-oficial').value = obj.materia_oficial_id ? obj.materia_oficial_id : "";
+                document.getElementById('select-ciclo-materia-oficial').value = obj.categoria_oficial ? ('custom:' + obj.categoria_oficial) : (obj.materia_oficial_id ? obj.materia_oficial_id : "");
                 document.getElementById('input-ciclo-materia-aulas').value = obj.aulas_total !== undefined ? obj.aulas_total : 0;
                 document.getElementById('input-ciclo-materia-drive').value = obj.link_drive || "";
                 document.getElementById('input-ciclo-materia-notebooklm').value = obj.link_notebooklm || "";
