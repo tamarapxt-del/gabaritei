@@ -1967,7 +1967,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
                             <!-- Nível 2 -->
                             <div>
-                                <label class="block text-xs font-semibold text-gray-400  mb-1">Nível 2: Sub-matéria / Assunto Geral</label>
+                                <label class="block text-xs font-semibold text-gray-400  mb-1">Nível 2: Assunto Geral</label>
                                 <div class="flex items-center gap-2 w-full">
                                     <select id="materia-tree-l2" onchange="onMateriaTreeSelect(2)" class="flex-1 min-w-0 bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-blue-500" disabled>
                                         <option value="">-- Selecione o Nível 1 primeiro --</option>
@@ -1983,7 +1983,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
                             <!-- Nível 3 -->
                             <div>
-                                <label class="block text-xs font-semibold text-gray-400  mb-1">Nível 3: Detalhamento / Tema</label>
+                                <label class="block text-xs font-semibold text-gray-400  mb-1">Nível 3: Assunto Específico</label>
                                 <div class="flex items-center gap-2 w-full">
                                     <select id="materia-tree-l3" onchange="onMateriaTreeSelect(3)" class="flex-1 min-w-0 bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-blue-500" disabled>
                                         <option value="">-- Selecione o Nível 2 primeiro --</option>
@@ -1999,7 +1999,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
                             <!-- Nível 4 -->
                             <div>
-                                <label class="block text-xs font-semibold text-gray-400  mb-1">Nível 4: Tópico Específico</label>
+                                <label class="block text-xs font-semibold text-gray-400  mb-1">Nível 4: Subassunto</label>
                                 <div class="flex items-center gap-2 w-full">
                                     <select id="materia-tree-l4" class="flex-1 min-w-0 bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-blue-500" disabled>
                                         <option value="">-- Selecione o Nível 3 primeiro --</option>
@@ -2018,7 +2018,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         
                         <button onclick="saveMateriaHierarchy()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 px-4 rounded-lg shadow-md transition flex items-center justify-center space-x-2">
                             <i data-lucide="save" class="w-4 h-4"></i>
-                            <span>Salvar Matéria / Sub-matérias</span>
+                            <span>Salvar Matéria e Assuntos</span>
                         </button>
                     </div>
                 
@@ -2115,7 +2115,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-gray-300 mb-1">2. Sub-matéria / Assunto Geral (Nível 2) *</label>
+                                <label class="block text-sm font-medium text-gray-300 mb-1">2. Assunto Geral (Nível 2) *</label>
                                 <select id="select-assunto-l2" onchange="onAssuntoTreeSelect(2)" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-blue-500" disabled>
                                     <option value="">-- Selecione o Nível 1 primeiro --</option>
                                 </select>
@@ -2124,13 +2124,13 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-sm font-medium text-gray-300 mb-1">3. Detalhamento / Tema (Nível 3)</label>
+                                <label class="block text-sm font-medium text-gray-300 mb-1">3. Assunto Específico (Nível 3)</label>
                                 <select id="select-assunto-l3" onchange="onAssuntoTreeSelect(3)" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-blue-500" disabled>
                                     <option value="">-- Selecione o Nível 2 primeiro --</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-gray-300 mb-1">4. Tópico Específico (Nível 4)</label>
+                                <label class="block text-sm font-medium text-gray-300 mb-1">4. Subassunto (Nível 4)</label>
                                 <select id="select-assunto-l4" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-blue-500" disabled>
                                     <option value="">-- Selecione o Nível 3 primeiro --</option>
                                 </select>
@@ -2470,7 +2470,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                     </select>
                                 </div>
                                 <div>
-                                    <label class="block text-xxs font-semibold text-gray-400  mb-1">N2: Sub-matéria / Assunto</label>
+                                    <label class="block text-xxs font-semibold text-gray-400  mb-1">N2: Assunto Geral</label>
                                     <select id="lote-staging-n2" onchange="onLoteStagingN2Change()" class="w-full bg-gray-950 border border-gray-700 rounded-lg py-1.5 px-2.5 text-white text-xs focus:outline-none focus:border-blue-500 font-sans">
                                         <option value="">-- Selecione N1 primeiro --</option>
                                     </select>
@@ -2546,7 +2546,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                             <th class="p-3 w-28">Status</th>
                                             <th class="p-3">Enunciado / Trecho</th>
                                             <th class="p-3 w-44">Matéria (N1)</th>
-                                            <th class="p-3 w-56">Assunto / Subassuntos</th>
+                                            <th class="p-3 w-56">Assuntos</th>
                                             <th class="p-3 w-36 text-center">Ações</th>
                                         </tr>
                                     </thead>
@@ -2590,7 +2590,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                     </select>
                                 </div>
                                 <div>
-                                    <label class="block text-xxs font-semibold text-gray-400  mb-1">N2: Sub-matéria / Assunto Geral</label>
+                                    <label class="block text-xxs font-semibold text-gray-400  mb-1">N2: Assunto Geral</label>
                                     <select id="ind-staging-n2" onchange="onIndStagingN2Change()" class="w-full bg-gray-950 border border-gray-700 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-blue-500">
                                         <!-- Dynamic N2 -->
                                     </select>
@@ -2602,7 +2602,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                     </select>
                                 </div>
                                 <div>
-                                    <label class="block text-xxs font-semibold text-gray-400  mb-1">N4: Tópico Específico (Opcional)</label>
+                                    <label class="block text-xxs font-semibold text-gray-400  mb-1">N4: Subassunto (Opcional)</label>
                                     <select id="ind-staging-n4" class="w-full bg-gray-950 border border-gray-700 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-blue-500">
                                         <!-- Dynamic N4 -->
                                     </select>
@@ -2742,7 +2742,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <div>
                         <h4 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
                             <i data-lucide="grid" class="w-5 h-5 text-gray-400"></i>
-                            <span>Matriz de Editais (Concursos x Matérias & Subassuntos)</span>
+                            <span>Matriz de Editais (Concursos x Matérias e Assuntos)</span>
                         </h4>
                         <p class="text-xs text-gray-400 mt-0.5">Sincronização em tempo real: marque ou desmarque matérias e subassuntos para cada concurso cadastrado.</p>
                     </div>
@@ -3087,7 +3087,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                             <option value="">-- Todos os Assuntos --</option>
                                         </select>
                                         <select id="select-teoria-filter-l3" onchange="applyFiltroTeoriaAguardando('l3')" class="bg-gray-900 border border-purple-900/80 rounded-lg py-1 px-2 text-white text-xxs focus:outline-none focus:border-purple-500 font-sans w-full" disabled>
-                                            <option value="">-- Todos os Subassuntos --</option>
+                                            <option value="">-- Todos os Assuntos Específicos --</option>
                                         </select>
                                         <select id="select-teoria-filter-l4" onchange="applyFiltroTeoriaAguardando('l4')" class="bg-gray-900 border border-purple-900/80 rounded-lg py-1 px-2 text-white text-xxs focus:outline-none focus:border-purple-500 font-sans w-full" disabled>
                                             <option value="">-- Todos os Subassuntos --</option>
@@ -3517,13 +3517,13 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <div>
                             <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Assunto Específico</label>
                             <select id="select-filter-bib-especifico" onchange="renderBibliotecaAssuntos()" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-3 text-white text-xs focus:outline-none focus:border-blue-500 h-8 font-sans">
-                                <option value="">-- Todos os Subassuntos --</option>
+                                <option value="">-- Todos os Assuntos Específicos --</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Assunto L4</label>
+                            <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Subassunto</label>
                             <select id="select-filter-bib-l4" onchange="renderBibliotecaAssuntos()" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-3 text-white text-xs focus:outline-none focus:border-blue-500 h-8 font-sans">
-                                <option value="">-- Todos os Assuntos L4 --</option>
+                                <option value="">-- Todos os Subassuntos --</option>
                             </select>
                         </div>
                     </div>
@@ -3769,13 +3769,13 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <div>
                             <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Assunto Específico</label>
                             <select id="select-filter-grade-especifico" onchange="renderGradeBiblioteca()" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-3 text-white text-xs focus:outline-none focus:border-blue-500 h-8 font-sans">
-                                <option value="">-- Todos os Subassuntos --</option>
+                                <option value="">-- Todos os Assuntos Específicos --</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Assunto L4</label>
+                            <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Subassunto</label>
                             <select id="select-filter-grade-l4" onchange="renderGradeBiblioteca()" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-3 text-white text-xs focus:outline-none focus:border-blue-500 h-8 font-sans">
-                                <option value="">-- Todos os Assuntos L4 --</option>
+                                <option value="">-- Todos os Subassuntos --</option>
                             </select>
                         </div>
 <!-- Ordenador removido e acoplado no clique das colunas (v70.0) -->
@@ -3800,7 +3800,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             </thead>
                             <tbody id="tbody-bib-grade" class="divide-y divide-gray-700/50 text-gray-300">
                                 <tr>
-                                    <td colspan="10" class="p-4 text-center text-gray-500">Carregando dados da grade...</td>
+                                    <td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,90vw)] whitespace-normal">Carregando dados da grade...</div></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -3930,7 +3930,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             </thead>
                             <tbody id="tbody-estoque-questoes" class="divide-y divide-gray-700 text-gray-300">
                                 <tr>
-                                    <td colspan="10" class="p-4 text-center text-gray-500">Carregando estoque de questões...</td>
+                                    <td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,90vw)] whitespace-normal">Carregando estoque de questões...</div></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -3947,11 +3947,29 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <span class="text-xs text-gray-400">Histórico integral de todas as questões mapeadas com reincidências</span>
                         </div>
                         <!-- v-redesign: filtros de Matéria, Concurso e Status (antes não existia filtro nenhum aqui) -->
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-gray-900/40 p-3 rounded-xl border border-gray-750/60">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3 bg-gray-900/40 p-3 rounded-xl border border-gray-750/60">
                             <div>
                                 <label class="block text-xxs font-medium text-gray-400  mb-1">Matéria</label>
                                 <select id="select-filter-caderno-materia" onchange="renderTodosErros()" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-2.5 text-white text-xs focus:outline-none focus:border-blue-500 h-8">
                                     <option value="">-- Todas --</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xxs font-medium text-gray-400  mb-1">Assunto Geral</label>
+                                <select id="select-filter-caderno-l2" onchange="renderTodosErros()" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-2.5 text-white text-xs focus:outline-none focus:border-blue-500 h-8">
+                                    <option value="">-- Todos --</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xxs font-medium text-gray-400  mb-1">Assunto Específico</label>
+                                <select id="select-filter-caderno-l3" onchange="renderTodosErros()" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-2.5 text-white text-xs focus:outline-none focus:border-blue-500 h-8">
+                                    <option value="">-- Todos --</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xxs font-medium text-gray-400  mb-1">Subassunto</label>
+                                <select id="select-filter-caderno-l4" onchange="renderTodosErros()" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-2.5 text-white text-xs focus:outline-none focus:border-blue-500 h-8">
+                                    <option value="">-- Todos --</option>
                                 </select>
                             </div>
                             <div>
@@ -4237,7 +4255,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 <span>Definição dos Filtros do Simulado</span>
                             </h3>
                             <span id="txt-simulado-contador-curioso" class="text-xs font-mono font-medium text-blue-300 bg-blue-950 px-3 py-1 rounded-full border border-blue-800 whitespace-nowrap self-start sm:self-auto">
-                                0 questão(ões) selecionada(s)
+                                0 questões selecionadas
                             </span>
                         </div>
 
@@ -4285,7 +4303,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <!-- MATÉRIAS CHECKBOXES -->
                         <div class="space-y-2">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                <label class="block text-xs font-medium text-gray-300">Matérias e Subassuntos</label>
+                                <label class="block text-xs font-medium text-gray-300">Matérias e Assuntos</label>
                                 <div class="relative w-full sm:w-64">
                                     <input type="text" id="simulado-search-mat-assunto" onkeyup="filtrarSimuladoMateriasEAssuntos()" placeholder="Buscar matéria ou subassunto..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1 px-2.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-blue-500">
                                 </div>
@@ -4461,7 +4479,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 </h3>
                                 <p class="text-xs text-gray-400 mt-0.5">Consulte os resultados anteriores, reabra para ajustes ou continue provas salvas.</p>
                             </div>
-                            <span id="txt-simulado-total-historico" class="text-xs font-mono font-medium text-blue-300 bg-blue-950 px-3 py-1 rounded-full border border-blue-800">Total: 0 simulado(s)</span>
+                            <span id="txt-simulado-total-historico" class="text-xs font-mono font-medium text-blue-300 bg-blue-950 px-3 py-1 rounded-full border border-blue-800">Total: 0 simulados</span>
                         </div>
 
                         <div class="sm:hidden flex items-center gap-1 text-xxs text-gray-500 mb-1.5"><i data-lucide="move-horizontal" class="w-3 h-3 shrink-0"></i><span>Deslize a tabela para o lado para ver mais colunas</span></div>
@@ -4747,11 +4765,14 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 <span>Tema aleatório</span>
                             </button>
                         </div>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                             <select id="disc-filtro-banca" onchange="renderDiscursivasListaEscolher()" class="bg-gray-900 border border-gray-700 rounded-lg py-2 px-2 text-white text-xs"><option value="">Banca (todas)</option></select>
                             <select id="disc-filtro-concurso" onchange="renderDiscursivasListaEscolher()" class="bg-gray-900 border border-gray-700 rounded-lg py-2 px-2 text-white text-xs"><option value="">Concurso (todos)</option></select>
                             <select id="disc-filtro-ano" onchange="renderDiscursivasListaEscolher()" class="bg-gray-900 border border-gray-700 rounded-lg py-2 px-2 text-white text-xs">
                                 <option value="">Ano (todos)</option>
+                            </select>
+                            <select id="disc-filtro-ordem" onchange="renderDiscursivasListaEscolher()" class="bg-gray-900 border border-gray-700 rounded-lg py-2 px-2 text-white text-xs">
+                                <option value="">Ordem padrão</option>
                                 <option value="desc">Mais recentes primeiro</option>
                                 <option value="asc">Mais antigos primeiro</option>
                             </select>
@@ -5937,7 +5958,7 @@ let db;
                             <div class="flex items-center justify-between p-2 bg-gray-800 rounded-md border border-gray-700 hover:border-gray-600 transition mb-1.5">
                                 <label class="flex items-center space-x-2 text-xs text-gray-300 cursor-pointer flex-1">
                                     <input type="checkbox" name="concurso-foco-checkbox" value="${c.id}" ${isChecked} onchange="toggleConcursoFoco(${c.id}, this.checked)" class="rounded border-gray-700 bg-gray-900 text-red-500 focus:ring-red-500 w-4 h-4">
-                                    <span class="font-semibold text-white">${c.nome}</span>
+                                    <span class="font-semibold text-white">${escHtml(c.nome)}</span>
                                 </label>
                                 <div class="flex items-center space-x-1 ml-2">
                                     <button onclick="editarNomeConcurso(${c.id})" class="text-blue-400 hover:text-blue-300 p-1 text-xs transition font-medium flex items-center space-x-0.5" title="Editar Nome do Concurso">
@@ -6016,7 +6037,7 @@ let db;
                         
                         container.innerHTML += `
                             <div class="flex items-center justify-between bg-gray-900/60 p-2.5 rounded-lg border border-gray-750/50 hover:border-gray-700 transition gap-4">
-                                <span class="text-xs font-medium text-gray-200 text-left truncate max-w-[220px]" title="${m.nome}">${m.nome}</span>
+                                <span class="text-xs font-medium text-gray-200 text-left truncate max-w-[220px]" title="${escHtml(m.nome)}">${escHtml(m.nome)}</span>
                                 <div class="flex items-center space-x-2 shrink-0">
                                     <input type="number" step="any" min="0" data-materia-id="${m.id}" value="${pesoVal}" oninput="calcularSomaPesosBruta()" class="cfg-peso-materia-input w-20 bg-gray-950 border border-gray-700 rounded py-1 px-2 text-center text-xs font-mono font-medium text-white focus:outline-none focus:border-blue-500" placeholder="0 / OFF">
                                     <span class="text-[11px] text-gray-500 font-medium  font-mono">questões</span>
@@ -6168,7 +6189,7 @@ let db;
                         html += `<tr>`;
                         html += `<th class="p-2 w-1/3 text-left">Matéria Principal</th>`;
                         concursos.forEach(c => {
-                            html += `<th class="p-2 text-center font-mono">${c.nome}</th>`;
+                            html += `<th class="p-2 text-center font-mono">${escHtml(c.nome)}</th>`;
                         });
                         html += `</tr>`;
                         html += `</thead>`;
@@ -6180,7 +6201,7 @@ let db;
                         } else {
                             roots.forEach(m => {
                                 html += `<tr class="hover:bg-gray-800/40">`;
-                                html += `<td class="p-2 font-medium text-blue-300 text-left">${m.nome}</td>`;
+                                html += `<td class="p-2 font-medium text-blue-300 text-left">${escHtml(m.nome)}</td>`;
                                 concursos.forEach(c => {
                                     const rec = pesos.find(p => p.concurso_id === c.id && p.materia_id === m.id);
                                     const pesoVal = rec && rec.peso !== undefined ? rec.peso : "-";
@@ -6344,8 +6365,8 @@ let db;
 
             populateDropdown(selectMat, uniqueMaterias, valMat, "Todas as Matérias");
             populateDropdown(selectL2, uniqueL2s, valL2, "Todos os Assuntos");
-            populateDropdown(selectEsp, uniqueSpecifics, valEsp, "Todos os Subassuntos");
-            populateDropdown(selectL4, uniqueL4s, valL4, "Todos os Assuntos L4");
+            populateDropdown(selectEsp, uniqueSpecifics, valEsp, "Todos os Assuntos Específicos");
+            populateDropdown(selectL4, uniqueL4s, valL4, "Todos os Subassuntos");
         };
 
 
@@ -6926,6 +6947,8 @@ const initDB = () => {
         function classePct(pct) {
             return pct >= 80 ? 'pct-pos' : (pct >= 60 ? 'pct-mid' : 'pct-neg');
         }
+        // Plural único: 1 usa o singular, qualquer outro número (inclusive 0) usa o plural
+        const plw = (n, um, varios) => (Number(n) === 1 ? um : varios);
         function escHtml(s) {
             return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         }
@@ -7055,7 +7078,7 @@ const initDB = () => {
                                 const netPts = Math.max(0, totalAcertosUltimaTentativa - totalErrosUltimaTentativa);
                                 kpiDetailEl.innerText = `${netPts} pontos líquidos (${totalAcertosUltimaTentativa} acertos − ${totalErrosUltimaTentativa} erros) em ${totalQuestoesDistintas} questões · ${totalTentativas} tentativas`;
                             } else {
-                                kpiDetailEl.innerText = `${totalAcertosUltimaTentativa} acertos em ${totalQuestoesDistintas} questões · ${totalTentativas} tentativas`;
+                                kpiDetailEl.innerText = `${totalAcertosUltimaTentativa} ${plw(totalAcertosUltimaTentativa,'acerto','acertos')} em ${totalQuestoesDistintas} ${plw(totalQuestoesDistintas,'questão','questões')} · ${totalTentativas} ${plw(totalTentativas,'tentativa','tentativas')}`;
                             }
                         }
 
@@ -7153,7 +7176,7 @@ const initDB = () => {
 
                                 blockHTML += `
                                     <div class="flex justify-between items-baseline gap-3">
-                                        <span class="text-[13px] leading-5 text-gray-400 truncate min-w-0">${assFullName}</span>
+                                        <span class="text-[13px] leading-5 text-gray-400 truncate min-w-0">${escHtml(assFullName)}</span>
                                         <span class="shrink-0 whitespace-nowrap flex items-baseline gap-2">
                                             <span class="meta">${assCountsText}</span>
                                             <span class="font-mono text-[12px] w-11 text-right ${classePct(assPct)}">${assPct}%</span>
@@ -7211,7 +7234,7 @@ const initDB = () => {
                 // Preenche o select de matérias preservando a seleção atual
                 const valorAtual = selectMateria.value || 'todas';
                 selectMateria.innerHTML = '<option value="todas">Todas as matérias</option>' +
-                    materiasRaiz.map(m => `<option value="${m.id}">${m.nome}</option>`).join('');
+                    materiasRaiz.map(m => `<option value="${m.id}">${escHtml(m.nome)}</option>`).join('');
                 selectMateria.value = materiasRaiz.some(m => String(m.id) === valorAtual) ? valorAtual : 'todas';
                 const materiaFiltro = selectMateria.value;
 
@@ -7750,7 +7773,7 @@ const initDB = () => {
                 if (totalOficial > 0) {
                     if (inputQtd) inputQtd.value = totalOficial;
                     if (badgeOrigem) {
-                        badgeOrigem.innerHTML = `Total Oficial do Edital: <strong>${totalOficial}</strong> questão(ões)`;
+                        badgeOrigem.innerHTML = `Total Oficial do Edital: <strong>${totalOficial}</strong> ${plw(totalOficial,'questão','questões')}`;
                         badgeOrigem.classList.remove('hidden');
                     }
                 } else {
@@ -7775,7 +7798,7 @@ const initDB = () => {
                 const currentVal = selConc.value || "";
                 const listConc = (simuladoCache.concursos || []).slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
                 let html = `<option value="">-- Todos os Concursos --</option>`;
-                html += listConc.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+                html += listConc.map(c => `<option value="${c.id}">${escHtml(c.nome)}</option>`).join('');
                 selConc.innerHTML = html;
                 if (currentVal) selConc.value = currentVal;
             }
@@ -7818,12 +7841,12 @@ const initDB = () => {
                             <div class="flex items-center justify-between">
                                 <label class="flex items-center space-x-2.5 text-xs text-gray-200 cursor-pointer select-none">
                                     <input type="checkbox" value="${m.id}" ${isMatChecked ? "checked" : ""} onchange="onSimuladoMateriaToggle(${m.id}, this.checked)" class="simulado-mat-check rounded border-gray-700 bg-gray-900 text-blue-600 focus:ring-blue-500 w-4 h-4">
-                                    <span class="font-medium text-sm text-white">${m.nome}</span>
+                                    <span class="font-medium text-sm text-white">${escHtml(m.nome)}</span>
                                 </label>
                                 ${hasAssuntos ? `
                                     <button type="button" onclick="toggleSimuladoAccordion('sim-ass-accordion-${m.id}')" class="text-xs text-gray-400 hover:text-white bg-gray-900 hover:bg-gray-800 border border-gray-700 rounded-lg px-2.5 py-1 flex items-center space-x-1.5 transition">
                                         <span id="sim-ass-icon-${m.id}">▶</span>
-                                        <span>Subassuntos (${mAssuntos.length})</span>
+                                        <span>Assuntos (${mAssuntos.length})</span>
                                     </button>
                                 ` : ''}
                             </div>
@@ -8212,13 +8235,13 @@ const initDB = () => {
                 const totalOficial = getSimuladoConcursoTotalOficial(concId);
                 if (totalOficial > 0) {
                     if (!rawVal) {
-                        badgeOrigem.innerHTML = `Total Oficial do Edital: <strong>${totalOficial}</strong> questão(ões) (Assumido)`;
+                        badgeOrigem.innerHTML = `Total Oficial do Edital: <strong>${totalOficial}</strong> ${plw(totalOficial,'questão','questões')} (Assumido)`;
                         badgeOrigem.classList.remove('hidden');
                     } else if (Number(rawVal) === totalOficial) {
-                        badgeOrigem.innerHTML = `Total Oficial do Edital: <strong>${totalOficial}</strong> questão(ões)`;
+                        badgeOrigem.innerHTML = `Total Oficial do Edital: <strong>${totalOficial}</strong> ${plw(totalOficial,'questão','questões')}`;
                         badgeOrigem.classList.remove('hidden');
                     } else {
-                        badgeOrigem.innerHTML = `Personalizado: <strong>${rawVal}</strong> questão(ões) (Edital Oficial: ${totalOficial})`;
+                        badgeOrigem.innerHTML = `Personalizado: <strong>${rawVal}</strong> ${plw(rawVal,'questão','questões')} (Edital Oficial: ${totalOficial})`;
                         badgeOrigem.classList.remove('hidden');
                     }
                 } else {
@@ -8229,7 +8252,7 @@ const initDB = () => {
             }
 
             const pool = getFilteredSimuladoPool();
-            txt.innerHTML = `<strong>${pool.length}</strong> questão(ões) selecionada(s)`;
+            txt.innerHTML = `<strong>${pool.length}</strong> ${plw(pool.length,'questão selecionada','questões selecionadas')}`;
         };
 
         const iniciarNovoSimulado = () => {
@@ -8541,9 +8564,9 @@ const initDB = () => {
                                 <div class="border-b border-gray-700 pb-2 flex justify-between items-center bg-gray-900/60 p-3 rounded-xl">
                                     <h3 class="text-[13px] font-medium text-gray-400   flex items-center space-x-2">
                                         <i data-lucide="book-open" class="w-4 h-4 text-gray-400"></i>
-                                        <span>${matName}</span>
+                                        <span>${escHtml(matName)}</span>
                                     </h3>
-                                    <span class="text-xxs font-medium text-gray-400 bg-gray-800 px-2.5 py-1 rounded-full border border-gray-700">${items.length} Questão(ões)</span>
+                                    <span class="text-xxs font-medium text-gray-400 bg-gray-800 px-2.5 py-1 rounded-full border border-gray-700">${items.length} ${plw(items.length,'questão','questões')}</span>
                                 </div>
                                 <div class="space-y-6">
                         `;
@@ -9179,7 +9202,7 @@ const initDB = () => {
                                             <i data-lucide="book-open" class="w-4 h-4 text-gray-400"></i>
                                             <span>${mName}</span>
                                         </h3>
-                                        <span class="text-xxs font-medium text-gray-400">${groupItems.length} Questão(ões)</span>
+                                        <span class="text-xxs font-medium text-gray-400">${groupItems.length} ${plw(groupItems.length,'questão','questões')}</span>
                                     </div>
                                     <div class="space-y-6">
                             `;
@@ -9361,7 +9384,7 @@ const initDB = () => {
                     });
 
                     const txtTotal = document.getElementById('txt-simulado-total-historico');
-                    if (txtTotal) txtTotal.innerText = `Total: ${list.length} simulado(s)`;
+                    if (txtTotal) txtTotal.innerText = `Total: ${list.length} ${plw(list.length,'simulado','simulados')}`;
 
                     const tbody = document.getElementById('simulado-tabela-historico');
                     if (!tbody) return;
@@ -9654,7 +9677,7 @@ const reabrirResultadoSimulado = (simId) => {
                 return;
             }
 
-            showToast(`Analisando ${rawQuestions.length} questão(ões)...`, "info");
+            showToast(`Analisando ${rawQuestions.length} ${plw(rawQuestions.length,'questão','questões')}...`, "info");
 
             // Open readonly transaction for DUAL SCAN against both materias AND assuntos tables
             const tx = db.transaction(['materias', 'assuntos', 'questoes'], 'readonly');
@@ -9845,7 +9868,7 @@ const reabrirResultadoSimulado = (simId) => {
 
             let opts = `<option value="">-- Selecione a Matéria N1 --</option>`;
             n1Materias.forEach(m => {
-                opts += `<option value="${m.id}">${m.nome}</option>`;
+                opts += `<option value="${m.id}">${escHtml(m.nome)}</option>`;
             });
 
             selectL1.innerHTML = opts;
@@ -9875,7 +9898,7 @@ const reabrirResultadoSimulado = (simId) => {
 
                 let opts = `<option value="">-- Todos os Assuntos de N1 --</option>`;
                 l2Nodes.forEach(m => {
-                    opts += `<option value="${m.id}">${m.nome}</option>`;
+                    opts += `<option value="${m.id}">${escHtml(m.nome)}</option>`;
                 });
                 selectL2.innerHTML = opts;
                 if (selectL3) selectL3.innerHTML = `<option value="">-- Selecione N2 primeiro --</option>`;
@@ -9904,7 +9927,7 @@ const reabrirResultadoSimulado = (simId) => {
 
                 let opts = `<option value="">-- Todos os Temas de N2 --</option>`;
                 l3Nodes.forEach(m => {
-                    opts += `<option value="${m.id}">${m.nome}</option>`;
+                    opts += `<option value="${m.id}">${escHtml(m.nome)}</option>`;
                 });
                 selectL3.innerHTML = opts;
                 if (selectL4) selectL4.innerHTML = `<option value="">-- Selecione N3 primeiro --</option>`;
@@ -9930,7 +9953,7 @@ const reabrirResultadoSimulado = (simId) => {
 
                 let opts = `<option value="">-- Todos os Tópicos de N3 --</option>`;
                 l4Nodes.forEach(m => {
-                    opts += `<option value="${m.id}">${m.nome}</option>`;
+                    opts += `<option value="${m.id}">${escHtml(m.nome)}</option>`;
                 });
                 selectL4.innerHTML = opts;
             };
@@ -10204,7 +10227,7 @@ const reabrirResultadoSimulado = (simId) => {
 
                 let opts = `<option value="">-- Todos os Assuntos de N1 --</option>`;
                 l2Nodes.forEach(m => {
-                    opts += `<option value="${m.id}">${m.nome}</option>`;
+                    opts += `<option value="${m.id}">${escHtml(m.nome)}</option>`;
                 });
                 selectL2.innerHTML = opts;
             };
@@ -10229,7 +10252,7 @@ const reabrirResultadoSimulado = (simId) => {
 
                 let opts = `<option value="">-- Todos os Temas de N2 --</option>`;
                 l3Nodes.forEach(m => {
-                    opts += `<option value="${m.id}">${m.nome}</option>`;
+                    opts += `<option value="${m.id}">${escHtml(m.nome)}</option>`;
                 });
                 selectL3.innerHTML = opts;
             };
@@ -10254,7 +10277,7 @@ const reabrirResultadoSimulado = (simId) => {
 
                 let opts = `<option value="">-- Todos os Tópicos de N3 --</option>`;
                 l4Nodes.forEach(m => {
-                    opts += `<option value="${m.id}">${m.nome}</option>`;
+                    opts += `<option value="${m.id}">${escHtml(m.nome)}</option>`;
                 });
                 selectL4.innerHTML = opts;
             };
@@ -10385,7 +10408,7 @@ const reabrirResultadoSimulado = (simId) => {
 
             if (pendencias > 0) {
                 banner.classList.remove('hidden');
-                document.getElementById('text-alerta-validacao').innerText = `Existem ${pendencias} questão(ões) selecionada(s) pendente(s) de classificação (sem Matéria ou Assunto em branco). Classifique-as para habilitar a gravação.`;
+                document.getElementById('text-alerta-validacao').innerText = `${plw(pendencias,'Existe','Existem')} ${pendencias} ${plw(pendencias,'questão selecionada pendente','questões selecionadas pendentes')} de classificação (sem Matéria ou Assunto em branco). Classifique-as para habilitar a gravação.`;
                 btnGravar.disabled = true;
                 btnGravar.classList.add('opacity-50', 'cursor-not-allowed');
             } else {
@@ -10508,7 +10531,7 @@ const reabrirResultadoSimulado = (simId) => {
             const cargoHeader = (document.getElementById('validacao-prova-cargo')?.value || "").trim();
             const anoHeader = (document.getElementById('validacao-prova-ano')?.value || "").trim();
 
-            showToast(`Gravando ${itemsToImport.length} questão(ões) no banco de dados...`, "info");
+            showToast(`Gravando ${itemsToImport.length} ${plw(itemsToImport.length,'questão','questões')} no banco de dados...`, "info");
 
             const tx = db.transaction(['materias', 'assuntos', 'questoes'], 'readwrite');
             const matStore = tx.objectStore('materias');
@@ -10660,11 +10683,11 @@ const reabrirResultadoSimulado = (simId) => {
                     });
 
                     tx.oncomplete = () => {
-                        let msg = `Importação de prova concluída com sucesso ${countImported} questão(ões) gravada(s).`;
+                        let msg = `Importação de prova concluída com sucesso: ${countImported} ${plw(countImported,'questão gravada','questões gravadas')}.`;
                         let details = [];
                         if (countExistingSubjectQ > 0) details.push(`${countExistingSubjectQ} em assuntos/matérias já existentes`);
-                        if (countNewAssuntos > 0) details.push(`${countNewAssuntos} novo(s) assunto(s) criado(s)`);
-                        if (countNewMaterias > 0) details.push(`${countNewMaterias} nova(s) matéria(s) criada(s)`);
+                        if (countNewAssuntos > 0) details.push(`${countNewAssuntos} ${plw(countNewAssuntos,'novo assunto criado','novos assuntos criados')}`);
+                        if (countNewMaterias > 0) details.push(`${countNewMaterias} ${plw(countNewMaterias,'nova matéria criada','novas matérias criadas')}`);
 
                         if (details.length > 0) {
                             msg += ` [${details.join(' | ')}]`;
@@ -10829,7 +10852,7 @@ const reabrirResultadoSimulado = (simId) => {
                     selL2.disabled = true;
                 }
                 selL2.value = "";
-                selL3.innerHTML = `<option value="">-- Todos os Subassuntos --</option>`;
+                selL3.innerHTML = `<option value="">-- Todos os Assuntos Específicos --</option>`;
                 selL3.disabled = true;
                 selL4.innerHTML = `<option value="">-- Todos os Subassuntos --</option>`;
                 selL4.disabled = true;
@@ -10847,14 +10870,14 @@ const reabrirResultadoSimulado = (simId) => {
                     }
                 });
                 if (l3Set.size > 0) {
-                    let h3 = `<option value="">-- Todos os Subassuntos (${l3Set.size}) --</option>`;
+                    let h3 = `<option value="">-- Todos os Assuntos Específicos (${l3Set.size}) --</option>`;
                     Array.from(l3Set).sort().forEach(name => {
                         h3 += `<option value="${name}">${name}</option>`;
                     });
                     selL3.innerHTML = h3;
                     selL3.disabled = false;
                 } else {
-                    selL3.innerHTML = `<option value="">-- Todos os Subassuntos --</option>`;
+                    selL3.innerHTML = `<option value="">-- Todos os Assuntos Específicos --</option>`;
                     selL3.disabled = true;
                 }
                 selL3.value = "";
@@ -11260,7 +11283,7 @@ const reabrirResultadoSimulado = (simId) => {
                     <thead class="bg-gray-950 text-gray-300 font-mono text-xxs border-b border-gray-700">
                         <tr>
                             <th class="col-sticky-materia p-3 bg-gray-950 sticky top-0 left-0 z-50 border-r border-b border-gray-700 min-w-[300px] shadow-md">
-                                <div class="font-medium text-indigo-400 text-xs">Matéria / Subassunto</div>
+                                <div class="font-medium text-indigo-400 text-xs">Matéria / Assunto</div>
                                 <div class="text-xxs text-gray-500 font-normal font-sans">Aperte ▶ para expandir subassuntos</div>
                             </th>
             `;
@@ -11272,11 +11295,11 @@ const reabrirResultadoSimulado = (simId) => {
 
                 html += `
                     <th class="p-3 bg-gray-950 sticky top-0 z-30 border-r border-b border-gray-800 min-w-[160px] text-center font-sans">
-                        <div class="font-medium text-white text-xs truncate max-w-[150px] mx-auto" title="${c.nome}">${c.nome}</div>
+                        <div class="font-medium text-white text-xs truncate max-w-[150px] mx-auto" title="${escHtml(c.nome)}">${escHtml(c.nome)}</div>
                         <div class="mt-1 flex items-center justify-center space-x-1">
                             ${isFoco ? `<span class="bg-amber-950 text-amber-300 border border-amber-800 text-xxs font-medium px-1.5 py-0.5 rounded-full">FOCO</span>` : `<span class="bg-gray-800 text-gray-400 text-xxs px-1.5 py-0.5 rounded-full">Geral</span>`}
                         </div>
-                        <div id="matriz-count-c-${c.id}" class="text-xxs text-indigo-300 font-mono mt-1">${count} vinculado(s)</div>
+                        <div id="matriz-count-c-${c.id}" class="text-xxs text-indigo-300 font-mono mt-1">${count} ${plw(count,'vinculado','vinculados')}</div>
                         <div class="flex justify-center space-x-1 mt-2">
                             <button onclick="toggleColunaConcursoMatriz(${c.id}, true)" class="bg-gray-800 hover:bg-gray-700 text-gray-300 text-xxs px-1.5 py-0.5 rounded border border-gray-700 font-medium" title="Marcar todos neste concurso">Todos</button>
                             <button onclick="toggleColunaConcursoMatriz(${c.id}, false)" class="bg-gray-800 hover:bg-gray-700 text-gray-300 text-xxs px-1.5 py-0.5 rounded border border-gray-700 font-medium" title="Desmarcar todos neste concurso">Nenhum</button>
@@ -11337,7 +11360,7 @@ const reabrirResultadoSimulado = (simId) => {
                                         <span id="matriz-icon-${m.id}">▶</span>
                                     </button>
                                 ` : `<span class="w-5"></span>`}
-                                <span class="text-xs font-medium text-white truncate max-w-[240px]" title="${m.nome}">${m.nome}</span>
+                                <span class="text-xs font-medium text-white truncate max-w-[240px]" title="${escHtml(m.nome)}">${escHtml(m.nome)}</span>
                                 ${hasSub ? `<span class="text-xxs text-gray-500 font-mono">(${unifiedSubItems.length})</span>` : ''}
                             </div>
                         </td>
@@ -11449,7 +11472,7 @@ const reabrirResultadoSimulado = (simId) => {
             const el = document.getElementById(`matriz-count-c-${concursoId}`);
             if (!el) return;
             const count = document.querySelectorAll(`.matriz-c-${concursoId}:checked`).length;
-            el.innerHTML = `${count} vinculado(s)`;
+            el.innerHTML = `${count} ${plw(count,'vinculado','vinculados')}`;
         };
         window.atualizarContadorMatrizConcurso = atualizarContadorMatrizConcurso;
 
@@ -11960,7 +11983,7 @@ tbodyHtml += `
     <td class="col-sticky-materia p-2.5 sticky left-0 z-20 bg-gray-800 text-white font-medium text-xs border-r border-b border-gray-700 min-w-[290px] shadow-sm">
         <div class="flex flex-col space-y-1">
             <div class="flex items-center justify-between">
-                <span class="break-words min-w-0" title="${m.nome}">${m.nome}</span>
+                <span class="break-words min-w-0" title="${escHtml(m.nome)}">${escHtml(m.nome)}</span>
                 <span id="status-icon-mat-${mId}" class="shrink-0">${statusIcon}</span>
             </div>
             <div class="flex items-center space-x-1.5 font-normal">
@@ -12261,8 +12284,9 @@ tbodyHtml += `
                 if (subTabId === 'sub-tab-disc-praticar') {
                     popularSelectDistintoDiscursiva('disc-filtro-banca', 'banca', 'Banca (todas)');
                     popularSelectDistintoDiscursiva('disc-filtro-concurso', 'concurso', 'Concurso (todos)');
-                    popularSelectAssuntoOcultoDiscursiva('select-disc-filtro-assunto');
-                    if (typeof initCascadingDropdown === 'function') initCascadingDropdown('select-disc-filtro-assunto', discursivasCache.assuntos, discursivasCache.materias);
+                    popularSelectDistintoDiscursiva('disc-filtro-ano', 'ano', 'Ano (todos)');
+                    popularSelectAssuntoOcultoDiscursiva('select-disc-filtro-assunto', true);
+                    if (typeof initCascadingDropdown === 'function') initCascadingDropdown('select-disc-filtro-assunto', assuntosDiscursivasComTema(), discursivasCache.materias, { somenteComAssuntos: true });
                     renderDiscursivasListaEscolher();
                 }
                 if (subTabId === 'sub-tab-disc-cadastrar') {
@@ -12275,7 +12299,7 @@ tbodyHtml += `
                 }
                 if (subTabId === 'sub-tab-disc-visao') {
                     popularFiltrosDiscursivasVisaoGeral();
-                    if (typeof initCascadingDropdown === 'function') initCascadingDropdown('select-disc-vg-filtro-assunto', discursivasCache.assuntos, discursivasCache.materias);
+                    if (typeof initCascadingDropdown === 'function') initCascadingDropdown('select-disc-vg-filtro-assunto', assuntosDiscursivasComTema(), discursivasCache.materias, { somenteComAssuntos: true });
                     renderDiscursivasVisaoGeral();
                 }
                 if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -12287,11 +12311,17 @@ tbodyHtml += `
         // uma <option> para CADA assunto (com o id como value), porque a engine de
         // cascata só consegue fazer originalSelect.value = leafId funcionar se já
         // existir uma option com esse value (comportamento nativo do <select>).
-        function popularSelectAssuntoOcultoDiscursiva(selectId) {
+        // Assuntos que têm ao menos um tema de discursiva vinculado (tema.assunto_ids)
+        function assuntosDiscursivasComTema() {
+            const ids = new Set();
+            (discursivasCache.temas || []).forEach(t => (t.assunto_ids || []).forEach(id => ids.add(String(id))));
+            return (discursivasCache.assuntos || []).filter(a => ids.has(String(a.id)));
+        }
+        function popularSelectAssuntoOcultoDiscursiva(selectId, apenasComTema) {
             const sel = document.getElementById(selectId);
             if (!sel) return;
             sel.innerHTML = '<option value="">-- Selecione --</option>';
-            discursivasCache.assuntos.forEach(a => {
+            (apenasComTema ? assuntosDiscursivasComTema() : discursivasCache.assuntos).forEach(a => {
                 const opt = document.createElement('option');
                 opt.value = a.id;
                 opt.innerText = construirCaminhoAssuntoDiscursiva(a);
@@ -12309,7 +12339,7 @@ tbodyHtml += `
             const currentVal = sel.value;
             const valoresSet = new Set();
             discursivasCache.temas.forEach(t => {
-                const v = (t[campo] || '').trim();
+                const v = String(t[campo] ?? '').trim();
                 if (v) valoresSet.add(v);
             });
             const valoresOrdenados = Array.from(valoresSet).sort((a, b) => a.localeCompare(b, 'pt-BR'));
@@ -12368,13 +12398,15 @@ tbodyHtml += `
         function obterTemasDiscursivasFiltrados() {
             const bancaFiltro = document.getElementById('disc-filtro-banca') ? document.getElementById('disc-filtro-banca').value : '';
             const concursoFiltro = document.getElementById('disc-filtro-concurso') ? document.getElementById('disc-filtro-concurso').value : '';
-            const ordenacaoAno = document.getElementById('disc-filtro-ano') ? document.getElementById('disc-filtro-ano').value : '';
+            const anoFiltro = document.getElementById('disc-filtro-ano') ? document.getElementById('disc-filtro-ano').value : '';
+            const ordenacaoAno = document.getElementById('disc-filtro-ordem') ? document.getElementById('disc-filtro-ordem').value : '';
             const statusFiltro = document.getElementById('disc-filtro-status') ? document.getElementById('disc-filtro-status').value : '';
             const niveis = lerNiveisCascataDiscursiva('select-disc-filtro-assunto');
 
             let temas = discursivasCache.temas.slice();
             if (bancaFiltro) temas = temas.filter(t => (t.banca || '') === bancaFiltro);
             if (concursoFiltro) temas = temas.filter(t => (t.concurso || '') === concursoFiltro);
+            if (anoFiltro) temas = temas.filter(t => String(t.ano || '').trim() === anoFiltro);
             temas = temas.filter(t => temaAssuntosCombinamComNiveis(t, niveis));
             if (statusFiltro === 'praticado') temas = temas.filter(t => temaFoiPraticadoDiscursiva(t.id));
             if (statusFiltro === 'nao-praticado') temas = temas.filter(t => !temaFoiPraticadoDiscursiva(t.id));
@@ -12796,7 +12828,7 @@ tbodyHtml += `
         function popularFiltrosDiscursivasVisaoGeral() {
             popularSelectDistintoDiscursiva('disc-vg-filtro-banca', 'banca', 'Banca (todas)');
             popularSelectDistintoDiscursiva('disc-vg-filtro-concurso', 'concurso', 'Concurso (todos)');
-            popularSelectAssuntoOcultoDiscursiva('select-disc-vg-filtro-assunto');
+            popularSelectAssuntoOcultoDiscursiva('select-disc-vg-filtro-assunto', true);
         }
         window.popularFiltrosDiscursivasVisaoGeral = popularFiltrosDiscursivasVisaoGeral;
 
@@ -13279,7 +13311,7 @@ tbodyHtml += `
                             <span class="flex items-center space-x-2 min-w-0">
                                 <i data-lucide="folder" class="w-4 h-4 shrink-0 text-blue-400"></i>
                                 <span class="font-mono text-3xs px-1 rounded bg-blue-900/50 text-blue-300 border border-blue-800 font-medium select-none">N1</span>
-                                <span class="truncate font-medium text-white" title="${r.nome}">${r.nome}</span>
+                                <span class="truncate font-medium text-white" title="${escHtml(r.nome)}">${escHtml(r.nome)}</span>
                             </span>
                             <button onclick="selecionarNoOrganizador(${r.id})" class="bg-gray-800 hover:bg-blue-600 text-gray-300 hover:text-white px-2 py-0.5 rounded text-3xs font-medium transition font-mono">
                                 ${isSelected ? 'Selecionado' : 'Selecionar'}
@@ -13316,7 +13348,7 @@ tbodyHtml += `
                             <span class="flex items-center space-x-2 min-w-0">
                                 <i data-lucide="${c.nivel === 1 ? 'folder' : c.nivel === 2 ? 'folder-open' : c.nivel === 3 ? 'hash' : 'help-circle'}" class="w-3.5 h-3.5 shrink-0 ${c.nivel === 1 ? 'text-blue-400' : c.nivel === 2 ? 'text-purple-400' : 'text-gray-400'}"></i>
                                 <span class="font-mono text-3xs px-1 rounded border ${levelColor} font-medium select-none">N${c.nivel}</span>
-                                <span class="truncate font-medium text-white" title="${c.nome}">${c.nome}</span>
+                                <span class="truncate font-medium text-white" title="${escHtml(c.nome)}">${escHtml(c.nome)}</span>
                             </span>
                             <button onclick="selecionarNoOrganizador(${c.id})" class="bg-gray-800 hover:bg-blue-600 text-gray-300 hover:text-white px-2 py-0.5 rounded text-3xs font-medium transition font-mono">
                                 ${isSelected ? 'Selecionado' : 'Selecionar'}
@@ -13598,7 +13630,7 @@ tbodyHtml += `
                                     return `• ${nome} (${nq} questão${nq === 1 ? '' : 'ões'}, ${temResumo})`;
                                 });
                                 const lim = linhas.slice(0, 15);
-                                const resto = linhas.length > lim.length ? `\n… e mais ${linhas.length - lim.length} assunto(s)` : '';
+                                const resto = linhas.length > lim.length ? `\n… e mais ${linhas.length - lim.length} ${plw(linhas.length - lim.length,'assunto','assuntos')}` : '';
                                 const msg = `Esta pasta não está vazia. Os assuntos abaixo estão vinculados a ela ou às subpastas:\n\n${lim.join('\n')}${resto}\n\nExcluir a pasta JUNTO com esses assuntos, suas questões, revisões e itens do caderno de erros? Esta ação não pode ser desfeita.`;
                                 if (!confirm(msg)) return;
 
@@ -13611,7 +13643,7 @@ tbodyHtml += `
                                 revs.filter(r => idsAss.includes(r.assunto_id)).forEach(r => txw.objectStore('revisoes').delete(r.id));
                                 errs.filter(r => idsAss.includes(r.assunto_id)).forEach(r => txw.objectStore('caderno_erros').delete(r.id));
                                 txw.oncomplete = () => {
-                                    showToast(`Pasta, subpastas e ${idsAss.length} assunto(s) excluídos`, 'success');
+                                    showToast(`Pasta, subpastas e ${idsAss.length} ${plw(idsAss.length,'assunto excluído','assuntos excluídos')}`, 'success');
                                     selectedOrganizadorNoId = null;
                                     document.getElementById('organizador-no-selecionado-box').innerHTML = `
                                         <p class="text-gray-500">Selecione um nó na árvore à esquerda para começar.</p>
@@ -13939,7 +13971,7 @@ const loadAllData = () => {
                             return `
                                 <div class="min-w-0">
                                     <div class="flex justify-between items-baseline gap-3">
-                                        <span class="text-[14px] text-gray-100 truncate min-w-0">${r.nome}</span>
+                                        <span class="text-[14px] text-gray-100 truncate min-w-0">${escHtml(r.nome)}</span>
                                         <span class="shrink-0 flex items-baseline gap-2">
                                             <span class="meta">${r.feitas}/${r.total}</span>
                                             <span class="font-mono text-[13px] text-gray-300 w-11 text-right">${pct}%</span>
@@ -14270,7 +14302,7 @@ const loadAllData = () => {
                     customCats.forEach(cat => {
                         const opt = document.createElement('option');
                         opt.value = "custom:" + cat;
-                        opt.innerText = cat;
+                        opt.innerText = "Categoria: " + cat;
                         grupoCat.appendChild(opt);
                     });
                     if (customCats.length) selectStudyMateria.appendChild(grupoCat);
@@ -14309,7 +14341,7 @@ const loadAllData = () => {
                             if (studyListContainer) {
                                 studyListContainer.innerHTML += `
                                     <span class="chip">
-                                        <span class="text-gray-400">${mNome}</span>
+                                        <span class="text-gray-400">${escHtml(mNome)}</span>
                                         <span class="font-mono text-gray-100">${fmtMinutos(log.minutos)}</span>
                                     </span>
                                 `;
@@ -14543,7 +14575,10 @@ const loadAllData = () => {
 // 2. FILL DROPDOWNS AND CHECKBOXES
         // --- ENGINE DE SELEÇÃO EM CASCATA ATÉ NÍVEL 4 (v40 - Always Visible & Grid-cols-2 Layout) ---
         // --- ENGINE DE SELEÇÃO EM CASCATA ATÉ NÍVEL 4 (v86.7 - 3-Lock Algorithm) ---
-        const initCascadingDropdown = (selectId, assuntos, fetchedMaterias) => {
+        const initCascadingDropdown = (selectId, assuntos, fetchedMaterias, opcoes) => {
+            // opcoes.somenteComAssuntos: a lista recebida já vem filtrada (ex.: só assuntos com questão);
+            // então só aparecem as matérias e os níveis que realmente têm algo dentro
+            const somenteComAssuntos = !!(opcoes && opcoes.somenteComAssuntos);
             const originalSelect = document.getElementById(selectId);
             if (!originalSelect) return;
 
@@ -14600,8 +14635,8 @@ const loadAllData = () => {
                 };
 
                 cascadeContainer.appendChild(createWrapper(select1, "1. Matéria (Nível 1)"));
-                cascadeContainer.appendChild(createWrapper(select2, "2. Assunto (Nível 2)"));
-                cascadeContainer.appendChild(createWrapper(select3, "3. Subassunto (Nível 3)"));
+                cascadeContainer.appendChild(createWrapper(select2, "2. Assunto Geral (Nível 2)"));
+                cascadeContainer.appendChild(createWrapper(select3, "3. Assunto Específico (Nível 3)"));
                 cascadeContainer.appendChild(createWrapper(select4, "4. Subassunto (Nível 4)"));
             }
 
@@ -14651,8 +14686,13 @@ const loadAllData = () => {
                 }
             });
 
+            if (somenteComAssuntos) {
+                const raizesComConteudo = new Set((assuntos || []).map(a => String(a.materia_id || a.materia_l1_id || "")));
+                Object.keys(rootMateriaMap).forEach(id => { if (!raizesComConteudo.has(id)) delete rootMateriaMap[id]; });
+            }
+
             // Populate select1 ONLY if options not present or on new container
-            if (select1.options.length <= 1 || isNewContainer) {
+            if (select1.options.length <= 1 || isNewContainer || somenteComAssuntos) {
                 const currentVal1 = select1.value;
                 setPlaceholder(select1, "Selecione a Matéria");
                 const rootList = Object.keys(rootMateriaMap).map(id => ({ id: id, nome: rootMateriaMap[id] }));
@@ -14711,7 +14751,7 @@ const loadAllData = () => {
                     if (l2Name && !uniqueL2.includes(l2Name)) uniqueL2.push(l2Name);
                 });
 
-                if (Array.isArray(fetchedMaterias)) {
+                if (Array.isArray(fetchedMaterias) && !somenteComAssuntos) {
                     fetchedMaterias.forEach(m => {
                         if (String(m.parent_id) === mIdStr && m.nome) {
                             const nameTrim = m.nome.trim();
@@ -14936,6 +14976,21 @@ const loadAllData = () => {
             }
         };
 
+        // Banco de questões e Estoque: só entram matérias e níveis que têm ao menos uma questão
+        const initCascadingComQuestoes = (selectId, assuntos, fetchedMaterias) => {
+            initCascadingDropdown(selectId, assuntos, fetchedMaterias);
+            try {
+                if (!db || !db.objectStoreNames.contains('questoes')) return;
+                const comQuestao = new Set();
+                const cur = db.transaction(['questoes'], 'readonly').objectStore('questoes').openCursor();
+                cur.onsuccess = (e) => {
+                    const c = e.target.result;
+                    if (c) { comQuestao.add(String(c.value.assunto_id)); c.continue(); return; }
+                    initCascadingDropdown(selectId, (assuntos || []).filter(a => comQuestao.has(String(a.id))), fetchedMaterias, { somenteComAssuntos: true });
+                };
+            } catch (err) { /* mantém a lista completa */ }
+        };
+
         const renderSelectOptions = () => {
             const concStore = getStore('concursos');
             
@@ -14962,7 +15017,7 @@ const loadAllData = () => {
                         containerConc.innerHTML += `
                             <label class="flex items-center space-x-2 text-sm text-gray-300">
                                 <input type="checkbox" name="concurso-checkbox" value="${c.id}" class="rounded border-gray-700 bg-gray-900 focus:ring-blue-500">
-                                <span>${c.nome}</span>
+                                <span>${escHtml(c.nome)}</span>
                             </label>
                         `;
                     }
@@ -14970,7 +15025,7 @@ const loadAllData = () => {
                         containerAssuntoConc.innerHTML += `
                             <label class="flex items-center space-x-2 text-xs text-gray-300">
                                 <input type="checkbox" name="assunto-concurso-checkbox" value="${c.id}" class="rounded border-gray-700 bg-gray-900 focus:ring-blue-500">
-                                <span>${c.nome}</span>
+                                <span>${escHtml(c.nome)}</span>
                             </label>
                         `;
                     }
@@ -15043,9 +15098,9 @@ const loadAllData = () => {
                     // Trigger Cascading Dropdowns Setup (v37)
                     initCascadingDropdown('select-questao-assunto', assuntos, fetchedMaterias);
                     if (selectImportacaoAssunto) initCascadingDropdown('select-importacao-assunto', assuntos, fetchedMaterias);
-                    if (selectViewBancoAssunto) initCascadingDropdown('select-view-banco-assunto', assuntos, fetchedMaterias);
+                    if (selectViewBancoAssunto) initCascadingComQuestoes('select-view-banco-assunto', assuntos, fetchedMaterias);
                     if (selectEditQuestaoAssunto) initCascadingDropdown('select-edit-questao-assunto', assuntos, fetchedMaterias);
-                    if (document.getElementById('select-estoque-assunto')) initCascadingDropdown('select-estoque-assunto', assuntos, fetchedMaterias);
+                    if (document.getElementById('select-estoque-assunto')) initCascadingComQuestoes('select-estoque-assunto', assuntos, fetchedMaterias);
                     const gCg = window._cadastroGuiado;
                     if (gCg && gCg.ativo && gCg.passo === 4 && typeof window._cgReaplicarImportacao === 'function') setTimeout(window._cgReaplicarImportacao, 50);
                 };
@@ -15176,7 +15231,7 @@ const loadAllData = () => {
 
                                     return `
                                         <tr class="hover:bg-gray-750">
-                                            <td class="p-3 font-semibold text-blue-400">${mNome}</td>
+                                            <td class="p-3 font-semibold text-blue-400">${escHtml(mNome)}</td>
                                             <td class="p-3">${ass.nome_assunto || "Excluído"}</td>
                                             <td class="p-3"><span class="bg-gray-700 text-gray-300 font-mono text-xs px-2 py-0.5 rounded">Nível ${rNivel}</span></td>
                                             <td class="p-3 text-right">
@@ -15756,7 +15811,7 @@ const loadAllData = () => {
             }
 
             // Exibir toast informativo de processamento
-            showToast(`Lendo e processando ${filesToRead.length} arquivo(s)...`, "info");
+            showToast(`Lendo e processando ${filesToRead.length} ${plw(filesToRead.length,'arquivo','arquivos')}...`, "info");
 
             // Read all files using Promises
             const readPromises = filesToRead.map(file => {
@@ -16700,7 +16755,7 @@ const loadAllData = () => {
             const totalInSession = cadernoSessionItems.length;
             const elCounter = document.getElementById('txt-caderno-sessao-contador');
             const elBar = document.getElementById('bar-caderno-sessao-progresso');
-            if (elCounter) elCounter.innerText = `${countJudged} de ${totalInSession} julgado(s)`;
+            if (elCounter) elCounter.innerText = `${countJudged} de ${totalInSession} ${plw(totalInSession,'julgado','julgados')}`;
             if (elBar) {
                 const pct = totalInSession > 0 ? Math.round((countJudged / totalInSession) * 100) : 0;
                 elBar.style.width = `${pct}%`;
@@ -16907,7 +16962,7 @@ const loadAllData = () => {
                                     Sessão de Revisão em Lote
                                 </span>
                                 <span class="text-xs bg-blue-950 text-blue-300 py-1 px-3 rounded-full font-mono font-medium border border-blue-800">
-                                    Exibindo ${totalInSession} questão(ões) nesta sessão
+                                    Exibindo ${totalInSession} ${plw(totalInSession,'questão','questões')} nesta sessão
                                 </span>
                                 <span class="text-xs bg-gray-900 text-gray-400 py-1 px-2.5 rounded-full font-mono">
                                     Total Pendente Hoje: ${totalInQueue}
@@ -16916,7 +16971,7 @@ const loadAllData = () => {
                         </div>
                         <div class="flex items-center space-x-3">
                             <span id="txt-caderno-sessao-contador" class="text-xs font-mono font-medium text-yellow-400">
-                                ${countJudged} de ${totalInSession} julgado(s)
+                                ${countJudged} de ${totalInSession} ${plw(totalInSession,'julgado','julgados')}
                             </span>
                         </div>
                     </div>
@@ -16965,7 +17020,7 @@ const loadAllData = () => {
                                         ${judgmentBadgeHtml}
                                     </div>
                                 </div>
-                                <h4 class="text-[16px] leading-6 font-medium text-gray-100 mt-1.5" title="${mNome} ➔ ${assFullName}">${mNome} ${assFullName}</h4>
+                                <h4 class="text-[16px] leading-6 font-medium text-gray-100 mt-1.5" title="${escHtml(mNome)} ➔ ${escHtml(assFullName)}">${escHtml(mNome)} ${escHtml(assFullName)}</h4>
                             </div>
                             <div class="text-right text-xs text-gray-400 flex sm:flex-col justify-between w-full sm:w-auto">
                                 <div>Data Original: <span class="text-gray-300 font-mono">${safeFormatDate(err.data_erro)}</span></div>
@@ -17317,7 +17372,7 @@ const loadAllData = () => {
                                 return `
                                     <tr class="hover:bg-gray-750">
                                         <td class="p-3 text-red-400 font-medium">${err._mNome}</td>
-                                        <td class="p-3 font-medium" title="${assFullName}">${assFullName}</td>
+                                        <td class="p-3 font-medium" title="${escHtml(assFullName)}">${escHtml(assFullName)}</td>
                                         <td class="p-3"><span class="bg-yellow-950 text-yellow-300 font-mono text-xs px-2 py-0.5 rounded">Etapa ${err.nivel_revisao}/5</span></td>
                                         <td class="p-3 text-right">
                                             <button onclick="switchTab('caderno-erros')" class="bg-yellow-600 hover:bg-yellow-500 text-white font-medium py-1 px-3 rounded shadow text-xs transition">
@@ -17406,28 +17461,54 @@ const loadAllData = () => {
                     const selMateria = document.getElementById('select-filter-caderno-materia');
                     const selConcurso = document.getElementById('select-filter-caderno-concurso');
                     const selStatus = document.getElementById('select-filter-caderno-status');
-                    const curMateria = selMateria ? selMateria.value : "";
-                    const curConcurso = selConcurso ? selConcurso.value : "";
+                    // Só entram nas listas as matérias, assuntos e concursos que têm ao menos um erro registrado
+                    const infoDoErro = (err) => {
+                        const q = indexQuestao[err.questao_id] || {};
+                        const ass = indexAssunto[q.assunto_id] || {};
+                        return {
+                            ass,
+                            m: indexMateria[ass.materia_id] || "Desconhecida",
+                            l2: String(ass.subassunto_1 || ass.nome_assunto || "").trim(),
+                            l3: String(ass.subassunto_2 || "").trim(),
+                            l4: String(ass.subassunto_3 || "").trim()
+                        };
+                    };
+                    const infosErros = errosData.map(infoDoErro);
+                    const unicosOrd = (arr) => Array.from(new Set(arr.filter(Boolean))).sort((x, y) => x.localeCompare(y, 'pt-BR', { sensitivity: 'base' }));
+                    const selL2 = document.getElementById('select-filter-caderno-l2');
+                    const selL3 = document.getElementById('select-filter-caderno-l3');
+                    const selL4 = document.getElementById('select-filter-caderno-l4');
+                    const preencherFiltro = (sel, rotuloTodos, nomes, atual) => {
+                        if (!sel) return atual;
+                        const valido = nomes.includes(atual) ? atual : "";
+                        const sig = rotuloTodos + '|' + nomes.join('\u0001');
+                        if (sel.dataset.sig !== sig) {
+                            sel.innerHTML = `<option value="">${rotuloTodos}</option>` + nomes.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('');
+                            sel.dataset.sig = sig;
+                        }
+                        sel.value = valido;
+                        return valido;
+                    };
+                    const curMateria = preencherFiltro(selMateria, '-- Todas --', unicosOrd(infosErros.map(i => i.m)), selMateria ? selMateria.value : "");
+                    const baseL2 = infosErros.filter(i => !curMateria || i.m === curMateria);
+                    const curL2 = preencherFiltro(selL2, '-- Todos --', unicosOrd(baseL2.map(i => i.l2)), selL2 ? selL2.value : "");
+                    const baseL3 = baseL2.filter(i => !curL2 || i.l2 === curL2);
+                    const curL3 = preencherFiltro(selL3, '-- Todos --', unicosOrd(baseL3.map(i => i.l3)), selL3 ? selL3.value : "");
+                    const baseL4 = baseL3.filter(i => !curL3 || i.l3 === curL3);
+                    const curL4 = preencherFiltro(selL4, '-- Todos --', unicosOrd(baseL4.map(i => i.l4)), selL4 ? selL4.value : "");
+                    const nomesConcursoComErro = unicosOrd(infosErros.flatMap(i => getConcursosDoAssunto(i.ass)));
+                    const curConcurso = preencherFiltro(selConcurso, '-- Todos --', nomesConcursoComErro, selConcurso ? selConcurso.value : "");
                     const curStatus = selStatus ? selStatus.value : "";
-                    const nomesMateriaUnicos = Array.from(new Set(materiasData.map(m => m.nome))).sort((a, b) => a.localeCompare(b));
-                    if (selMateria && selMateria.options.length - 1 !== nomesMateriaUnicos.length) {
-                        selMateria.innerHTML = `<option value="">-- Todas --</option>`;
-                        nomesMateriaUnicos.forEach(n => { selMateria.innerHTML += `<option value="${n}">${n}</option>`; });
-                        selMateria.value = curMateria;
-                    }
-                    const nomesConcursoUnicos = Array.from(new Set(concursosData.map(c => c.nome))).sort((a, b) => a.localeCompare(b));
-                    if (selConcurso && selConcurso.options.length - 1 !== nomesConcursoUnicos.length) {
-                        selConcurso.innerHTML = `<option value="">-- Todos --</option>`;
-                        nomesConcursoUnicos.forEach(n => { selConcurso.innerHTML += `<option value="${n}">${n}</option>`; });
-                        selConcurso.value = curConcurso;
-                    }
 
                     // Aplica os filtros (Matéria / Concurso / Status) sobre os registros do caderno de erros
                     let errosFiltrados = errosData.filter(err => {
                         const q = indexQuestao[err.questao_id] || {};
                         const ass = indexAssunto[q.assunto_id] || {};
-                        const mNomeF = indexMateria[ass.materia_id] || "Desconhecida";
-                        if (curMateria && mNomeF !== curMateria) return false;
+                        const inf = infoDoErro(err);
+                        if (curMateria && inf.m !== curMateria) return false;
+                        if (curL2 && inf.l2 !== curL2) return false;
+                        if (curL3 && inf.l3 !== curL3) return false;
+                        if (curL4 && inf.l4 !== curL4) return false;
                         if (curConcurso && !getConcursosDoAssunto(ass).includes(curConcurso)) return false;
                         if (curStatus && err.status !== curStatus) return false;
                         return true;
@@ -17448,8 +17529,8 @@ const loadAllData = () => {
                                 <tr class="hover:bg-gray-750 text-xxs">
                                     <td class="p-2 font-mono font-medium text-gray-400">#${err.id}</td>
                                     <td class="p-2 whitespace-nowrap">${safeFormatDate(err.data_erro)}</td>
-                                    <td class="p-2 font-semibold text-blue-400">${mNome}</td>
-                                    <td class="p-2 font-medium" title="${assFullName}">${assFullName}</td>
+                                    <td class="p-2 font-semibold text-blue-400">${escHtml(mNome)}</td>
+                                    <td class="p-2 font-medium" title="${escHtml(assFullName)}">${escHtml(assFullName)}</td>
                                     <td class="p-2 truncate max-w-[200px]" title="${q.enunciado || ''}">
                                         ${q.banca ? `[${q.banca}] ` : ""}${q.enunciado || "Excluído"}
                                     </td>
@@ -17610,7 +17691,7 @@ const loadAllData = () => {
                                     } else if (matches.length === 0) {
                                         noSelTxt.innerText = "Nenhum assunto atende aos filtros selecionados.";
                                     } else {
-                                        noSelTxt.innerText = `${matches.length} assuntos correspondem aos filtros atuais — refine mais os filtros (ex: adicione o Assunto L4 ou o Subassunto) para visualizar um resumo específico.`;
+                                        noSelTxt.innerText = `${matches.length} assuntos correspondem aos filtros atuais — refine mais os filtros (ex: adicione o Assunto Específico ou o Subassunto) para visualizar um resumo específico.`;
                                     }
                                 }
                             }
@@ -17785,7 +17866,7 @@ const loadAllData = () => {
                                 bibConcursosContainer.innerHTML += `
                                     <label class="flex items-center space-x-2 text-xs text-gray-300">
                                         <input type="checkbox" name="bib-concurso-checkbox" value="${c.id}" ${isChecked} class="rounded border-gray-700 bg-gray-900 focus:ring-blue-500">
-                                        <span>${c.nome}</span>
+                                        <span>${escHtml(c.nome)}</span>
                                     </label>
                                 `;
                             });
@@ -17796,7 +17877,7 @@ const loadAllData = () => {
                     // Count related questions
                     questStore.getAll().onsuccess = (eQ) => {
                         const count = eQ.target.result.filter(q => q.assunto_id === id).length;
-                        const elQtdCad = document.getElementById('bib-questoes-cadastradas'); if (elQtdCad) elQtdCad.innerText = `${count} questão(ões)`;
+                        const elQtdCad = document.getElementById('bib-questoes-cadastradas'); if (elQtdCad) elQtdCad.innerText = `${count} ${plw(count,'questão','questões')}`;
                     };
 
                     // Load and calculate theory review details for this subject (v66)
@@ -19414,7 +19495,7 @@ const loadAllData = () => {
             tbody.innerHTML = "";
 
             if (!selectVal) {
-                tbody.innerHTML = `<tr><td colspan="10" class="p-4 text-center text-gray-500">Selecione um assunto para visualizar as questões.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,90vw)] whitespace-normal">Selecione um assunto para visualizar as questões.</div></td></tr>`;
                 return;
             }
 
@@ -19445,7 +19526,7 @@ const loadAllData = () => {
                     cursor.continue();
                 } else {
                     if (list.length === 0) {
-                        tbody.innerHTML = `<tr><td colspan="10" class="p-4 text-center text-gray-500">Nenhuma questão corresponde aos filtros aplicados.</td></tr>`;
+                        tbody.innerHTML = `<tr><td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,90vw)] whitespace-normal">Nenhuma questão corresponde aos filtros aplicados.</div></td></tr>`;
                     } else {
                         list.forEach(q => {
                             tbody.innerHTML += `
@@ -19789,7 +19870,7 @@ const loadAllData = () => {
                                     filterL4 = document.getElementById('select-filter-grade-l4') ? document.getElementById('select-filter-grade-l4').value : "";
 
                                     if (assuntos.length === 0) {
-                                        tableBody.innerHTML = `<tr><td colspan="10" class="p-4 text-center text-gray-500">Nenhum assunto cadastrado ainda.</td></tr>`;
+                                        tableBody.innerHTML = `<tr><td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,90vw)] whitespace-normal">Nenhum assunto cadastrado ainda.</div></td></tr>`;
                                         return;
                                     }
 
@@ -19874,7 +19955,7 @@ const loadAllData = () => {
                                     });
 
                                     if (gradeData.length === 0) {
-                                        tableBody.innerHTML = `<tr><td colspan="10" class="p-4 text-center text-gray-500">Nenhum assunto corresponde aos filtros selecionados.</td></tr>`;
+                                        tableBody.innerHTML = `<tr><td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,90vw)] whitespace-normal">Nenhum assunto corresponde aos filtros selecionados.</div></td></tr>`;
                                         return;
                                     }
 
@@ -20561,6 +20642,7 @@ const loadAllData = () => {
 
         const removerCategoriaEstudoConfig = (index) => {
             let cats = getCustomStudyCategories();
+            if (!confirm(`Remover a categoria "${cats[index]}"? As sessões já registradas continuam no histórico.`)) return;
             cats.splice(index, 1);
             localStorage.setItem('config_custom_study_categories', JSON.stringify(cats));
             renderStudyCategoriesConfig();
@@ -20693,6 +20775,7 @@ const loadAllData = () => {
             }
             
             const removedType = types[index];
+            if (!confirm(`Remover o tipo de erro "${removedType}"? Os erros já registrados com esse tipo continuam como estão.`)) return;
             types.splice(index, 1);
             localStorage.setItem('config_error_types', JSON.stringify(types));
             renderConfiguracaoTiposErro();
@@ -21630,7 +21713,7 @@ const loadAllData = () => {
 
                                     if (tableDash) tableDash.innerHTML += `
                                         <tr class="hover:bg-gray-750">
-                                            <td class="p-3 font-semibold text-green-400">${mNome}</td>
+                                            <td class="p-3 font-semibold text-green-400">${escHtml(mNome)}</td>
                                             <td class="p-3">${ass.nome_assunto || "Excluído"}</td>
                                             <td class="p-3"><span class="${zoneClass} font-mono text-xs px-2 py-0.5 rounded">${pctStr}</span></td>
                                             <td class="p-3 text-right">
@@ -22506,8 +22589,8 @@ const loadAllData = () => {
                 listContainer.innerHTML += `
                     <div onclick="carregarSessaoTeoria(${ass.id})" class="p-3 border rounded-lg cursor-pointer transition flex justify-between items-center ${activeClass}">
                         <div class="min-w-0 flex-1 pr-2">
-                            <h4 class="text-xs font-medium text-white truncate">${ass.nome_assunto}</h4>
-                            <p class="text-[11px] text-gray-400 mt-0.5 truncate">${mNome} ➔ ${ass.subassunto_1 || "N/A"}</p>
+                            <h4 class="text-xs font-medium text-white truncate">${escHtml(ass.nome_assunto)}</h4>
+                            <p class="text-[11px] text-gray-400 mt-0.5 truncate">${escHtml(mNome)} ➔ ${ass.subassunto_1 || "N/A"}</p>
                         </div>
                         <div class="flex items-center space-x-1.5 shrink-0">
                             <span class="${zoneClass} font-mono text-[9px] font-medium px-1.5 py-0.5 rounded">${pctStr}</span>
@@ -22997,7 +23080,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                             const activeClass = isActive ? "bg-red-600 text-white font-medium border-red-500 shadow-md" : "bg-gray-900 text-red-400 hover:bg-gray-800 border-gray-750";
                                             containerButtons.innerHTML += `
                                                 <button onclick="window.setDiagConcurso(${c.id})" class="text-xs py-1.5 px-3 rounded-lg border transition flex items-center space-x-1 ${activeClass}">
-                                                    <span>${c.nome}</span>
+                                                    <span>${escHtml(c.nome)}</span>
                                                 </button>
                                             `;
                                         });
@@ -23007,7 +23090,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                             selectHtml += `<option value="">-- Outros Concursos (${otherConcursos.length}) --</option>`;
                                             otherConcursos.forEach(c => {
                                                 const sel = Number(c.id) === Number(targetConcurso.id) ? "selected" : "";
-                                                selectHtml += `<option value="${c.id}" ${sel}>${c.nome}</option>`;
+                                                selectHtml += `<option value="${c.id}" ${sel}>${escHtml(c.nome)}</option>`;
                                             });
                                             selectHtml += `</select>`;
                                             containerButtons.innerHTML += selectHtml;
@@ -23543,7 +23626,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                             const consOverallRate = consOverallMaxPct > 0 ? Math.round((consOverallScoreEstimated / consOverallMaxPct) * 100) : 0;
 
                                             if (consPctGeralEl) consPctGeralEl.innerText = `${consOverallRate}%`;
-                                            if (consDetalheEl) consDetalheEl.innerText = `Média ponderada por representatividade % nos concursos foco (${consCorrectSum} acertos em ${consExecutedSum} questões)`;
+                                            if (consDetalheEl) consDetalheEl.innerText = `Média ponderada por representatividade % nos concursos foco (${consCorrectSum} ${plw(consCorrectSum,'acerto','acertos')} em ${consExecutedSum} ${plw(consExecutedSum,'questão','questões')})`;
 
                                             const consImpactBoxEl = document.getElementById('diag-cons-impacto-box');
                                             if (consImpactBoxEl) {
@@ -23608,7 +23691,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                     tbodyComparativa.innerHTML += `
                                                         <tr class="hover:bg-gray-750 transition border-b border-gray-750/50">
                                                             <td class="p-3 font-semibold text-white flex items-center">
-                                                                <span>${c.nome}</span>
+                                                                <span>${escHtml(c.nome)}</span>
                                                                 ${focusBadge}
                                                             </td>
                                                             <td class="p-3 text-center font-mono text-yellow-400 font-medium">${cMax.toFixed(1)} pts</td>
@@ -23670,7 +23753,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                         });
                     }
                     if (typeof initCascadingDropdown === 'function') {
-                        initCascadingDropdown('select-estoque-assunto', fetchedAssuntos, fetchedMaterias);
+                        initCascadingComQuestoes('select-estoque-assunto', fetchedAssuntos, fetchedMaterias);
                     }
 
                     qStore.getAll().onsuccess = (eQ) => {
@@ -23727,7 +23810,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                         if (!hasAnyFilter) {
                             if (countTotalBadge) countTotalBadge.innerText = "0 Questões";
-                            tbody.innerHTML = `<tr><td colspan="10" class="p-8 text-center text-gray-500"><p class="text-sm font-semibold text-gray-400 mb-1">Nenhuma questão sendo exibida no momento.</p><p class="text-xs text-gray-500">Selecione ao menos um filtro acima (Matéria, Assunto, Banca, Cargo, Ano ou Busca) para listar as questões do seu estoque.</p></td></tr>`;
+                            tbody.innerHTML = `<tr><td colspan="10" class="p-8 text-gray-500"><div class="sticky left-0 w-[min(32rem,90vw)] whitespace-normal"><p class="text-sm font-semibold text-gray-400 mb-1">Nenhuma questão sendo exibida no momento.</p><p class="text-xs text-gray-500">Selecione ao menos um filtro acima (Matéria, Assunto, Banca, Cargo, Ano ou Busca) para listar as questões do seu estoque.</p></div></td></tr>`;
                             if (typeof renderEstoquePagination === 'function') renderEstoquePagination(0, 0, 0, 1);
 
                             // Populate initial metadata dropdowns if empty
@@ -24023,7 +24106,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                         if (countTotalBadge) countTotalBadge.innerText = `${matchingQuestoes.length} Questões`;
 
                         if (matchingQuestoes.length === 0) {
-                            tbody.innerHTML = `<tr><td colspan="10" class="p-4 text-center text-gray-500">Nenhuma questão encontrada com os filtros selecionados.</td></tr>`;
+                            tbody.innerHTML = `<tr><td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,90vw)] whitespace-normal">Nenhuma questão encontrada com os filtros selecionados.</div></td></tr>`;
                             if (typeof renderEstoquePagination === 'function') renderEstoquePagination(0, 0, 0, 1);
                             return;
                         }
@@ -24260,7 +24343,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 });
 
                 tx.oncomplete = () => {
-                    if (typeof showToast === 'function') showToast(`Assunto alterado com sucesso para ${ids.length} questão(ões)`, "success");
+                    if (typeof showToast === 'function') showToast(`Assunto alterado com sucesso para ${ids.length} ${plw(ids.length,'questão','questões')}`, "success");
                     fecharModalAlterarAssuntoLote();
                     if (typeof renderEstoqueQuestoesList === 'function') renderEstoqueQuestoesList();
                 };
@@ -24637,7 +24720,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 return;
             }
             localStorage.setItem('gabaritei_ciclo_tamanho_ativo', val);
-            showToast(`Tamanho do ciclo ativo ajustado para ${val} matéria(s)`, "success");
+            showToast(`Tamanho do ciclo ativo ajustado para ${val} ${plw(val,'matéria','matérias')}`, "success");
             renderCicloEstudos();
         };
 
@@ -24783,8 +24866,8 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     .sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' }));
                 const cats = getCategoriasOrdenadasCiclo();
                 const optionsHtml = `<option value="">-- Nenhuma (Livre) --</option>` +
-                    `<optgroup label="Matérias">` + sortedMat.map(m => `<option value="${m.id}">${m.nome}</option>`).join('') + `</optgroup>` +
-                    (cats.length ? `<optgroup label="Categorias">` + cats.map(c => `<option value="custom:${escAttrCiclo(c)}">${escAttrCiclo(c)}</option>`).join('') + `</optgroup>` : '');
+                    `<optgroup label="Matérias">` + sortedMat.map(m => `<option value="${m.id}">${escHtml(m.nome)}</option>`).join('') + `</optgroup>` +
+                    (cats.length ? `<optgroup label="Categorias">` + cats.map(c => `<option value="custom:${escAttrCiclo(c)}">Categoria: ${escAttrCiclo(c)}</option>`).join('') + `</optgroup>` : '');
                 const valorAnterior = selForm.value;
                 selForm.innerHTML = optionsHtml;
                 if (valorAnterior && [...selForm.options].some(o => o.value === valorAnterior)) selForm.value = valorAnterior;
@@ -24798,7 +24881,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 .sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' }));
             sortedMat.forEach(m => {
                     const isSel = (selectedId && selectedId === `materia:${m.id}`) ? 'selected' : '';
-                    optionsHtml += `<option value="materia:${m.id}" ${isSel}>${m.nome}</option>`;
+                    optionsHtml += `<option value="materia:${m.id}" ${isSel}>${escHtml(m.nome)}</option>`;
                 });
             optionsHtml += `</optgroup>`;
             const customCats = getCategoriasOrdenadasCiclo();
@@ -24806,7 +24889,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 optionsHtml += `<optgroup label="Categorias">`;
                 customCats.forEach(c => {
                     const isSel = (selectedId && selectedId === `custom:${c}`) ? 'selected' : '';
-                    optionsHtml += `<option value="custom:${escAttrCiclo(c)}" ${isSel}>${escAttrCiclo(c)}</option>`;
+                    optionsHtml += `<option value="custom:${escAttrCiclo(c)}" ${isSel}>Categoria: ${escAttrCiclo(c)}</option>`;
                 });
                 optionsHtml += `</optgroup>`;
             }
@@ -25153,7 +25236,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 queueHtml += `
                     <tr class="${isCurrent ? 'bg-indigo-900/40 border-l-4 border-indigo-500 font-medium text-white' : 'hover:bg-gray-700/40'}">
                         <td class="p-3 font-mono">${idx + 1}</td>
-                        <td class="p-3">${m.nome}</td>
+                        <td class="p-3">${escHtml(m.nome)}</td>
                         <td class="p-3">${tot > 0 ? `Aula ${numA} de ${tot}` : 'Turno Livre'}</td>
                         <td class="p-3">
                             ${isCurrent ? '<span class="bg-indigo-600 text-white px-2 py-0.5 rounded text-xxs font-medium">EM ESTUDO AGORA</span>' : '<span class="text-gray-400">Aguardando Vez</span>'}
@@ -25524,7 +25607,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
             let html = `
                 <h5 class="text-xs font-medium text-indigo-300 mb-3 flex items-center space-x-1.5">
                     <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
-                    <span>Aulas de "${m.nome}" — clique para marcar/desmarcar como concluída</span>
+                    <span>Aulas de "${escHtml(m.nome)}" — clique para marcar/desmarcar como concluída</span>
                 </h5>
                 <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
             `;
@@ -25617,7 +25700,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                 <input type="number" min="1" value="${m.peso || 1}" onchange="alterarPesoMateriaDirectInput(${m.id}, this.value)" class="w-14 bg-gray-900 border border-gray-700 rounded py-1 px-1.5 text-center font-medium text-amber-400 text-xs focus:outline-none focus:border-indigo-500" title="Peso da matéria (Blocos por rodada no ciclo)">
                             </td>
                             <td class="p-3 font-medium text-white">
-                                <div>${m.nome}</div>
+                                <div>${escHtml(m.nome)}</div>
                                 ${(m.link_drive || m.link_notebooklm) ? `<div class="flex flex-wrap items-center gap-1.5 mt-1">${m.link_drive ? renderBotaoDrive(m.link_drive, false) : ''}${m.link_notebooklm ? renderBotaoNotebookLM(m.link_notebooklm) : ''}</div>` : ''}
                             </td>
                             <td class="p-3 text-gray-400">${oficialName}</td>
@@ -25708,7 +25791,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                             <td class="p-3 font-medium text-gray-200">
                                 <div class="flex items-center space-x-2">
                                     <span class="text-emerald-400">✓</span>
-                                    <span>${m.nome}</span>
+                                    <span>${escHtml(m.nome)}</span>
                                 </div>
                                 ${(m.link_drive || m.link_notebooklm) ? `<div class="flex flex-wrap items-center gap-1.5 mt-1">${m.link_drive ? renderBotaoDrive(m.link_drive, false) : ''}${m.link_notebooklm ? renderBotaoNotebookLM(m.link_notebooklm) : ''}</div>` : ''}
                             </td>
@@ -25977,7 +26060,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 if (matObj) {
                     matObj.peso = wVal;
                     storeMat.put(matObj).onsuccess = () => {
-                        if (typeof showToast === 'function') showToast(`Peso da matéria "${matObj.nome}" alterado para ${wVal} bloco(s)`, "success");
+                        if (typeof showToast === 'function') showToast(`Peso da matéria "${matObj.nome}" alterado para ${wVal} ${plw(wVal,'bloco','blocos')}`, "success");
                         renderCicloEstudos();
                     };
                 }
@@ -27229,7 +27312,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <title>${fullName} - Teoria</title>
+    <title>${escHtml(fullName)} - Teoria</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -27257,7 +27340,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
     <div class="container">
         <div class="header">
             <h1 class="title">Material Teórico do Subassunto</h1>
-            <p class="path">${fullName}</p>
+            <p class="path">${escHtml(fullName)}</p>
         </div>
         ${hasError ? `<div class="badge-error">ATENÇÃO: ERRO DETECTADO NESTE TÓPICO NO SIMULADO</div>` : `<div class="badge-success"><i class="dot dot-pos"></i>TÓPICO DOMINADO (100% de Acerto no Simulado)</div>`}
         <div class="content">
@@ -27279,7 +27362,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                 <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400"></i>
                                                 <span>ATENÇÃO: ERRO DETECTADO NESTE TÓPICO</span>
                                             </span>
-                                            <span class="bg-amber-900/90 text-amber-200 font-mono text-xxs font-medium px-2.5 py-0.5 rounded border border-amber-700">${fullName}</span>
+                                            <span class="bg-amber-900/90 text-amber-200 font-mono text-xxs font-medium px-2.5 py-0.5 rounded border border-amber-700">${escHtml(fullName)}</span>
                                         </div>
                                         <div class="flex items-center space-x-3 pt-1 flex-wrap gap-2">
                                             <a href="${subBlobUrl}" target="_blank" rel="noopener noreferrer" class="bg-amber-600 hover:bg-amber-500 text-gray-950 font-medium text-xs py-2 px-4 rounded-xl shadow transition inline-flex items-center space-x-2  ">
@@ -27297,7 +27380,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                 <i data-lucide="check-circle-2" class="w-4 h-4 text-green-400"></i>
                                                 <span><i class="dot dot-pos"></i>TÓPICO DOMINADO (100% de Acerto)</span>
                                             </span>
-                                            <span class="bg-gray-800 text-gray-300 font-mono text-xxs font-medium px-2.5 py-0.5 rounded border border-gray-700">${fullName}</span>
+                                            <span class="bg-gray-800 text-gray-300 font-mono text-xxs font-medium px-2.5 py-0.5 rounded border border-gray-700">${escHtml(fullName)}</span>
                                         </div>
                                         <div class="flex items-center space-x-3 pt-1 flex-wrap gap-2">
                                             <a href="${subBlobUrl}" target="_blank" rel="noopener noreferrer" class="bg-purple-900/80 hover:bg-purple-800 text-purple-200 font-medium text-xs py-2 px-4 rounded-xl border border-purple-700 shadow transition inline-flex items-center space-x-2">
@@ -27314,7 +27397,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                             <div class="bg-gray-900/80 border border-gray-750 rounded-xl p-4 space-y-3 shadow-md">
                                 <h4 class="text-[13px] font-medium text-gray-400 flex items-center space-x-2 border-b border-gray-800 pb-2">
                                     <i data-lucide="book-open" class="w-4 h-4 text-gray-400"></i>
-                                    <span>${matName} (${assList.length} subassunto(s))</span>
+                                    <span>${escHtml(matName)} (${assList.length} ${plw(assList.length,'assunto','assuntos')})</span>
                                 </h4>
                                 <div class="space-y-3">
                                     ${subCardsHtml}
@@ -27331,7 +27414,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                     <h3 class="text-[16px] leading-6 font-medium text-gray-100">Revisão Teórica por Subassunto</h3>
                                 </div>
                                 <span class="bg-blue-950 text-blue-300 font-mono text-xxs font-medium px-2.5 py-1 rounded-full border border-blue-800">
-                                    ${targetAssuntos.length} subassunto(s) cobrado(s)
+                                    ${targetAssuntos.length} ${plw(targetAssuntos.length,'assunto cobrado','assuntos cobrados')}
                                 </span>
                             </div>
                             <p class="text-xs text-gray-300 leading-relaxed">
@@ -27848,7 +27931,7 @@ function processVesperaRender(assuntos, materias, concursos, cmList, questoes, c
             <div class="bg-gray-900/90 border-l-4 border-amber-500 p-3.5 rounded-xl shadow-md my-4 flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-[15px] font-medium text-gray-100 flex items-center space-x-2 min-w-0">
                     <i data-lucide="book-open" class="w-4.5 h-4.5 text-gray-400 shrink-0"></i>
-                    <span class="truncate">Matéria: ${mNome}</span>
+                    <span class="truncate">Matéria: ${escHtml(mNome)}</span>
                 </h2>
                 <span class="text-xxs font-mono bg-amber-950/80 text-amber-300 border border-amber-800/80 px-2.5 py-1 rounded-lg font-medium shrink-0 whitespace-nowrap">
                     Peso no Edital: ${mWeight.toFixed(1)} questões
@@ -28361,7 +28444,7 @@ function renderBibliotecaResumosVesperaResultado(concursoId, assuntos, materias,
             <div class="bg-gray-900/90 border-l-4 border-amber-500 p-3.5 rounded-xl shadow-md my-4">
                 <h2 class="text-[15px] font-medium text-gray-100 flex items-center space-x-2">
                     <i data-lucide="book-open" class="w-4.5 h-4.5 text-gray-400"></i>
-                    <span>Matéria: ${mNome}</span>
+                    <span>Matéria: ${escHtml(mNome)}</span>
                 </h2>
             </div>
         `;
@@ -29006,7 +29089,7 @@ function initVesperaImagePasteListeners() {
                 </button>
             </div>
             <p class="text-xs text-gray-300">
-                Selecione a nova hierarquia de assunto para as <strong id="lbl-lote-qtd-questoes" class="text-indigo-400 font-mono">0</strong> questão(ões) selecionada(s):
+                Selecione a nova hierarquia de assunto para as <strong id="lbl-lote-qtd-questoes" class="text-indigo-400 font-mono">0</strong> questões selecionadas:
             </p>
 
             <div class="space-y-3 bg-gray-900/60 p-4 rounded-xl border border-gray-750">
@@ -29084,6 +29167,138 @@ function initVesperaImagePasteListeners() {
         });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
+})();
+</script>
+<script>
+/* Seletores com lista completa e busca: clicar abre a lista, digitar filtra.
+   O <select> original continua no DOM (escondido) e segue sendo a fonte do valor. */
+(function () {
+    const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const valorDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+
+    function tornarSelectPesquisavel(sel) {
+        if (!sel || sel.dataset.pesquisavel) return;
+        sel.dataset.pesquisavel = '1';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'relative ' + (/\bw-full\b/.test(sel.className) ? 'w-full' : '');
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.autocomplete = 'off';
+        input.setAttribute('role', 'combobox');
+        input.setAttribute('aria-expanded', 'false');
+        input.className = sel.className.replace(/\bhidden\b/g, '') + ' truncate';
+        input.style.cursor = 'pointer';
+        input.style.paddingRight = '28px';
+        const seta = document.createElement('span');
+        seta.className = 'pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-500';
+        seta.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+        const lista = document.createElement('div');
+        lista.className = 'hidden absolute left-0 right-0 z-50 mt-1 max-h-64 overflow-y-auto rounded-lg border border-gray-700 bg-gray-900 py-1 shadow-lg';
+        lista.setAttribute('role', 'listbox');
+        sel.parentNode.insertBefore(wrap, sel);
+        wrap.appendChild(input);
+        wrap.appendChild(seta);
+        wrap.appendChild(lista);
+        wrap.appendChild(sel);
+        sel.style.display = 'none';
+
+        let ativo = -1;
+        const rotuloAtual = () => {
+            const o = sel.options[sel.selectedIndex];
+            return o ? o.textContent.trim() : '';
+        };
+        const sincronizar = () => {
+            if (document.activeElement !== input) input.value = rotuloAtual();
+            input.disabled = sel.disabled;
+            input.classList.toggle('opacity-50', sel.disabled);
+        };
+        const itens = () => Array.from(lista.querySelectorAll('[data-i]'));
+        const marcar = (i) => {
+            const its = itens();
+            if (!its.length) { ativo = -1; return; }
+            ativo = Math.max(0, Math.min(its.length - 1, i));
+            its.forEach((el, k) => el.classList.toggle('bg-gray-800', k === ativo));
+            its[ativo].scrollIntoView({ block: 'nearest' });
+        };
+        const desenhar = (filtro) => {
+            const q = norm(filtro);
+            lista.innerHTML = '';
+            let achou = 0;
+            Array.from(sel.options).forEach((o, i) => {
+                const txt = o.textContent.trim();
+                if (q && !norm(txt).includes(q)) return;
+                achou++;
+                const el = document.createElement('div');
+                el.dataset.i = i;
+                el.setAttribute('role', 'option');
+                el.className = 'cursor-pointer px-3 py-1.5 text-xs transition-colors hover:bg-gray-800 ' + (i === sel.selectedIndex ? 'text-white font-medium' : 'text-gray-300');
+                el.textContent = txt;
+                el.addEventListener('mousedown', (ev) => { ev.preventDefault(); escolher(i); });
+                lista.appendChild(el);
+            });
+            if (!achou) {
+                const vazio = document.createElement('div');
+                vazio.className = 'px-3 py-2 text-xs text-gray-500';
+                vazio.textContent = 'Nada encontrado';
+                lista.appendChild(vazio);
+            }
+            marcar(q ? 0 : Math.max(0, itens().findIndex(el => Number(el.dataset.i) === sel.selectedIndex)));
+        };
+        const abrir = () => {
+            if (sel.disabled) return;
+            desenhar('');
+            lista.classList.remove('hidden');
+            input.setAttribute('aria-expanded', 'true');
+        };
+        const fechar = () => {
+            lista.classList.add('hidden');
+            input.setAttribute('aria-expanded', 'false');
+            input.value = rotuloAtual();
+        };
+        const escolher = (i) => {
+            sel.selectedIndex = i;
+            fechar();
+            input.blur();
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+
+        input.addEventListener('focus', () => { input.select(); abrir(); });
+        input.addEventListener('click', () => { if (lista.classList.contains('hidden')) abrir(); });
+        input.addEventListener('input', () => {
+            lista.classList.remove('hidden');
+            desenhar(input.value);
+        });
+        input.addEventListener('keydown', (ev) => {
+            if (ev.key === 'ArrowDown') { ev.preventDefault(); if (lista.classList.contains('hidden')) abrir(); else marcar(ativo + 1); }
+            else if (ev.key === 'ArrowUp') { ev.preventDefault(); marcar(ativo - 1); }
+            else if (ev.key === 'Enter') {
+                ev.preventDefault();
+                const its = itens();
+                if (its[ativo]) escolher(Number(its[ativo].dataset.i));
+            } else if (ev.key === 'Escape') { fechar(); input.blur(); }
+        });
+        input.addEventListener('blur', fechar);
+
+        new MutationObserver(sincronizar).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+        Object.defineProperty(sel, 'value', {
+            configurable: true,
+            get() { return valorDesc.get.call(sel); },
+            set(v) { valorDesc.set.call(sel, v); sincronizar(); }
+        });
+        sel.addEventListener('change', sincronizar);
+        sincronizar();
+    }
+    window.tornarSelectPesquisavel = tornarSelectPesquisavel;
+
+    const IDS = [
+        'select-banca-foco-vespera', 'caderno-estudo-categoria-select',
+        'select-filter-bib-materia', 'select-filter-bib-l2', 'select-filter-bib-especifico', 'select-filter-bib-l4',
+        'select-filter-grade-materia', 'select-filter-grade-l2', 'select-filter-grade-especifico', 'select-filter-grade-l4',
+        'select-filter-caderno-materia', 'select-filter-caderno-l2', 'select-filter-caderno-l3', 'select-filter-caderno-l4', 'select-filter-caderno-concurso'
+    ];
+    const aplicar = () => IDS.forEach(id => tornarSelectPesquisavel(document.getElementById(id)));
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', aplicar); else aplicar();
 })();
 </script>
 </body>
