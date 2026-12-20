@@ -243,7 +243,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         #revisao-assunto-hierarquia:empty, #bib-assunto-hierarquia:empty, #teoria-assunto-hierarquia:empty { display: none; }
 
         /* ===== Cabeçalho e menu lateral ===== */
-        .brand-mark { width: 20px; height: 20px; border-radius: 50%; background: var(--gold); box-shadow: inset 0 0 0 1.75px var(--text-2); box-sizing: border-box; }
+        .brand-mark { width: 20px; height: 20px; border-radius: 50%; background: var(--gold); box-shadow: inset 0 0 0 1.75px var(--text); box-sizing: border-box; }
         /* Item 12: no celular a coluna fixa da matéria fica estreita para deixar ver os concursos ao rolar */
         @media (max-width: 640px) {
             .col-sticky-materia { min-width: 130px !important; width: 130px !important; max-width: 130px !important; white-space: normal !important; word-break: break-word; font-size: 11px; }
@@ -11774,11 +11774,12 @@ const reabrirResultadoSimulado = (simId) => {
             if (!st.ativo || st.passo !== 3) return;
             st.passo = 4;
             st.assuntoId = novoAssuntoId;
+            st.manual = false;
             switchSubCadastro('sub-tab-questoes');
             if (typeof switchModoCadastroQuestao === 'function') switchModoCadastroQuestao('assunto');
             const selecionarAssuntoImportacao = () => {
                 const g = window._cadastroGuiado;
-                if (!g || !g.ativo || g.passo !== 4 || !novoAssuntoId) return;
+                if (!g || !g.ativo || g.passo !== 4 || g.manual || !novoAssuntoId) return;
                 const selectImport = document.getElementById('select-importacao-assunto');
                 if (!selectImport || !selectImport._cascadeSelect1) return;
                 if (![...selectImport.options].some(o => o.value === String(novoAssuntoId))) return;
@@ -11801,6 +11802,16 @@ const reabrirResultadoSimulado = (simId) => {
                     if ([...selectImport.options].some(o => o.value === String(novoAssuntoId))) selectImport.value = String(novoAssuntoId);
                 };
             };
+            // Item 23: reaplica depois de qualquer atualização das listas, até a pessoa escolher outro assunto à mão
+            window._cgReaplicarImportacao = selecionarAssuntoImportacao;
+            const cascImport = document.getElementById('select-importacao-assunto-cascade');
+            if (cascImport && !cascImport._cgManualListener) {
+                cascImport._cgManualListener = true;
+                cascImport.addEventListener('change', (ev) => {
+                    const g = window._cadastroGuiado;
+                    if (ev.isTrusted && g && g.ativo && g.passo === 4) g.manual = true;
+                });
+            }
             selecionarAssuntoImportacao();
             // O assunto novo só entra na lista depois que o refresh assíncrono termina; reaplica.
             [400, 1000, 2000, 3500].forEach(ms => setTimeout(selecionarAssuntoImportacao, ms));
@@ -14090,7 +14101,7 @@ const loadAllData = () => {
                 // Item 3 (11/12/2026): altura máxima travada em 82% (em vez de 100%) pra
                 // sempre sobrar espaço reservado pro rótulo flutuante acima da barra mais
                 // alta, que senão colava no cabeçalho do card.
-                const heightPct = val > 0 ? Math.max(4, Math.min(82, Math.round((val / maxVal) * 100))) : 0;
+                const heightPct = val > 0 ? Math.max(4, Math.round((val / maxVal) * 82)) : 0;
                 const label = val > 0 ? formatarValor(val) : '';
                 const ehHoje = idx === hojeIdx;
                 el.innerHTML += `
@@ -14387,7 +14398,7 @@ const loadAllData = () => {
                         minutesByDiaSemana.forEach((mins, idx) => {
                             // Item 3 (11/12/2026): mesmo limite de 82% do gráfico de Metas Semanais,
                             // pra o rótulo do dia mais alto nunca colar nas abas "Por dia/Por matéria".
-                            const heightPct = mins > 0 ? Math.max(4, Math.min(82, Math.round((mins / maxMin) * 100))) : 0;
+                            const heightPct = mins > 0 ? Math.max(4, Math.round((mins / maxMin) * 82)) : 0;
                             const label = mins > 0 ? fmtMinutos(mins) : '';
                             const ehHoje = idx === hojeIdx;
                             diaChartContainer.innerHTML += `
@@ -15035,6 +15046,8 @@ const loadAllData = () => {
                     if (selectViewBancoAssunto) initCascadingDropdown('select-view-banco-assunto', assuntos, fetchedMaterias);
                     if (selectEditQuestaoAssunto) initCascadingDropdown('select-edit-questao-assunto', assuntos, fetchedMaterias);
                     if (document.getElementById('select-estoque-assunto')) initCascadingDropdown('select-estoque-assunto', assuntos, fetchedMaterias);
+                    const gCg = window._cadastroGuiado;
+                    if (gCg && gCg.ativo && gCg.passo === 4 && typeof window._cgReaplicarImportacao === 'function') setTimeout(window._cgReaplicarImportacao, 50);
                 };
             };
             
@@ -24918,6 +24931,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 return;
             }
 
+            window._cicloActivePoolIds = activePool.map(m => m.id);
             let pointer = getPointerCicloAtivo();
             if (pointer >= activePool.length) {
                 pointer = 0;
@@ -25269,7 +25283,19 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
         }
         window.salvarAnotacoesObservacoesCicloSilencioso = salvarAnotacoesObservacoesCicloSilencioso;
 
+        // Item 21: ao avançar, pula a repetição e vai para a próxima matéria diferente da atual
+        const proximoPonteiroCiclo = () => {
+            const ids = window._cicloActivePoolIds || [];
+            const p = getPointerCicloAtivo();
+            if (ids.length < 2 || p >= ids.length) return p + 1;
+            const atual = ids[p];
+            let q = p + 1;
+            for (let passos = 0; passos < ids.length && ids[q % ids.length] === atual; passos++) q++;
+            return q >= ids.length ? q % ids.length : q;
+        };
+
         const avancarCicloSemConcluir = (materiaId, lessonId, totalAulas, numeroAula) => {
+            clearTimeout(window._cicloAutosaveTimer);
             registrarTempoEstudoCicloSeHouver();
 
             const textAnot = (document.getElementById('ciclo-anotacoes-aula')?.value || "").trim();
@@ -25281,8 +25307,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
             const storeMat = tx.objectStore('planejamento_materias');
 
             const proceedNext = () => {
-                const pointer = getPointerCicloAtivo();
-                setPointerCicloAtivo(pointer + 1);
+                setPointerCicloAtivo(proximoPonteiroCiclo());
                 showToast("Ciclo avançado. Suas anotações foram salvas.", "info");
                 renderCicloEstudos();
             };
@@ -25327,6 +25352,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
         };
 
         const concluirAulaEAvancarCiclo = (materiaId, lessonId, totalAulas, numeroAula) => {
+            clearTimeout(window._cicloAutosaveTimer);
             registrarTempoEstudoCicloSeHouver();
 
             const textAnot = (document.getElementById('ciclo-anotacoes-aula')?.value || "").trim();
@@ -25343,8 +25369,9 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 } else {
                     showToast("Aula concluída com sucesso", "success");
                 }
-                const pointer = getPointerCicloAtivo();
-                setPointerCicloAtivo(pointer + 1);
+                const materiaSaiuDaFila = isMateriaConcluded || (totalAulas > 0 && numeroAula === totalAulas);
+                // matéria concluída sai da fila: o próximo item já ocupa a posição atual
+                setPointerCicloAtivo(materiaSaiuDaFila ? getPointerCicloAtivo() + 1 : proximoPonteiroCiclo());
                 if (isMateriaConcluded || (totalAulas > 0 && numeroAula === totalAulas)) {
                     renumerarCicloAtivas(() => renderCicloEstudos());
                 } else {
