@@ -631,6 +631,26 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
             }
         }
 
+        /* Diagnóstico no celular: cada linha das três tabelas vira um cartão (nome, desempenho e
+           status à vista; o resto abre ao tocar). No computador continua tabela. */
+        @media (max-width: 639px) {
+            .tabela-cartoes { min-width: 0 !important; }
+            .tabela-cartoes thead { display: none; }
+            .tabela-cartoes tbody tr.linha-cartao {
+                display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px;
+                padding: 12px 16px; cursor: pointer;
+            }
+            .tabela-cartoes tbody tr.linha-cartao > td { display: block; padding: 0 !important; text-align: left !important; border: 0; }
+            .tabela-cartoes tbody tr.linha-cartao > td:first-child { grid-column: 1 / -1; }
+            .tabela-cartoes tbody tr.linha-cartao > td[data-rot]::before {
+                content: attr(data-rot); display: block; margin-bottom: 2px;
+                font-size: 11px; line-height: 16px; color: #8b93a1;
+            }
+            .tabela-cartoes tbody tr.linha-cartao > td[data-sec] { display: none; }
+            .tabela-cartoes tbody tr.linha-cartao.aberto > td[data-sec] { display: block; }
+            .tabela-cartoes tbody tr:not(.linha-cartao) > td { padding-left: 16px !important; }
+        }
+
         /* Ajuste validado (item 13): nos resumos colados (Revisar Teoria / Biblioteca / Tela
            Cheia), texto justificado em tela estreita cria vãos irregulares entre palavras.
            Força alinhamento à esquerda nesses resumos no mobile, mesmo com style inline. */
@@ -4090,9 +4110,9 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         </div>
                     </div>
                     <div id="diag-tabela-wrapper-1">
-                        <div class="sm:hidden flex items-center gap-1 text-xxs text-gray-500 mb-1.5"><i data-lucide="move-horizontal" class="w-3 h-3 shrink-0"></i><span>Deslize a tabela para o lado para ver mais colunas</span></div>
+                        
                         <div class="overflow-x-auto">
-                            <table class="w-full text-left text-xs min-w-[700px] bg-gray-900">
+                            <table class="tabela-cartoes w-full text-left text-xs min-w-[700px] bg-gray-900">
                                 <thead class="bg-gray-750 text-gray-300  font-mono border-b border-gray-700">
                                     <tr>
                                         <th class="p-3">Matéria</th>
@@ -4156,9 +4176,9 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     </div>
 
                     <div id="diag-tabela-wrapper-2">
-                        <div class="sm:hidden flex items-center gap-1 text-xxs text-gray-500 mb-1.5"><i data-lucide="move-horizontal" class="w-3 h-3 shrink-0"></i><span>Deslize a tabela para o lado para ver mais colunas</span></div>
+                        
                         <div class="overflow-x-auto">
-                            <table class="w-full text-left text-xs min-w-[700px] bg-gray-900">
+                            <table class="tabela-cartoes w-full text-left text-xs min-w-[700px] bg-gray-900">
                                 <thead class="bg-gray-750 text-gray-300  font-mono border-b border-gray-700">
                                     <tr>
                                         <th class="p-3">Matéria</th>
@@ -4189,9 +4209,9 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         </h3>
                         <p class="text-xs text-gray-400 mt-1">Visão geral comparativa do seu desempenho projetado em cada concurso cadastrado no sistema.</p>
                     </div>
-                    <div class="sm:hidden flex items-center gap-1 text-xxs text-gray-500 mb-1.5"><i data-lucide="move-horizontal" class="w-3 h-3 shrink-0"></i><span>Deslize a tabela para o lado para ver mais colunas</span></div>
+                    
 <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs min-w-[700px] bg-gray-900">
+                        <table class="tabela-cartoes w-full text-left text-xs min-w-[700px] bg-gray-900">
                             <thead class="bg-gray-750 text-gray-300  font-mono border-b border-gray-700">
                                 <tr>
                                     <th class="p-3">Concurso Cadastrado</th>
@@ -5120,6 +5140,11 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 <label class="block text-xxs text-gray-300 font-medium  mb-1">% Mínimo de Acerto p/ Evoluir</label>
                                 <input type="number" id="cfg-sessao-pct-evoluir" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-center text-sm focus:outline-none focus:border-purple-500" min="1" max="100" placeholder="60">
                                 <span class="text-[11px] text-gray-500 mt-1 block">Ex: 50%, 60%, 70% ou 80%</span>
+                            </div>
+                            <div>
+                                <label class="block text-xxs text-gray-300 font-medium  mb-1">Diagnóstico: mínimo de questões por matéria</label>
+                                <input type="number" id="cfg-diag-min-questoes" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-center text-sm focus:outline-none focus:border-blue-500" min="1">
+                                <span class="text-[11px] text-gray-500 mt-1 block">Abaixo disso o status da matéria mostra "Poucos dados" (padrão 20)</span>
                             </div>
                             <div>
                                 <label class="block text-xxs text-gray-300 font-medium  mb-1">Estagnação: mínimo de tentativas</label>
@@ -6585,6 +6610,12 @@ let db;
         const getSessaoQtdConfig = () => {
             let q = parseInt(localStorage.getItem('config_qtd_questoes_sessao'), 10);
             return (isNaN(q) || q <= 0) ? 5 : q;
+        };
+
+        // Diagnóstico: abaixo desse número de questões respondidas na matéria o status mostra "Poucos dados"
+        const getDiagMinQuestoes = () => {
+            const v = parseInt(localStorage.getItem('config_diag_min_questoes'), 10);
+            return (isNaN(v) || v < 1) ? 20 : v;
         };
 
         const getEvolucaoPctConfig = () => {
@@ -14490,6 +14521,8 @@ const loadAllData = () => {
 
                 // Count Revisões Hoje (Excludes 0 questions & Hibernated - v71) - NESTED to prevent async race conditions
                 let pendingRevCount = 0;
+                let pendingQuestoesHoje = 0; // em questões: por revisão, o menor entre o que o assunto tem e o tamanho da sessão
+                const questoesPorSessao = (typeof getSessaoQtdConfig === 'function' ? getSessaoQtdConfig() : 5) || 5;
                 let qCountByAssunto = {};
                 questStore.getAll().onsuccess = (eQuest) => {
                     eQuest.target.result.forEach(q => {
@@ -14506,6 +14539,7 @@ const loadAllData = () => {
                                     const qCount = qCountByAssunto[rev.assunto_id] || 0;
                                     if (qCount > 0) {
                                         pendingRevCount++;
+                                        pendingQuestoesHoje += Math.min(qCount, questoesPorSessao);
                                     }
                                 }
                             }
@@ -14516,15 +14550,15 @@ const loadAllData = () => {
                             // em vez de 0/escondido, pra não parecer que não há nada pendente.
                             const aindaCarregando = window.__dadosPesadosProntos === false;
                             const elKpiRev = document.getElementById('kpi-revisoes-pendentes');
-                            if (elKpiRev) elKpiRev.innerText = aindaCarregando ? '…' : (pendingRevCount * 5);
+                            if (elKpiRev) elKpiRev.innerText = aindaCarregando ? '…' : pendingQuestoesHoje;
                             const badge = document.getElementById('badge-revisao');
                             if (aindaCarregando) {
                                 badge.innerText = '…';
                                 badge.classList.remove('hidden');
                                 badge.classList.add('bg-gray-600');
                                 badge.classList.remove('bg-red-600');
-                            } else if (pendingRevCount > 0) {
-                                badge.innerText = pendingRevCount;
+                            } else if (pendingQuestoesHoje > 0) {
+                                badge.innerText = pendingQuestoesHoje;
                                 badge.classList.remove('hidden');
                                 badge.classList.remove('bg-gray-600');
                                 badge.classList.add('bg-red-600');
@@ -19046,9 +19080,11 @@ const loadAllData = () => {
                     const cfgT = getTeoricaIntervals();
                     const intervalo = total >= 80 ? (cfgT.excelencia || 60) : total >= 60 ? (cfgT.alerta || 30) : (cfgT.perigo || 15);
                     let due = ass.proxima_revisao_teorica_manual || (ass.ultima_revisao_teorica ? addDaysToLocalStr(ass.ultima_revisao_teorica, intervalo) : addDaysToLocalStr(ass.data_cadastro || hojeStr, 15));
-                    linhas.push({ aid, nome: ass.nome_assunto || ass.nome || `Assunto ${aid}`, materia: mat ? mat.nome : '', n, inicio: Math.round(inicio), atual: Math.round(atual), due });
+                    const caminho = [ass.subassunto_1 || ass.nome_assunto || ass.nome, ass.subassunto_2, ass.subassunto_3].map(x => String(x || '').trim()).filter(Boolean).join(' › ') || `Assunto ${aid}`;
+                    linhas.push({ aid, nome: caminho, materia: mat ? mat.nome : '', n, inicio: Math.round(inicio), atual: Math.round(atual), due });
                 });
-                linhas.sort((a, b) => b.n - a.n);
+                // Revisão da teoria mais atrasada primeiro; empate: mais tentativas
+                linhas.sort((a, b) => String(a.due || '9999').localeCompare(String(b.due || '9999')) || (b.n - a.n));
 
                 if (linhas.length === 0) {
                     box.innerHTML = '<p class="text-xs text-gray-500">Nenhum assunto estagnado nos concursos foco</p>';
@@ -19062,7 +19098,7 @@ const loadAllData = () => {
                     <tbody class="divide-y divide-gray-750">` + linhas.map(l => {
                         const atraso = typeof textoAtrasoRevisao === 'function' ? textoAtrasoRevisao(l.due) : { texto: '', atrasada: false };
                         return `<tr class="hover:bg-gray-800/50">
-                            <td class="p-3"><div class="font-medium text-gray-100">${escHtmlEstag(l.nome)}</div><div class="text-xxs text-gray-500">${escHtmlEstag(l.materia)}</div></td>
+                            <td class="p-3"><div class="font-medium text-gray-100">${escHtmlEstag(l.materia || l.nome)}</div>${l.materia ? `<div class="text-xxs text-gray-500">${escHtmlEstag(l.nome)}</div>` : ''}</td>
                             <td class="p-3 text-center font-mono">${l.n}</td>
                             <td class="p-3 text-center font-mono">${l.inicio}% → ${l.atual}%</td>
                             <td class="p-3 text-center font-mono">${safeFormatDate(l.due)}${atraso.texto ? `<div class="text-xxs ${atraso.atrasada ? 'text-red-400' : 'text-gray-500'}">${atraso.texto}</div>` : ''}</td>
@@ -20681,6 +20717,8 @@ const loadAllData = () => {
                 if (qEl) qEl.value = getSessaoQtdConfig();
                 const pEl = document.getElementById('cfg-sessao-pct-evoluir');
                 if (pEl) pEl.value = getEvolucaoPctConfig();
+                const dmEl = document.getElementById('cfg-diag-min-questoes');
+                if (dmEl) dmEl.value = getDiagMinQuestoes();
                 const emEl = document.getElementById('cfg-estag-min');
                 if (emEl) emEl.value = getEstagMinTentativas();
                 const edEl = document.getElementById('cfg-estag-delta');
@@ -20839,6 +20877,8 @@ const loadAllData = () => {
             const pVal = parseInt(document.getElementById('cfg-sessao-pct-evoluir').value, 10);
             localStorage.setItem('config_qtd_questoes_sessao', (isNaN(qVal) || qVal <= 0) ? 5 : qVal);
             localStorage.setItem('config_pct_acerto_evoluir', (isNaN(pVal) || pVal <= 0) ? 60 : pVal);
+            const dmVal = parseInt((document.getElementById('cfg-diag-min-questoes') || {}).value, 10);
+            localStorage.setItem('config_diag_min_questoes', (isNaN(dmVal) || dmVal < 1) ? 20 : dmVal);
             const emVal = parseInt((document.getElementById('cfg-estag-min') || {}).value, 10);
             const edVal = parseFloat((document.getElementById('cfg-estag-delta') || {}).value);
             localStorage.setItem('config_estag_min_tentativas', (isNaN(emVal) || emVal < 2) ? 10 : emVal);
@@ -23125,6 +23165,9 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                             if (grandTotalMaxScore === 0) {
                                                 badgeEl.className = "inline-block text-xxs font-medium font-mono py-0.5 px-2 rounded-full bg-gray-900 text-gray-400 border border-gray-750";
                                                 badgeEl.innerText = "Sem questões cadastradas";
+                                            } else if (matDiagnostics.reduce((t, m) => t + (m.totalExecuted || 0), 0) < getDiagMinQuestoes()) {
+                                                badgeEl.className = "inline-block text-xxs font-medium font-mono py-0.5 px-2 rounded-full bg-gray-900 text-gray-400 border border-gray-750";
+                                                badgeEl.innerText = "Poucos dados";
                                             } else if (overallPct >= 80) {
                                                 badgeEl.className = "inline-block text-xxs font-medium font-mono py-0.5 px-2 rounded-full bg-green-950 text-green-300 border border-green-800";
                                                 badgeEl.innerText = "Competitivo (≥ 80%)";
@@ -23156,6 +23199,8 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                 let statusBadge1 = "";
                                                 if (item.totalExecuted === 0) {
                                                     statusBadge1 = `<span class="inline-block text-xxs font-medium font-mono py-0.5 px-2 rounded-full bg-gray-900 text-gray-400 border border-gray-750"><i class="dot dot-off"></i>Não Estudado</span>`;
+                                                } else if (item.totalExecuted < getDiagMinQuestoes()) {
+                                                    statusBadge1 = `<span class="inline-block text-xxs font-medium font-mono py-0.5 px-2 rounded-full bg-gray-900 text-gray-400 border border-gray-750"><i class="dot dot-off"></i>Poucos dados</span>`;
                                                 } else {
                                                     const pctMat = Math.round(item.yieldRate * 100);
                                                     if (pctMat >= 80) {
@@ -23587,6 +23632,8 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                     let statusBadge2 = "";
                                                     if (item.totalExecuted === 0) {
                                                         statusBadge2 = `<span class="inline-block text-xxs font-medium font-mono py-0.5 px-2 rounded-full bg-gray-900 text-gray-400 border border-gray-750"><i class="dot dot-off"></i>Não Estudado</span>`;
+                                                    } else if (item.totalExecuted < getDiagMinQuestoes()) {
+                                                        statusBadge2 = `<span class="inline-block text-xxs font-medium font-mono py-0.5 px-2 rounded-full bg-gray-900 text-gray-400 border border-gray-750"><i class="dot dot-off"></i>Poucos dados</span>`;
                                                     } else {
                                                         if (yieldPct >= 80) {
                                                             statusBadge2 = `<span class="inline-block text-xxs font-medium font-mono py-0.5 px-2 rounded-full bg-green-950 text-green-300 border border-green-800"><i class="dot dot-pos"></i>Competitivo (≥ 80%)</span>`;
@@ -29299,6 +29346,47 @@ function initVesperaImagePasteListeners() {
     ];
     const aplicar = () => IDS.forEach(id => tornarSelectPesquisavel(document.getElementById(id)));
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', aplicar); else aplicar();
+})();
+</script>
+
+<script>
+/* Cartões do Diagnóstico no celular: rotula as células de cada linha e abre os detalhes ao tocar */
+(function () {
+    const TABELAS = {
+        'tbody-diag-materias': [null, ['Pontuação máx.', 1], ['Nota estimada', 1], ['Desempenho'], ['Status']],
+        'tbody-diag-matriz-consolidada': [null, ['Resoluções'], ['Peso consolidado', 1], ['Nota estimada', 1], ['Desempenho'], ['Status']],
+        'tbody-diag-matriz-comparativa': [null, ['Nota máxima', 1], ['Nota estimada', 1], ['Prontidão'], [null]]
+    };
+    function rotular(tbody, cols) {
+        tbody.querySelectorAll(':scope > tr').forEach(tr => {
+            const tds = tr.querySelectorAll(':scope > td');
+            if (tds.length !== cols.length) { tr.classList.remove('linha-cartao'); return; }
+            tr.classList.add('linha-cartao');
+            tds.forEach((td, i) => {
+                const c = cols[i];
+                if (!c) return;
+                if (c[0]) td.setAttribute('data-rot', c[0]);
+                if (c[1]) td.setAttribute('data-sec', '1');
+            });
+            if (!tr.dataset.cartao) {
+                tr.dataset.cartao = '1';
+                tr.addEventListener('click', (ev) => {
+                    if (ev.target.closest('button, a')) return;
+                    tr.classList.toggle('aberto');
+                });
+            }
+        });
+    }
+    function iniciar() {
+        Object.keys(TABELAS).forEach(id => {
+            const tb = document.getElementById(id);
+            if (!tb) return;
+            const f = () => rotular(tb, TABELAS[id]);
+            new MutationObserver(f).observe(tb, { childList: true });
+            f();
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
 </script>
 </body>
