@@ -634,9 +634,9 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
                 /* Configurações: cartões em duas colunas que se encaixam, sem buracos; os largos ocupam a linha toda */
         .cfg-colunas > * { margin-bottom: 24px; }
         @media (min-width: 1024px) {
-            .cfg-colunas { column-count: 2; column-gap: 24px; }
-            .cfg-colunas > * { break-inside: avoid; }
-            .cfg-colunas > .cfg-largo { column-span: all; }
+            .cfg-colunas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+            .cfg-colunas > * { margin-bottom: 0; }
+            .cfg-colunas > .cfg-largo, .cfg-colunas > :last-child:nth-child(odd) { grid-column: 1 / -1; }
         }
 
         /* Revisão por matéria no celular: cada matéria vira um cartão (nome, datas, intervalo, status
@@ -5252,6 +5252,31 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             </div>
                         </div>
                     </div>
+<div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 w-full max-w-full min-w-0 overflow-hidden">
+                        <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
+                            <i data-lucide="book-open" class="w-5 h-5 text-gray-400"></i>
+                            <span>Intervalos da Revisão Teórica Dinâmica (Dias)</span>
+                        </h3>
+                        <p class="text-xs text-gray-400">Defina os dias para a repetição espaçada da teoria baseada no seu percentual de acertos:</p>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <div class="flex flex-col justify-end">
+                                <label class="block text-xxs text-gray-400 font-medium  text-center mb-1" title="Para novos assuntos ou reestudo rápido">Inicial / Novo</label>
+                                <input type="number" id="cfg-teor-inicial" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-center text-sm focus:outline-none focus:border-blue-500" min="1">
+                            </div>
+                            <div class="flex flex-col justify-end">
+                                <label class="block text-xxs text-gray-400 font-medium  text-center mb-1" title="Taxa de acertos abaixo de 60%">Perigo (<60%)</label>
+                                <input type="number" id="cfg-teor-perigo" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-center text-sm focus:outline-none focus:border-blue-500" min="1">
+                            </div>
+                            <div class="flex flex-col justify-end">
+                                <label class="block text-xxs text-gray-400 font-medium  text-center mb-1" title="Taxa de acertos entre 60% e 79%">Alerta (60-79%)</label>
+                                <input type="number" id="cfg-teor-alerta" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-center text-sm focus:outline-none focus:border-blue-500" min="1">
+                            </div>
+                            <div class="flex flex-col justify-end">
+                                <label class="block text-xxs text-gray-400 font-medium  text-center mb-1" title="Taxa de acertos a partir de 80%">Excelência (≥80%)</label>
+                                <input type="number" id="cfg-teor-excelencia" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-center text-sm focus:outline-none focus:border-blue-500" min="1">
+                            </div>
+                        </div>
+                    </div>
 <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 w-full max-w-full min-w-0 overflow-hidden cfg-largo">
                         <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
                             <i data-lucide="alert-octagon" class="w-5 h-5 text-gray-400"></i>
@@ -5278,31 +5303,6 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <div>
                                 <label class="block text-xxs text-gray-400 font-medium  text-center mb-1">Etapa 5</label>
                                 <input type="number" id="cfg-err-e5" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-center text-sm focus:outline-none focus:border-blue-500" min="1">
-                            </div>
-                        </div>
-                    </div>
-<div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 w-full max-w-full min-w-0 overflow-hidden">
-                        <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
-                            <i data-lucide="book-open" class="w-5 h-5 text-gray-400"></i>
-                            <span>Intervalos da Revisão Teórica Dinâmica (Dias)</span>
-                        </h3>
-                        <p class="text-xs text-gray-400">Defina os dias para a repetição espaçada da teoria baseada no seu percentual de acertos:</p>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                            <div>
-                                <label class="block text-xxs text-gray-400 font-medium  text-center mb-1" title="Para novos assuntos ou reestudo rápido">Inicial / Novo</label>
-                                <input type="number" id="cfg-teor-inicial" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-center text-sm focus:outline-none focus:border-blue-500" min="1">
-                            </div>
-                            <div>
-                                <label class="block text-xxs text-gray-400 font-medium  text-center mb-1" title="Taxa de acertos abaixo de 60%">Perigo (<60%)</label>
-                                <input type="number" id="cfg-teor-perigo" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-center text-sm focus:outline-none focus:border-blue-500" min="1">
-                            </div>
-                            <div>
-                                <label class="block text-xxs text-gray-400 font-medium  text-center mb-1" title="Taxa de acertos entre 60% e 79%">Alerta (60-79%)</label>
-                                <input type="number" id="cfg-teor-alerta" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-center text-sm focus:outline-none focus:border-blue-500" min="1">
-                            </div>
-                            <div>
-                                <label class="block text-xxs text-gray-400 font-medium  text-center mb-1" title="Taxa de acertos a partir de 80%">Excelência (≥80%)</label>
-                                <input type="number" id="cfg-teor-excelencia" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-center text-sm focus:outline-none focus:border-blue-500" min="1">
                             </div>
                         </div>
                     </div>
