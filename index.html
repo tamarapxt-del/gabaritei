@@ -631,6 +631,14 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
             }
         }
 
+                /* Configurações: cartões em duas colunas que se encaixam, sem buracos; os largos ocupam a linha toda */
+        .cfg-colunas > * { margin-bottom: 24px; }
+        @media (min-width: 1024px) {
+            .cfg-colunas { column-count: 2; column-gap: 24px; }
+            .cfg-colunas > * { break-inside: avoid; }
+            .cfg-colunas > .cfg-largo { column-span: all; }
+        }
+
         /* Revisão por matéria no celular: cada matéria vira um cartão (nome, datas, intervalo, status
            e os botões embaixo), sem rolar para o lado. No computador continua tabela. */
         @media (max-width: 639px) {
@@ -672,6 +680,39 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
             .tabela-cartoes tbody tr.linha-cartao.aberto > td[data-sec] { display: block; }
             .tabela-cartoes tbody tr:not(.linha-cartao) > td { padding-left: 16px !important; }
         }
+
+        /* Grade e Caderno de Erros completos: cabem na tela (texto quebra) e viram cartões no celular */
+        .tabela-simples { table-layout: auto; }
+        .tabela-simples td, .tabela-simples th { overflow-wrap: anywhere; }
+        .tabela-erros { table-layout: fixed; }
+        .tabela-simples .celula-longa {
+            display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
+        }
+        :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-erros th, :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-erros td { padding: 12px 8px !important; font-size: 12px !important; }
+        :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-simples td { vertical-align: top !important; }
+        @media (max-width: 639px) {
+            :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-simples, .tabela-simples tbody { display: block; width: 100%; }
+            :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-simples thead { display: none; }
+            :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-simples tbody tr.linha-simples {
+                display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 16px; padding: 12px 16px !important;
+            }
+            :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-simples tbody tr.linha-simples > td {
+                display: block; padding: 0 !important; text-align: left !important; border: 0 !important; min-width: 0;
+            }
+            :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-simples tbody tr.linha-simples > td:first-child,
+            :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-simples tbody tr.linha-simples > td:last-child,
+            :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-simples tbody tr.linha-simples > td.celula-longa { grid-column: 1 / -1; }
+            :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-simples tbody tr.linha-simples > td[data-rot]::before {
+                content: attr(data-rot); display: block; margin-bottom: 2px;
+                font-size: 11px; line-height: 16px; color: #8b93a1;
+            }
+            :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-simples tbody tr.linha-simples > td.celula-longa { -webkit-line-clamp: unset; display: block; }
+            :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-simples tbody tr.linha-simples > td[colspan] { grid-column: 1 / -1; }
+        }
+
+        /* Observações das tarefas planejadas: 2 linhas, com "ver mais" */
+        .obs-2l { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: pre-line; }
+        .obs-2l.obs-aberta { display: block; -webkit-line-clamp: unset; }
 
         /* Ajuste validado (item 13): nos resumos colados (Revisar Teoria / Biblioteca / Tela
            Cheia), texto justificado em tela estreita cria vãos irregulares entre palavras.
@@ -1993,7 +2034,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-gray-900/40 p-4 rounded-xl border border-gray-750">
                             <!-- Nível 1 -->
                             <div>
-                                <label class="block text-xs font-semibold text-gray-400  mb-1">Nível 1: Matéria Principal</label>
+                                <label class="block text-xs font-semibold text-gray-400  mb-1">Matéria</label>
                                 <div class="flex items-center gap-2 w-full">
                                     <select id="materia-tree-l1" onchange="onMateriaTreeSelect(1)" class="flex-1 min-w-0 bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-blue-500">
                                         <!-- Dynamic L1 -->
@@ -2009,10 +2050,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
                             <!-- Nível 2 -->
                             <div>
-                                <label class="block text-xs font-semibold text-gray-400  mb-1">Nível 2: Assunto Geral</label>
+                                <label class="block text-xs font-semibold text-gray-400  mb-1">Assunto Geral</label>
                                 <div class="flex items-center gap-2 w-full">
                                     <select id="materia-tree-l2" onchange="onMateriaTreeSelect(2)" class="flex-1 min-w-0 bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-blue-500" disabled>
-                                        <option value="">-- Selecione o Nível 1 primeiro --</option>
+                                        <option value="">-- Selecione a Matéria primeiro --</option>
                                     </select>
                                     <button id="btn-add-l2" onclick="toggleNewMateriaInput(2)" class="bg-gray-700 hover:bg-gray-600 text-white font-medium py-2 px-3 rounded-lg text-sm hidden flex-shrink-0 w-10 h-10 flex items-center justify-center" title="Alternar Criação Novo">
                                         <i data-lucide="plus" class="w-4 h-4"></i>
@@ -2025,10 +2066,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
                             <!-- Nível 3 -->
                             <div>
-                                <label class="block text-xs font-semibold text-gray-400  mb-1">Nível 3: Assunto Específico</label>
+                                <label class="block text-xs font-semibold text-gray-400  mb-1">Assunto Específico</label>
                                 <div class="flex items-center gap-2 w-full">
                                     <select id="materia-tree-l3" onchange="onMateriaTreeSelect(3)" class="flex-1 min-w-0 bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-blue-500" disabled>
-                                        <option value="">-- Selecione o Nível 2 primeiro --</option>
+                                        <option value="">-- Selecione o Assunto Geral primeiro --</option>
                                     </select>
                                     <button id="btn-add-l3" onclick="toggleNewMateriaInput(3)" class="bg-gray-700 hover:bg-gray-600 text-white font-medium py-2 px-3 rounded-lg text-sm hidden flex-shrink-0 w-10 h-10 flex items-center justify-center" title="Alternar Criação Novo">
                                         <i data-lucide="plus" class="w-4 h-4"></i>
@@ -2041,10 +2082,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
                             <!-- Nível 4 -->
                             <div>
-                                <label class="block text-xs font-semibold text-gray-400  mb-1">Nível 4: Subassunto</label>
+                                <label class="block text-xs font-semibold text-gray-400  mb-1">Subassunto</label>
                                 <div class="flex items-center gap-2 w-full">
                                     <select id="materia-tree-l4" class="flex-1 min-w-0 bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-blue-500" disabled>
-                                        <option value="">-- Selecione o Nível 3 primeiro --</option>
+                                        <option value="">-- Selecione o Assunto Específico primeiro --</option>
                                     </select>
                                     <button id="btn-add-l4" onclick="toggleNewMateriaInput(4)" class="bg-gray-700 hover:bg-gray-600 text-white font-medium py-2 px-3 rounded-lg text-sm hidden flex-shrink-0 w-10 h-10 flex items-center justify-center" title="Alternar Criação Novo">
                                         <i data-lucide="plus" class="w-4 h-4"></i>
@@ -2151,30 +2192,30 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-sm font-medium text-gray-300 mb-1">1. Matéria Principal (Nível 1) *</label>
+                                <label class="block text-sm font-medium text-gray-300 mb-1">1. Matéria *</label>
                                 <select id="select-assunto-materia" onchange="onAssuntoTreeSelect(1)" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-blue-500">
                                     <!-- Dynamic options -->
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-gray-300 mb-1">2. Assunto Geral (Nível 2) *</label>
+                                <label class="block text-sm font-medium text-gray-300 mb-1">2. Assunto Geral *</label>
                                 <select id="select-assunto-l2" onchange="onAssuntoTreeSelect(2)" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-blue-500" disabled>
-                                    <option value="">-- Selecione o Nível 1 primeiro --</option>
+                                    <option value="">-- Selecione a Matéria primeiro --</option>
                                 </select>
                             </div>
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-sm font-medium text-gray-300 mb-1">3. Assunto Específico (Nível 3)</label>
+                                <label class="block text-sm font-medium text-gray-300 mb-1">3. Assunto Específico</label>
                                 <select id="select-assunto-l3" onchange="onAssuntoTreeSelect(3)" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-blue-500" disabled>
-                                    <option value="">-- Selecione o Nível 2 primeiro --</option>
+                                    <option value="">-- Selecione o Assunto Geral primeiro --</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-gray-300 mb-1">4. Subassunto (Nível 4)</label>
+                                <label class="block text-sm font-medium text-gray-300 mb-1">4. Subassunto</label>
                                 <select id="select-assunto-l4" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white focus:outline-none focus:border-blue-500" disabled>
-                                    <option value="">-- Selecione o Nível 3 primeiro --</option>
+                                    <option value="">-- Selecione o Assunto Específico primeiro --</option>
                                 </select>
                             </div>
                         </div>
@@ -2846,7 +2887,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 </p>
                             </div>
                             <div class="shrink-0 flex items-center flex-wrap justify-end gap-2">
-                                <span id="revisao-assunto-nivel" class="text-xxs bg-gray-750 border border-gray-600 text-gray-300 py-0.5 px-2 rounded font-medium shrink-0">NÍVEL 1</span>
+                                <span id="revisao-assunto-nivel" class="text-xxs bg-gray-750 border border-gray-600 text-gray-300 py-0.5 px-2 rounded font-medium shrink-0">Nível 1</span>
                                 <p id="revisao-assunto-data-original" class="text-xs text-gray-400 hidden text-right"></p>
                             </div>
                         </div>
@@ -3017,7 +3058,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <div>
                                 <label class="block text-xxs font-medium text-amber-300 mb-1">Banca Foco</label>
                                 <select id="select-banca-foco-vespera" onchange="window.onMudarBancaFocoVespera()" class="w-full bg-gray-950 border border-gray-700 text-white text-xs font-semibold rounded-lg p-2.5 focus:outline-none focus:border-amber-500 shadow">
-                                    <option value="">-- Todas as Bancas --</option>
+                                    <option value="">Todas as bancas</option>
                                 </select>
                             </div>
                         </div>
@@ -3823,9 +3864,8 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 <!-- Ordenador removido e acoplado no clique das colunas (v70.0) -->
                     </div>
 
-                    <div class="sm:hidden flex items-center gap-1 text-xxs text-gray-500 mb-1.5"><i data-lucide="move-horizontal" class="w-3 h-3 shrink-0"></i><span>Deslize a tabela para o lado para ver mais colunas</span></div>
-<div class="overflow-x-auto max-w-full min-w-0 max-h-[500px] overflow-y-auto block custom-scrollbar">
-                        <table class="w-full max-w-full text-left text-xs min-w-[900px]">
+                    <div class="overflow-x-auto max-w-full min-w-0 max-h-[500px] overflow-y-auto block custom-scrollbar">
+                        <table class="tabela-simples w-full max-w-full text-left text-xs">
                             <thead class="bg-gray-750 text-gray-300  font-mono border-b border-gray-700 select-none">
                                 <tr>
                                     <th onclick="setGradeSort('concurso')" class="p-3 text-left cursor-pointer hover:bg-gray-700 transition">Concurso(s) Vinculado(s) <span id="sort-icon-concurso"></span></th>
@@ -3864,35 +3904,35 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
                     <!-- Cascading Subject Filters (Levels 1 to 4) -->
                     <div class="space-y-2">
-                        <label class="block text-xxs font-medium text-gray-400">Filtrar Assunto por Hierarquia Cascata (Níveis 1 a 4)</label>
+                        <label class="block text-xxs font-medium text-gray-400">Filtrar assunto por hierarquia</label>
                         <div id="select-estoque-assunto-cascade" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 bg-gray-900/40 p-4 rounded-xl border border-gray-750/60 shadow-inner"></div>
                         <select id="select-estoque-assunto" onchange="renderEstoqueQuestoesList()" class="hidden"></select>
                     </div>
 
                     <!-- Metadata Filters Row (Dropdowns from database) -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-gray-900/40 p-4 rounded-xl border border-gray-750/60 shadow-inner w-full text-left">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 bg-gray-900/40 p-4 rounded-xl border border-gray-750/60 shadow-inner w-full text-left">
                         <div>
                             <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Banca</label>
                             <select id="select-estoque-banca" onchange="renderEstoqueQuestoesList()" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-3 text-white text-xs focus:outline-none focus:border-blue-500 h-9 font-sans">
-                                <option value="">-- Todas as Bancas --</option>
+                                <option value="">Todas as bancas</option>
                             </select>
                         </div>
                         <div>
                             <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Cargo / Órgão</label>
                             <select id="select-estoque-cargo" onchange="renderEstoqueQuestoesList()" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-3 text-white text-xs focus:outline-none focus:border-blue-500 h-9 font-sans">
-                                <option value="">-- Todos os Cargos --</option>
+                                <option value="">Todos os cargos</option>
                             </select>
                         </div>
                         <div>
                             <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Ano</label>
                             <select id="select-estoque-ano" onchange="renderEstoqueQuestoesList()" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-3 text-white text-xs focus:outline-none focus:border-blue-500 h-9 font-mono">
-                                <option value="">-- Todos os Anos --</option>
+                                <option value="">Todos os anos</option>
                             </select>
                         </div>
                         <div>
                             <label class="block text-xxs font-medium text-gray-400  mb-1.5 whitespace-nowrap truncate">Filtrar por Data de Cadastro</label>
                             <select id="select-estoque-data-cadastro" onchange="renderEstoqueQuestoesList()" class="w-full bg-gray-900 border border-gray-750 rounded-lg py-1.5 px-3 text-white text-xs focus:outline-none focus:border-blue-500 h-9 font-sans">
-                                <option value="">-- Todas as Datas --</option>
+                                <option value="">Todas as datas</option>
                             </select>
                         </div>
                         <div>
@@ -4029,24 +4069,23 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 </select>
                             </div>
                         </div>
-                        <div class="sm:hidden flex items-center gap-1 text-xxs text-gray-500 mb-1.5"><i data-lucide="move-horizontal" class="w-3 h-3 shrink-0"></i><span>Deslize a tabela para o lado para ver mais colunas</span></div>
-<div class="overflow-x-auto max-w-full min-w-0 block custom-scrollbar">
-                            <table class="table-fixed w-full max-w-full text-left text-xs min-w-[1000px]">
+                        <div class="overflow-x-auto max-w-full min-w-0 block custom-scrollbar">
+                            <table class="tabela-simples tabela-erros w-full max-w-full text-left text-xs">
                                 <thead class="bg-gray-700 text-gray-300  font-mono">
                                     <tr>
-                                        <th class="p-2.5 w-[60px]">ID</th>
-                                        <th class="p-2.5 w-[90px]">Data</th>
-                                        <th class="p-2.5 w-[110px]">Matéria</th>
-                                        <th class="p-2.5 w-[130px]">Assunto</th>
-                                        <th class="p-2.5 w-[250px]">Questão/Fonte</th>
-                                        <th class="p-2.5 w-[100px]">Tipo Erro</th>
-                                        <th class="p-2.5 w-[150px]">O Que Errei?</th>
-                                        <th class="p-2.5 w-[180px]">Regra / Aprendizado</th>
-                                        <th class="p-2.5 w-[60px] text-center">Reinc.</th>
-                                        <th class="p-2.5 w-[80px]">Status</th>
-                                        <th class="p-2.5 w-[90px]">Próx. Rev.</th>
-                                        <th class="p-2.5 w-[120px]">Observações</th>
-                                        <th class="p-2.5 w-[70px] text-center">Ações</th>
+                                        <th class="p-2 w-[4%]">ID</th>
+                                        <th class="p-2 w-[7%]">Data</th>
+                                        <th class="p-2 w-[8%]">Matéria</th>
+                                        <th class="p-2 w-[9%]">Assunto</th>
+                                        <th class="p-2 w-[15%]">Questão/Fonte</th>
+                                        <th class="p-2 w-[7%]">Tipo Erro</th>
+                                        <th class="p-2 w-[10%]">O Que Errei?</th>
+                                        <th class="p-2 w-[10%]">Regra / Aprendizado</th>
+                                        <th class="p-2 w-[5%] text-center">Reinc.</th>
+                                        <th class="p-2 w-[8%]">Status</th>
+                                        <th class="p-2 w-[7%]">Próx. Rev.</th>
+                                        <th class="p-2 w-[5%]">Observações</th>
+                                        <th class="p-2 w-[5%] text-center">Ações</th>
                                     </tr>
                                 </thead>
                                 <tbody id="table-todos-erros" class="divide-y divide-gray-750 font-mono">
@@ -4477,14 +4516,14 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <div class="space-y-2">
                             <h4 class="text-[13px] font-medium text-gray-400 flex items-center space-x-2">
                                 <i data-lucide="bar-chart-2" class="w-4 h-4 text-gray-400"></i>
-                                <span>Desempenho por Matéria Geral (Nível 1)</span>
+                                <span>Desempenho por Matéria</span>
                             </h4>
                             <div class="sm:hidden flex items-center gap-1 text-xxs text-gray-500 mb-1.5"><i data-lucide="move-horizontal" class="w-3 h-3 shrink-0"></i><span>Deslize a tabela para o lado para ver mais colunas</span></div>
 <div class="overflow-x-auto rounded-xl border border-gray-700 bg-gray-900">
                                 <table class="w-full text-xs text-left">
                                     <thead class="bg-gray-800 text-gray-400 font-medium  border-b border-gray-700">
                                         <tr>
-                                            <th class="p-3">Matéria Geral (Nível 1)</th>
+                                            <th class="p-3">Matéria</th>
                                             <th class="p-3 text-center">Questões</th>
                                             <th class="p-3 text-center text-green-400">Acertos</th>
                                             <th class="p-3 text-center text-red-400">Erros</th>
@@ -5051,7 +5090,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 <div class="space-y-10">
                     <div class="space-y-4">
                         <h3 class="text-[18px] leading-7 font-medium text-gray-100 border-b border-gray-800 pb-2">Conta e dados</h3>
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                        <div class="cfg-colunas">
 <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 w-full max-w-full min-w-0 overflow-hidden">
                         <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
                             <i data-lucide="key-round" class="w-5 h-5 text-gray-400"></i>
@@ -5101,7 +5140,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     </div>
                     <div class="space-y-4">
                         <h3 class="text-[18px] leading-7 font-medium text-gray-100 border-b border-gray-800 pb-2">Metas e sessão de estudo</h3>
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                        <div class="cfg-colunas">
 <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 w-full max-w-full min-w-0 overflow-hidden">
                         <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
                             <i data-lucide="sliders" class="w-5 h-5 text-gray-400"></i>
@@ -5183,7 +5222,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     </div>
                     <div class="space-y-4">
                         <h3 class="text-[18px] leading-7 font-medium text-gray-100 border-b border-gray-800 pb-2">Intervalos de revisão</h3>
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                        <div class="cfg-colunas">
 <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 w-full max-w-full min-w-0 overflow-hidden">
                         <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
                             <i data-lucide="calendar" class="w-5 h-5 text-gray-400"></i>
@@ -5213,13 +5252,13 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             </div>
                         </div>
                     </div>
-<div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 w-full max-w-full min-w-0 overflow-hidden">
+<div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 w-full max-w-full min-w-0 overflow-hidden cfg-largo">
                         <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
                             <i data-lucide="alert-octagon" class="w-5 h-5 text-gray-400"></i>
                             <span>Intervalos do Caderno de Erros (Dias)</span>
                         </h3>
-                        <p class="text-xs text-gray-400">Defina os dias para a repetição espaçada de questões que você errou (Etapas 1 a 4):</p>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <p class="text-xs text-gray-400">Defina os dias para a repetição espaçada de questões que você errou, antes da revisão de cada etapa (Etapas 1 a 5):</p>
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
                             <div>
                                 <label class="block text-xxs text-gray-400 font-medium  text-center mb-1">Etapa 1</label>
                                 <input type="number" id="cfg-err-e1" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-center text-sm focus:outline-none focus:border-blue-500" min="1">
@@ -5235,6 +5274,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <div>
                                 <label class="block text-xxs text-gray-400 font-medium  text-center mb-1">Etapa 4</label>
                                 <input type="number" id="cfg-err-e4" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-center text-sm focus:outline-none focus:border-blue-500" min="1">
+                            </div>
+                            <div>
+                                <label class="block text-xxs text-gray-400 font-medium  text-center mb-1">Etapa 5</label>
+                                <input type="number" id="cfg-err-e5" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-white font-mono text-center text-sm focus:outline-none focus:border-blue-500" min="1">
                             </div>
                         </div>
                     </div>
@@ -5263,7 +5306,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             </div>
                         </div>
                     </div>
-<div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 lg:col-span-2 w-full max-w-full min-w-0 overflow-hidden">
+<div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 cfg-largo w-full max-w-full min-w-0 overflow-hidden">
                         <div class="flex items-center justify-between border-b border-gray-700 pb-2 flex-wrap gap-2">
                             <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
                                 <i data-lucide="shield-check" class="w-5 h-5 text-gray-400"></i>
@@ -5304,8 +5347,8 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     </div>
                     <div class="space-y-4">
                         <h3 class="text-[18px] leading-7 font-medium text-gray-100 border-b border-gray-800 pb-2">Bancas e erros</h3>
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-<div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 lg:col-span-2 w-full max-w-full min-w-0 overflow-hidden">
+                        <div class="cfg-colunas">
+<div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 cfg-largo w-full max-w-full min-w-0 overflow-hidden">
                         <div class="flex items-center justify-between border-b border-gray-700 pb-2">
                             <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
                                 <i data-lucide="target" class="w-5 h-5 text-gray-400"></i>
@@ -5317,70 +5360,70 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             Defina a ordem de preferência das bancas para a geração de cadernos e resoluções. O sistema buscará primeiro as questões da 1ª banca; se esgotadas, passará para a 2ª, e assim sucessivamente até a 10ª. O preenchimento não é obrigatório (você pode selecionar apenas as bancas que desejar).
                         </p>
 
-                        <div class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2 pt-2">
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2">
                             <div>
-                                <label class="block text-[11px] font-medium text-yellow-400  mb-1 truncate">1ª Banca (Alvo Principal)</label>
-                                <select id="cfg-banca-prio-1" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-1 text-white font-mono text-[11px] focus:outline-none focus:border-purple-500">
+                                <label class="block text-[11px] font-medium text-yellow-400  mb-1 truncate">1ª Banca (Alvo)</label>
+                                <select id="cfg-banca-prio-1" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-2 text-white font-mono text-[11px] focus:outline-none focus:border-purple-500">
                                     <option value="">Nenhuma (Todas)</option>
                                 </select>
                             </div>
                             <div>
                                 <label class="block text-[11px] font-medium text-purple-300  mb-1 truncate">2ª Banca</label>
-                                <select id="cfg-banca-prio-2" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-1 text-white font-mono text-[11px] focus:outline-none focus:border-purple-500">
+                                <select id="cfg-banca-prio-2" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-2 text-white font-mono text-[11px] focus:outline-none focus:border-purple-500">
                                     <option value="">Nenhuma</option>
                                 </select>
                             </div>
                             <div>
                                 <label class="block text-[11px] font-medium text-purple-300  mb-1 truncate">3ª Banca</label>
-                                <select id="cfg-banca-prio-3" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-1 text-white font-mono text-[11px] focus:outline-none focus:border-purple-500">
+                                <select id="cfg-banca-prio-3" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-2 text-white font-mono text-[11px] focus:outline-none focus:border-purple-500">
                                     <option value="">Nenhuma</option>
                                 </select>
                             </div>
                             <div>
                                 <label class="block text-[11px] font-medium text-purple-300  mb-1 truncate">4ª Banca</label>
-                                <select id="cfg-banca-prio-4" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-1 text-white font-mono text-[11px] focus:outline-none focus:border-purple-500">
+                                <select id="cfg-banca-prio-4" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-2 text-white font-mono text-[11px] focus:outline-none focus:border-purple-500">
                                     <option value="">Nenhuma</option>
                                 </select>
                             </div>
                             <div>
                                 <label class="block text-[11px] font-medium text-purple-300  mb-1 truncate">5ª Banca</label>
-                                <select id="cfg-banca-prio-5" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-1 text-white font-mono text-[11px] focus:outline-none focus:border-purple-500">
+                                <select id="cfg-banca-prio-5" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-2 text-white font-mono text-[11px] focus:outline-none focus:border-purple-500">
                                     <option value="">Nenhuma</option>
                                 </select>
                             </div>
                             <div>
                                 <label class="block text-[11px] font-medium text-gray-400  mb-1 truncate">6ª Banca</label>
-                                <select id="cfg-banca-prio-6" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-1 text-white font-mono text-[11px] focus:outline-none focus:border-purple-500">
+                                <select id="cfg-banca-prio-6" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-2 text-white font-mono text-[11px] focus:outline-none focus:border-purple-500">
                                     <option value="">Nenhuma</option>
                                 </select>
                             </div>
                             <div>
                                 <label class="block text-[11px] font-medium text-gray-400  mb-1 truncate">7ª Banca</label>
-                                <select id="cfg-banca-prio-7" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-1 text-white font-mono text-[11px] focus:outline-none focus:border-purple-500">
+                                <select id="cfg-banca-prio-7" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-2 text-white font-mono text-[11px] focus:outline-none focus:border-purple-500">
                                     <option value="">Nenhuma</option>
                                 </select>
                             </div>
                             <div>
                                 <label class="block text-[11px] font-medium text-gray-400  mb-1 truncate">8ª Banca</label>
-                                <select id="cfg-banca-prio-8" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-1 text-white font-mono text-[11px] focus:outline-none focus:border-purple-500">
+                                <select id="cfg-banca-prio-8" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-2 text-white font-mono text-[11px] focus:outline-none focus:border-purple-500">
                                     <option value="">Nenhuma</option>
                                 </select>
                             </div>
                             <div>
                                 <label class="block text-[11px] font-medium text-gray-400  mb-1 truncate">9ª Banca</label>
-                                <select id="cfg-banca-prio-9" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-1 text-white font-mono text-[11px] focus:outline-none focus:border-purple-500">
+                                <select id="cfg-banca-prio-9" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-2 text-white font-mono text-[11px] focus:outline-none focus:border-purple-500">
                                     <option value="">Nenhuma</option>
                                 </select>
                             </div>
                             <div>
                                 <label class="block text-[11px] font-medium text-gray-400  mb-1 truncate">10ª Banca</label>
-                                <select id="cfg-banca-prio-10" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-1 text-white font-mono text-[11px] focus:outline-none focus:border-purple-500">
+                                <select id="cfg-banca-prio-10" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-1.5 px-2 text-white font-mono text-[11px] focus:outline-none focus:border-purple-500">
                                     <option value="">Nenhuma</option>
                                 </select>
                             </div>
                         </div>
                     </div>
-<div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4">
+<div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 cfg-largo">
                         <div class="flex items-center space-x-2 text-purple-400 border-b border-gray-700 pb-2">
                             <i data-lucide="list-todo" class="w-5 h-5"></i>
                             <h3 class="text-[16px] leading-6 font-medium text-gray-100">Tipos de Erros do Caderno de Erros</h3>
@@ -5405,7 +5448,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     </div>
                     <div class="space-y-4">
                         <h3 class="text-[18px] leading-7 font-medium text-gray-100 border-b border-gray-800 pb-2">Manutenção</h3>
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                        <div class="cfg-colunas">
 <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 w-full max-w-full min-w-0 overflow-hidden">
                         <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
                             <i data-lucide="wrench" class="w-5 h-5 text-gray-400"></i>
@@ -6503,7 +6546,23 @@ let db;
             
             // 2. Procurar por blocos entre () ou [] nas primeiras 300 posições do texto limpo
             const firstPart = textoLimpo.substring(0, 300);
-            const match = firstPart.match(/[\(\[]([^\)\]]+)[\)\]]/);
+            // Pega o primeiro bloco entre () ou [] respeitando parênteses aninhados,
+            // ex.: "(Cebraspe - TRT 7ª Região (CE)/2017)" (antes cortava no primeiro ")").
+            const match = (() => {
+                const ini = firstPart.search(/[\(\[]/);
+                if (ini === -1) return null;
+                const abre = firstPart[ini];
+                const fecha = abre === '(' ? ')' : ']';
+                let nivel = 0;
+                for (let i = ini; i < firstPart.length; i++) {
+                    if (firstPart[i] === abre) nivel++;
+                    else if (firstPart[i] === fecha) {
+                        nivel--;
+                        if (nivel === 0) return [null, firstPart.substring(ini + 1, i)];
+                    }
+                }
+                return null;
+            })();
             
             let metadadoOriginal = "";
             if (match) {
@@ -6559,7 +6618,7 @@ let db;
                                 const anoMatch = partes[i].match(/\b(19|20)\d{2}\b/);
                                 if (anoMatch) {
                                     ano = anoMatch[0];
-                                    partes[i] = partes[i].replace(anoMatch[0], "").replace(/[\(\)\[\]\s\-\/,\/]/g, "").trim();
+                                    partes[i] = partes[i].replace(anoMatch[0], "").replace(/\s+/g, " ").replace(/^[\s\-\/,]+|[\s\-\/,]+$/g, "").trim();
                                     if (!partes[i]) {
                                         partes.splice(i, 1);
                                         i--;
@@ -6644,11 +6703,31 @@ const getRevisionIntervals = () => {
             return { 1: 1, 2: 7, 3: 15, 4: 30, 5: 60 };
         };
 
+        const ERR_ETAPAS_PADRAO = { 1: 1, 2: 7, 3: 15, 4: 30, 5: 60 };
+
+        // Dias antes da revisão de cada etapa (Etapa k = dias até a revisão da etapa k).
+        // Formato novo em 'config_intervals_errors_v2'. O formato antigo ('config_intervals_errors',
+        // 4 valores guardados pela etapa que o erro acabou de concluir: 1→7, 2→15, 3→30, 4→60)
+        // é lido e convertido na memória, sem gravar nada até as Configurações serem salvas.
         const getErrorIntervals = () => {
-            const saved = localStorage.getItem('config_intervals_errors');
-            if (saved) return JSON.parse(saved);
-            return { 1: 7, 2: 15, 3: 30, 4: 60 };
+            const n = (x, d) => { const v = parseInt(x, 10); return v > 0 ? v : d; };
+            try {
+                const v2 = localStorage.getItem('config_intervals_errors_v2');
+                if (v2) {
+                    const o = JSON.parse(v2);
+                    return { 1: n(o[1], 1), 2: n(o[2], 7), 3: n(o[3], 15), 4: n(o[4], 30), 5: n(o[5], 60) };
+                }
+                const antigo = localStorage.getItem('config_intervals_errors');
+                if (antigo) {
+                    const o = JSON.parse(antigo);
+                    if (Array.isArray(o)) return { 1: n(o[0], 1), 2: n(o[1], 7), 3: n(o[2], 15), 4: n(o[3], 30), 5: n(o[4], 60) };
+                    return { 1: 1, 2: n(o[1], 7), 3: n(o[2], 15), 4: n(o[3], 30), 5: n(o[4], 60) };
+                }
+            } catch (e) { /* configuração corrompida: usa o padrão */ }
+            return { ...ERR_ETAPAS_PADRAO };
         };
+
+        const diasEtapa1Erro = () => getErrorIntervals()[1] || 1;
 
         const getErrorTypes = () => {
             const saved = localStorage.getItem('config_error_types');
@@ -6705,6 +6784,7 @@ const getRevisionIntervals = () => {
             }
             // Split by newline, comma or semicolon
             const lines = pdfData.split(/[\n,;]+/);
+            let __nAula = 0; const __varias = lines.filter(l => l.trim()).length > 1;
             let html = `<div class="flex flex-wrap gap-2">`;
             let hasValidLink = false;
 
@@ -6712,7 +6792,7 @@ const getRevisionIntervals = () => {
                 let trimmed = line.trim();
                 if (!trimmed) return;
 
-                let label = "Abrir Aula";
+                let label = __varias ? "Aula " + (++__nAula) : "Abrir aula";
                 let url = trimmed;
 
                 const colonIndex = trimmed.indexOf('http');
@@ -8644,7 +8724,7 @@ const initDB = () => {
                                     </div>
 
                                     <div data-marcavel="${q.id}" class="text-xs text-gray-200 leading-relaxed font-sans whitespace-pre-line bg-gray-950/40 p-3 rounded-lg border border-gray-800">
-                                        ${q.enunciado}
+                                        ${enunciadoComTabelas(q.enunciado)}
                                     </div>
 
                                     <div class="space-y-1">
@@ -8884,7 +8964,7 @@ const initDB = () => {
             const obs = document.getElementById(`obs-erro-provaimediata-${qId}`)?.value?.trim() || "";
 
             const todayStr = getTodayStr ? getTodayStr() : new Date().toISOString().split('T')[0];
-            const amanhãStr = addDaysToLocalStr ? addDaysToLocalStr(todayStr, 1) : todayStr;
+            const amanhãStr = addDaysToLocalStr ? addDaysToLocalStr(todayStr, diasEtapa1Erro()) : todayStr;
 
             const tx = db.transaction(['caderno_erros'], 'readwrite');
             const store = tx.objectStore('caderno_erros');
@@ -9290,7 +9370,7 @@ const initDB = () => {
                                         </div>
 
                                         <div data-marcavel="${q.id}" class="text-xs text-gray-200 leading-relaxed whitespace-pre-line bg-gray-950/40 p-3 rounded-lg border border-gray-800">
-                                            ${q.enunciado}
+                                            ${enunciadoComTabelas(q.enunciado)}
                                         </div>
 
                                         ${item.rascunho ? `
@@ -9573,7 +9653,7 @@ const reabrirResultadoSimulado = (simId) => {
             const obs = document.getElementById(`obs-erro-sim-q-${qId}`)?.value?.trim() || "";
 
             const todayStr = getTodayStr ? getTodayStr() : new Date().toISOString().split('T')[0];
-            const amanhãStr = addDaysToLocalStr ? addDaysToLocalStr(todayStr, 1) : todayStr;
+            const amanhãStr = addDaysToLocalStr ? addDaysToLocalStr(todayStr, diasEtapa1Erro()) : todayStr;
 
             const tx = db.transaction(['caderno_erros'], 'readwrite');
             const store = tx.objectStore('caderno_erros');
@@ -13155,7 +13235,7 @@ tbodyHtml += `
             return adapt + doc;
         };
 
-        const montarResumoIsolado = (containerElement, html) => {
+        const montarResumoIsolado = (containerElement, html, encolherParaCaber = false) => {
             containerElement.innerHTML = '';
             const frame = document.createElement('iframe');
             frame.title = 'Resumo em HTML';
@@ -13167,7 +13247,21 @@ tbodyHtml += `
                 if (!doc || !doc.documentElement || !doc.body) return;
                 let ajustes = 0;
                 let ultimaAltura = 0;
+                let ultimoZoom = 1;
+                // Resumos com página de largura fixa (ex.: 850px) encolhem para caber no painel
+                const caberNaLargura = () => {
+                    if (!encolherParaCaber) return;
+                    const raiz = doc.documentElement;
+                    const disponivel = frame.clientWidth;
+                    if (!disponivel) return;
+                    raiz.style.zoom = '1';
+                    const natural = Math.max(raiz.scrollWidth, doc.body.scrollWidth);
+                    const z = natural > disponivel + 1 ? Math.max(0.3, disponivel / natural) : 1;
+                    if (Math.abs(z - ultimoZoom) > 0.005) ultimoZoom = z;
+                    raiz.style.zoom = String(ultimoZoom);
+                };
                 const ajustar = () => {
+                    caberNaLargura();
                     const altura = Math.ceil(Math.max(doc.documentElement.getBoundingClientRect().height, doc.body.scrollHeight));
                     // limite de 80 ajustes evita laço infinito com resumos que usam 100vh
                     if (altura > 0 && Math.abs(altura - ultimaAltura) > 2 && ajustes < 80) {
@@ -13181,6 +13275,7 @@ tbodyHtml += `
                     const ro = new ResizeObserver(ajustar);
                     ro.observe(doc.body);
                     ro.observe(doc.documentElement);
+                    if (encolherParaCaber) { ajustes = 0; new ResizeObserver(() => { ajustes = 0; ajustar(); }).observe(frame); }
                 }
                 doc.addEventListener('load', ajustar, true);
                 // links externos abrem em nova aba (muitos sites não abrem dentro de iframe)
@@ -13204,7 +13299,7 @@ tbodyHtml += `
             }
             const summaries = parseHtmlSummaries(htmlContent);
             if (summaries.length <= 1) {
-                montarResumoIsolado(containerElement, htmlContent);
+                montarResumoIsolado(containerElement, htmlContent, !isModal);
                 return;
             }
             containerElement.innerHTML = "";
@@ -13224,7 +13319,7 @@ tbodyHtml += `
                         btn.className = "py-1.5 px-4 text-xs font-semibold rounded-lg transition-colors cursor-pointer text-gray-600 hover:text-gray-900 hover:bg-gray-200/50 border-0";
                     }
                 });
-                montarResumoIsolado(contentPane, summaries[activeIndex].html);
+                montarResumoIsolado(contentPane, summaries[activeIndex].html, !isModal);
             };
             summaries.forEach((sum, idx) => {
                 const btn = document.createElement('button');
@@ -13478,7 +13573,7 @@ tbodyHtml += `
                 if (editInput) editInput.value = selectedNo.nome;
                 
                 const selectParent = document.getElementById('select-organizador-novo-pai');
-                selectParent.innerHTML = "<option value=\"root\">-- Tornar Matéria Principal (Nível 1) --</option>";
+                selectParent.innerHTML = "<option value=\"root\">-- Tornar Matéria --</option>";
                 
                 const validCandidates = materias.filter(m => {
                     if (m.id === selectedNo.id) return false;
@@ -14683,10 +14778,10 @@ const loadAllData = () => {
                     return wrapper;
                 };
 
-                cascadeContainer.appendChild(createWrapper(select1, "1. Matéria (Nível 1)"));
-                cascadeContainer.appendChild(createWrapper(select2, "2. Assunto Geral (Nível 2)"));
-                cascadeContainer.appendChild(createWrapper(select3, "3. Assunto Específico (Nível 3)"));
-                cascadeContainer.appendChild(createWrapper(select4, "4. Subassunto (Nível 4)"));
+                cascadeContainer.appendChild(createWrapper(select1, "1. Matéria"));
+                cascadeContainer.appendChild(createWrapper(select2, "2. Assunto Geral"));
+                cascadeContainer.appendChild(createWrapper(select3, "3. Assunto Específico"));
+                cascadeContainer.appendChild(createWrapper(select4, "4. Subassunto"));
             }
 
             const setPlaceholder = (sel, text) => {
@@ -15376,7 +15471,7 @@ const loadAllData = () => {
         const populateDropdownLevel = (selectId, nivel, parentId) => {
             const select = document.getElementById(selectId);
             if (!select) return;
-            select.innerHTML = `<option value="">-- Selecione o Nível ${nivel} --</option>`;
+            select.innerHTML = `<option value="">-- Selecione ${["a Matéria","o Assunto Geral","o Assunto Específico","o Subassunto"][nivel - 1] || "uma opção"} --</option>`;
             
             const filtered = allMateriasCache.filter(m => m.nivel === nivel && m.parent_id === parentId);
             // Sort levels alphabetically (v70)
@@ -15394,7 +15489,7 @@ const loadAllData = () => {
             for (let lvl = startLevel; lvl <= 4; lvl++) {
                 const select = document.getElementById(`${prefix}${lvl}`);
                 if (select) {
-                    select.innerHTML = `<option value="">-- Selecione o nível anterior --</option>`;
+                    select.innerHTML = `<option value="">-- Selecione o anterior --</option>`;
                     select.disabled = true;
                 }
                 const btnAdd = document.getElementById(`btn-add-l${lvl}`);
@@ -15409,7 +15504,7 @@ const loadAllData = () => {
             for (let lvl = startLevel; lvl <= 4; lvl++) {
                 const select = document.getElementById(`select-assunto-l${lvl}`);
                 if (select) {
-                    select.innerHTML = `<option value="">-- Selecione o nível anterior --</option>`;
+                    select.innerHTML = `<option value="">-- Selecione o anterior --</option>`;
                     select.disabled = true;
                 }
             }
@@ -15497,25 +15592,25 @@ const loadAllData = () => {
             const concursoIds = [];
 
             if (isNew1 && !inputNew1) {
-                showToast("Digite o nome da Matéria Principal (Nível 1)", "warning");
+                showToast("Digite o nome da Matéria", "warning");
                 return;
             }
             if (!isNew1 && !val1 && (isNew2 || isNew3 || isNew4)) {
-                showToast("Selecione ou crie a Matéria Principal (Nível 1)", "warning");
+                showToast("Selecione ou crie a Matéria", "warning");
                 return;
             }
             // Strict parent-child linkage validations to prevent database corruption (v46)
             if (isNew3 || inputNew3) {
                 const hasL2 = isNew2 ? inputNew2 : val2;
                 if (!hasL2) {
-                    showToast("Para cadastrar um Nível 3, você precisa selecionar ou digitar um assunto no Nível 2", "warning");
+                    showToast("Para cadastrar um Assunto Específico, selecione ou digite um Assunto Geral", "warning");
                     return;
                 }
             }
             if (isNew4 || inputNew4) {
                 const hasL3 = isNew3 ? inputNew3 : val3;
                 if (!hasL3) {
-                    showToast("Para cadastrar um Nível 4, você precisa selecionar ou digitar um assunto no Nível 3", "warning");
+                    showToast("Para cadastrar um Subassunto, selecione ou digite um Assunto Específico", "warning");
                     return;
                 }
             }
@@ -15629,7 +15724,7 @@ const loadAllData = () => {
             }
 
             if (!materiaId || !l2Id) {
-                showToast("Matéria Principal (Nível 1) e Assunto Geral (Nível 2) são obrigatórios", "warning");
+                showToast("Matéria e Assunto Geral são obrigatórios", "warning");
                 return;
             }
 
@@ -16110,7 +16205,7 @@ const loadAllData = () => {
                     const btnLerResumo = document.getElementById('btn-ler-resumo-revisao');
                     if (btnLerResumo) btnLerResumo.href = `#resumo-${targetAssId}`;
                     document.getElementById('revisao-assunto-hierarquia').innerText = textoHierarquiaAssunto(ass);
-                    document.getElementById('revisao-assunto-nivel').innerText = `NÍVEL ${ass.nivel_revisao || 1}`;
+                    document.getElementById('revisao-assunto-nivel').innerText = `Nível ${ass.nivel_revisao || 1}`;
 
                     // Set HTML content
                     // O container do resumo fica escondido nesta tela e ninguém lê o conteúdo dele; injetar o
@@ -16265,7 +16360,7 @@ const loadAllData = () => {
                         </div>
                         ${badgeHeader}
                         ${q.marcada_corrigir ? '<span class="inline-flex items-center text-xxs font-medium bg-gray-800 border border-gray-700 text-gray-300 rounded px-2 py-0.5">Marcada para corrigir</span>' : ''}
-                        <p data-marcavel="${q.id}" class="text-sm md:text-base text-gray-100 font-medium leading-relaxed whitespace-pre-line">${q.enunciado}</p>
+                        <p data-marcavel="${q.id}" class="text-sm md:text-base text-gray-100 font-medium leading-relaxed whitespace-pre-line">${enunciadoComTabelas(q.enunciado)}</p>
                         
                         <div>
                             <label class="block text-xxs text-gray-400 mb-0.5 font-medium">Rascunho de Resposta</label>
@@ -16511,7 +16606,7 @@ const loadAllData = () => {
                 const existingRecord = allErrors.find(err => parseInt(err.questao_id, 10) === qId);
 
                 const todayStr = getTodayStr();
-                const amanhãStr = addDaysToLocalStr(todayStr, 1);
+                const amanhãStr = addDaysToLocalStr(todayStr, diasEtapa1Erro());
 
                 if (existingRecord) {
                     existingRecord.reincidencia = (existingRecord.reincidencia || 0) + 1;
@@ -16886,7 +16981,7 @@ const loadAllData = () => {
                 return;
             }
 
-            const intervals = typeof getErrorIntervals === 'function' ? getErrorIntervals() : [1, 7, 15, 30, 60];
+            const intervals = typeof getErrorIntervals === 'function' ? getErrorIntervals() : { 1: 1, 2: 7, 3: 15, 4: 30, 5: 60 };
             const todayStr = getTodayStr();
 
             const tx = db.transaction(['caderno_erros', 'questoes', 'historico_tentativas', 'horas_estudo'], 'readwrite');
@@ -16930,7 +17025,7 @@ const loadAllData = () => {
                             err.status = 'Superado';
                         } else {
                             const proxNivel = nivelAtual + 1;
-                            const diasProx = intervals[nivelAtual] || 1;
+                            const diasProx = intervals[proxNivel] || 1;
                             err.nivel_revisao = proxNivel;
                             err.proxima_revisao = addDaysToLocalStr(todayStr, diasProx);
                         }
@@ -16938,7 +17033,7 @@ const loadAllData = () => {
                     } else if (status === 'errou') {
                         err.nivel_revisao = 1;
                         err.reincidencia = (err.reincidencia || 0) + 1;
-                        err.proxima_revisao = addDaysToLocalStr(todayStr, 1);
+                        err.proxima_revisao = addDaysToLocalStr(todayStr, intervals[1] || 1);
                         if (obs) {
                             err.observacoes = (err.observacoes || "") + obs;
                         }
@@ -17082,7 +17177,7 @@ const loadAllData = () => {
                             <div class="bg-gray-900 border border-gray-750 rounded-lg p-3 space-y-2 relative text-left flex flex-col justify-between">
                                 <div>
                                     <p class="text-gray-400 font-medium text-xxs font-mono mb-1">Enunciado / Questão:</p>
-                                    <p ${q.id ? `data-marcavel="${q.id}"` : ''} class="text-gray-200 whitespace-pre-line leading-relaxed">${q.enunciado || "Removido"}</p>
+                                    <p ${q.id ? `data-marcavel="${q.id}"` : ''} class="text-gray-200 whitespace-pre-line leading-relaxed">${enunciadoComTabelas(q.enunciado || "Removido")}</p>
                                 </div>
 
                                 <!-- Campo de Rascunho Temporário (5 Linhas / Sem DB) -->
@@ -17575,25 +17670,25 @@ const loadAllData = () => {
 
                             const assFullName = typeof getFullSubassuntoName === 'function' ? getFullSubassuntoName(ass) : (ass.nome_assunto || "Excluído");
                             return `
-                                <tr class="hover:bg-gray-750 text-xxs">
+                                <tr class="hover:bg-gray-750 text-xxs linha-simples">
                                     <td class="p-2 font-mono font-medium text-gray-400">#${err.id}</td>
-                                    <td class="p-2 whitespace-nowrap">${safeFormatDate(err.data_erro)}</td>
-                                    <td class="p-2 font-semibold text-blue-400">${escHtml(mNome)}</td>
-                                    <td class="p-2 font-medium" title="${escHtml(assFullName)}">${escHtml(assFullName)}</td>
-                                    <td class="p-2 truncate max-w-[200px]" title="${q.enunciado || ''}">
+                                    <td class="p-2" data-rot="Data">${safeFormatDate(err.data_erro)}</td>
+                                    <td class="p-2 font-semibold text-blue-400" data-rot="Matéria">${escHtml(mNome)}</td>
+                                    <td class="p-2 font-medium" data-rot="Assunto" title="${escHtml(assFullName)}">${escHtml(assFullName)}</td>
+                                    <td class="p-2 celula-longa" data-rot="Questão/Fonte" title="${escHtml(q.enunciado || '')}">
                                         ${q.banca ? `[${q.banca}] ` : ""}${q.enunciado || "Excluído"}
                                     </td>
-                                    <td class="p-2 font-medium text-yellow-500">${err.tipo_erro || "N/A"}</td>
-                                    <td class="p-2 text-red-300 truncate max-w-[150px]" title="${err.o_que_errei || ''}">${err.o_que_errei || "N/A"}</td>
-                                    <td class="p-2 text-green-300 truncate max-w-[150px]" title="${err.regra_correta || ''}">${err.regra_correta || "N/A"}</td>
-                                    <td class="p-2 font-mono font-medium text-center text-red-400">${err.reincidencia}</td>
-                                    <td class="p-2">
-                                        <span class="px-2 py-0.5 rounded text-xxs font-medium ${err.status === 'Ativo' ? 'bg-yellow-950/50 text-yellow-400 border border-yellow-850' : 'bg-green-950/50 text-green-400 border border-green-800'}">
+                                    <td class="p-2 font-medium text-yellow-500" data-rot="Tipo de erro">${err.tipo_erro || "—"}</td>
+                                    <td class="p-2 text-red-300 celula-longa" data-rot="O que errei" title="${escHtml(err.o_que_errei || '')}">${err.o_que_errei || "—"}</td>
+                                    <td class="p-2 text-green-300 celula-longa" data-rot="Regra / aprendizado" title="${escHtml(err.regra_correta || '')}">${err.regra_correta || "—"}</td>
+                                    <td class="p-2 font-mono font-medium text-center text-red-400" data-rot="Reincidências">${err.reincidencia}</td>
+                                    <td class="p-2" data-rot="Status">
+                                        <span class="px-2 py-0.5 rounded text-xxs font-medium whitespace-nowrap inline-block ${err.status === 'Ativo' ? 'bg-yellow-950/50 text-yellow-400 border border-yellow-850' : 'bg-green-950/50 text-green-400 border border-green-800'}">
                                             ${err.status}
                                         </span>
                                     </td>
-                                    <td class="p-2 font-mono whitespace-nowrap text-gray-300">${safeFormatDate(err.proxima_revisao)}</td>
-                                    <td class="p-2 truncate max-w-[100px]" title="${err.observacoes || ''}">${err.observacoes || ""}</td>
+                                    <td class="p-2 font-mono text-gray-300" data-rot="Próxima revisão">${safeFormatDate(err.proxima_revisao)}</td>
+                                    <td class="p-2 celula-longa" data-rot="Observações" title="${escHtml(err.observacoes || '')}">${err.observacoes || ""}</td>
                                     <td class="p-2 text-center">
                                         <button onclick="excluirRegistroCadernoErros(${err.id})" class="text-gray-500 hover:text-red-400 transition p-1 rounded hover:bg-red-950/40" title="Excluir do Caderno de Erros (não apaga a questão)">
                                             <i data-lucide="trash-2" class="w-4 h-4"></i>
@@ -17857,11 +17952,12 @@ const loadAllData = () => {
                         bibLinksBotoesRow.innerHTML = "";
                         if (ass.pdf_data) {
                             const linesBtn = ass.pdf_data.split(/[\n,;]+/);
+                            let __nAulaB = 0; const __variasB = linesBtn.filter(l => l.trim()).length > 1;
                             linesBtn.forEach(line => {
                                 const trimmed = line.trim();
                                 if (!trimmed) return;
 
-                                let label = "Abrir Aula";
+                                let label = __variasB ? "Aula " + (++__nAulaB) : "Abrir aula";
                                 let url = trimmed;
 
                                 const colonIndex = trimmed.indexOf('http');
@@ -18179,7 +18275,7 @@ const loadAllData = () => {
                     const btnLerResumo2 = document.getElementById('btn-ler-resumo-revisao');
                     if (btnLerResumo2) btnLerResumo2.href = `#resumo-${activeRevisaoAssunto.assunto_id}`;
                     document.getElementById('revisao-assunto-hierarquia').innerText = textoHierarquiaAssunto(ass);
-                    document.getElementById('revisao-assunto-nivel').innerText = `NÍVEL ${ass.nivel_revisao || 1}`;
+                    document.getElementById('revisao-assunto-nivel').innerText = `Nível ${ass.nivel_revisao || 1}`;
                     
                     // O container do resumo fica escondido nesta tela e ninguém lê o conteúdo dele; injetar o
                     // HTML aqui só fazia o CSS do resumo vazar para o sistema. Mantido vazio.
@@ -18943,6 +19039,60 @@ const loadAllData = () => {
         // Item 7: questões marcadas para corrigir (campo marcada_corrigir na própria questão).
         // Enquanto marcada, sai do sorteio das aleatórias, dos simulados, da Véspera e da Revisão por matéria.
         // Na Revisar Questões normal continua aparecendo (com etiqueta e botão Resolver).
+        const enunciadoComTabelas = (texto) => {
+            const original = texto == null ? '' : String(texto);
+            try {
+                if (original.indexOf('|') === -1) return original;
+                const linhas = original.split('\n');
+                const ehLinha = (l) => /^\s*\|.*\|\s*$/.test(l);
+                const ehSeparador = (l) => /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/.test(l) && l.indexOf('-') !== -1;
+                const celulas = (l) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+                const saida = [];
+                let i = 0;
+                let achou = false;
+                while (i < linhas.length) {
+                    if (ehLinha(linhas[i]) && i + 1 < linhas.length && ehSeparador(linhas[i + 1])) {
+                        const cab = celulas(linhas[i]);
+                        let j = i + 2;
+                        const corpo = [];
+                        while (j < linhas.length && ehLinha(linhas[j])) { corpo.push(celulas(linhas[j])); j++; }
+                        const est = 'border:1px solid rgba(255,255,255,.18);padding:4px 8px;text-align:left;vertical-align:top;white-space:normal;';
+                        let h = '<span style="display:block;overflow-x:auto;max-width:100%;margin:8px 0;white-space:normal;"><table style="border-collapse:collapse;font-size:inherit;">';
+                        h += '<thead><tr>' + cab.map(c => '<th style="' + est + 'font-weight:600;">' + escHtml(c) + '</th>').join('') + '</tr></thead><tbody>';
+                        h += corpo.map(r => '<tr>' + r.map(c => '<td style="' + est + '">' + escHtml(c) + '</td>').join('') + '</tr>').join('');
+                        h += '</tbody></table></span>';
+                        saida.push(h);
+                        achou = true;
+                        i = j;
+                        // a linha em branco que vinha depois da tabela some, para não abrir espaço duplo
+                        if (i < linhas.length && linhas[i].trim() === '') i++;
+                    } else {
+                        saida.push(linhas[i]);
+                        i++;
+                    }
+                }
+                if (!achou) return original;
+                // junta sem "\n" ao redor da tabela (o texto usa pre-line)
+                let r = '';
+                saida.forEach((parte, k) => {
+                    const ehTab = parte.indexOf('<span style="display:block;overflow-x:auto') === 0;
+                    if (k > 0 && !ehTab && !(saida[k - 1].indexOf('<span style="display:block;overflow-x:auto') === 0)) r += '\n';
+                    r += parte;
+                });
+                return r;
+            } catch (e) {
+                return original;
+            }
+        };
+
+        const obsCompacta = (texto) => {
+            const t = String(texto || '').trim();
+            if (!t) return '<span class="text-gray-600">Sem obs</span>';
+            const longa = t.length > 70 || t.includes('\n');
+            return `<div class="obs-2l${longa ? '' : ' obs-aberta'}">${t}</div>` +
+                (longa ? `<button type="button" class="obs-mais text-xxs text-gray-500 hover:text-gray-300 transition-colors mt-0.5" onclick="const d=this.previousElementSibling;const a=d.classList.toggle('obs-aberta');this.textContent=a?'ver menos':'ver mais'">ver mais</button>` : '');
+        };
+
         const escHtmlCorrigir = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         const marcarQuestaoParaCorrigir = (qId, nota, cb) => {
             const tx = db.transaction(['questoes'], 'readwrite');
@@ -19314,7 +19464,7 @@ const loadAllData = () => {
         const populateEditDropdownLevel = (selectId, nivel, parentId, callback) => {
             const select = document.getElementById(selectId);
             if (!select) return;
-            select.innerHTML = `<option value="">-- Selecione o Nível ${nivel} --</option>`;
+            select.innerHTML = `<option value="">-- Selecione ${["a Matéria","o Assunto Geral","o Assunto Específico","o Subassunto"][nivel - 1] || "uma opção"} --</option>`;
             
             const filtered = allMateriasCache.filter(m => m.nivel === nivel && m.parent_id === parentId);
             filtered.forEach(m => {
@@ -19331,7 +19481,7 @@ const loadAllData = () => {
             for (let lvl = startLevel; lvl <= 4; lvl++) {
                 const select = document.getElementById(`select-bib-edit-l${lvl}`);
                 if (select) {
-                    select.innerHTML = `<option value="">-- Selecione o nível anterior --</option>`;
+                    select.innerHTML = `<option value="">-- Selecione o anterior --</option>`;
                     select.disabled = true;
                 }
             }
@@ -19366,7 +19516,7 @@ const loadAllData = () => {
             const l4Id = parseInt(selectL4.value) || null;
 
             if (!materiaId || !l2Id) {
-                showToast("Matéria Principal (Nível 1) e Assunto Geral (Nível 2) são obrigatórios", "warning");
+                showToast("Matéria e Assunto Geral são obrigatórios", "warning");
                 return;
             }
 
@@ -19591,7 +19741,7 @@ const loadAllData = () => {
                                     <td class="p-2.5 text-blue-400 font-semibold max-w-[120px] truncate" title="${q.banca || ''}">${q.banca || '<span class="text-gray-600">N/A</span>'}</td>
                                     <td class="p-2.5 text-gray-300 max-w-[150px] truncate" title="${q.cargo || ''}">${q.cargo || '<span class="text-gray-600">N/A</span>'}</td>
                                     <td class="p-2.5 text-yellow-500 font-mono font-medium">${q.ano || '<span class="text-gray-600">N/A</span>'}</td>
-                                    <td class="p-2.5 whitespace-pre-line max-w-[300px] break-words text-gray-200" title="${q.enunciado || ''}">${q.enunciado || ''}</td>
+                                    <td class="p-2.5 whitespace-pre-line max-w-[300px] break-words text-gray-200" title="${escHtml(q.enunciado || '')}">${enunciadoComTabelas(q.enunciado || '')}</td>
                                     <td class="p-2.5 text-center align-middle font-mono"><span data-gabarito="${q.gabarito.replace(/"/g, '&quot;')}" onclick="toggleRevelarGabaritoBanco(this)" class="text-xxs text-gray-500 cursor-pointer hover:underline font-medium" title="Clique para revelar / ocultar">Mostrar</span></td>
                                     <td class="p-2.5 whitespace-pre-line max-w-[300px] break-words text-gray-300" title="${q.comentarios || ''}">${q.comentarios || '<span class="text-gray-600">Sem comentários</span>'}</td>
                                     <td class="p-2.5 text-center font-mono font-medium text-gray-300">${q.vezes_feita || 0}x</td>
@@ -19952,7 +20102,7 @@ const loadAllData = () => {
                                         let hierarchyParts = [];
                                         if (sub2) hierarchyParts.push(sub2);
                                         if (sub3) hierarchyParts.push(sub3);
-                                        const hierarchyStr = hierarchyParts.length > 0 ? hierarchyParts.join(" ➔ ") : "N/A";
+                                        const hierarchyStr = hierarchyParts.length > 0 ? hierarchyParts.join(" ➔ ") : "—";
                                         
                                         const levelStr = `Nível ${ass.nivel_revisao || 1} (${intervalsMap[ass.nivel_revisao || 1]} dias)`;
                                         const hasHtml = ass.html_conteudo && ass.html_conteudo.trim() ? "Sim" : "Não";
@@ -20024,21 +20174,18 @@ const loadAllData = () => {
                                         }
 
                                         htmlRows += `
-                                            <tr class="hover:bg-gray-750 border-b border-gray-700/50">
-                                                <td class="p-3 text-gray-300 font-medium align-middle">${item.concursosStr}</td>
-                                                <td class="p-3 font-semibold text-blue-400 align-middle">${item.mNome}</td>
-                                                <td class="p-3 text-white font-medium align-middle">${item.sub1}</td>
-                                                <td class="p-3 text-gray-400 align-middle">${item.hierarchyStr}</td>
-                                                <td class="p-3 font-mono text-yellow-400 align-middle">${item.levelStr}</td>
-                                                <td class="p-3 text-center font-medium text-blue-300 align-middle font-mono">${displayQuestoes}</td>
-                                                <td class="p-3 text-center font-medium text-gray-200 align-middle font-mono">${displayFeitas}</td>
-                                                <td class="p-3 text-center align-middle font-mono"><span class="${pctClass}">${displayPct}</span></td>
-                                                <td class="p-3 text-center text-gray-300 align-middle">${item.hasHtml}</td>
+                                            <tr class="hover:bg-gray-750 border-b border-gray-700/50 linha-simples">
+                                                <td class="p-3 text-gray-300 font-medium align-middle" data-rot="Concurso(s)">${item.concursosStr}</td>
+                                                <td class="p-3 font-semibold text-blue-400 align-middle" data-rot="Matéria">${item.mNome}</td>
+                                                <td class="p-3 text-white font-medium align-middle" data-rot="Assunto geral">${item.sub1}</td>
+                                                <td class="p-3 text-gray-400 align-middle" data-rot="Hierarquia">${item.hierarchyStr}</td>
+                                                <td class="p-3 font-mono text-yellow-400 align-middle" data-rot="Ciclo">${item.levelStr}</td>
+                                                <td class="p-3 text-center font-medium text-blue-300 align-middle font-mono" data-rot="Questões">${displayQuestoes}</td>
+                                                <td class="p-3 text-center font-medium text-gray-200 align-middle font-mono" data-rot="Tentativas">${displayFeitas}</td>
+                                                <td class="p-3 text-center align-middle font-mono" data-rot="Acertos"><span class="${pctClass}">${displayPct}</span></td>
+                                                <td class="p-3 text-center text-gray-300 align-middle" data-rot="Resumo">${item.hasHtml}</td>
                                                 <td class="p-3 text-center align-middle">
-                                                    <div class="flex items-center justify-center gap-2">
-                                                        
-                                                        
-
+                                                    <div class="flex flex-wrap items-center justify-center gap-2">
                                                         <button onclick="estudarAssuntoPelaGrade(${item.ass.id})" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium py-1.5 px-3 rounded shadow transition flex items-center space-x-1" title="Visualizar Resumos/PDFs">
                                                             <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
                                                             <span>Estudar</span>
@@ -20135,7 +20282,7 @@ const loadAllData = () => {
         const LOCALSTORAGE_KEYS_BACKUP = [
             'gabaritei_atalhos',
             'active_revisao_session', 'config_custom_study_categories', 'config_error_types',
-            'config_intervals_errors', 'config_intervals_revision', 'config_intervals_teorica',
+            'config_intervals_errors', 'config_intervals_errors_v2', 'config_intervals_revision', 'config_intervals_teorica',
             'config_pct_acerto_evoluir', 'config_qtd_questoes_sessao',
             'gabaritei_cfg_manutencao_algoritmo_foco', 'gabaritei_cfg_manutencao_intervalo',
             'gabaritei_ciclo_pointer', 'gabaritei_ciclo_tamanho_ativo',
@@ -20239,6 +20386,96 @@ const loadAllData = () => {
             '734': { banca: 'TRE-PE', ano: '2017' }
         };
 
+        // Lê o cabeçalho do enunciado (parênteses aninhados) e devolve o cargo/órgão que ele indica
+        const lerCargoDoCabecalho = (enunciado) => {
+            let t = String(enunciado || '').trim().replace(/^(Questão|Questao|Q)?\s*\d+[\.\)\s\-\/:]+/i, '').trim();
+            const semAcento = (x) => x.normalize('NFD').replace(/[̀-ͯ]/g, '');
+            const ini = t.substring(0, 60).search(/[\(\[]/);
+            if (ini !== -1) {
+                const abre = t[ini], fecha = abre === '(' ? ')' : ']';
+                let nivel = 0, fim = -1;
+                for (let i = ini; i < Math.min(t.length, 500); i++) {
+                    if (t[i] === abre) nivel++;
+                    else if (t[i] === fecha) { nivel--; if (nivel === 0) { fim = i; break; } }
+                }
+                if (fim === -1) return null;
+                const meta = t.substring(ini + 1, fim).replace(/\s+/g, ' ').trim();
+                const partes = [];
+                let atual = '', prof = 0;
+                for (let i = 0; i < meta.length; i++) {
+                    const ch = meta[i];
+                    if (ch === '(' || ch === '[') prof++;
+                    else if (ch === ')' || ch === ']') prof = Math.max(0, prof - 1);
+                    if (prof === 0 && ch === '/') { partes.push(atual); atual = ''; continue; }
+                    if (prof === 0 && /^ [-–—] /.test(meta.substring(i, i + 3))) { partes.push(atual); atual = ''; i += 2; continue; }
+                    atual += ch;
+                }
+                partes.push(atual);
+                const limpas = partes.map(p => p.replace(/^[\s\-–—]+|[\s\-–—]+$/g, ''))
+                    .filter(p => p && !/^(19|20)\d{2}$/.test(p))
+                    .map(p => p.replace(/\s*[-–\/]?\s*\b(19|20)\d{2}$/, '').trim())
+                    .filter(Boolean);
+                if (limpas.length < 2) return null;
+                return { tipo: 'parenteses', cargo: limpas.slice(1).join(' - ') };
+            }
+            const m = t.substring(0, 300).split('\n')[0].match(/^\s*([A-Za-zÀ-ÿ]+)\s*\/\s*(.{2,120}?)\s*\/\s*(?:19|20)\d{2}\b/);
+            if (m) {
+                const meio = m[2].split('/').map(x => x.trim()).filter(Boolean);
+                if (meio.length) return { tipo: 'sem-parenteses', cargo: meio.join(' - ') };
+            }
+            return null;
+        };
+
+        // Cargo quebrado pelo leitor antigo de cabeçalho: parêntese sem fechar ou texto do enunciado
+        // colado depois do cargo. Devolve o cargo corrigido, ou null quando não há certeza.
+        const corrigirCargoPeloCabecalho = (q) => {
+            const cargo = String(q.cargo ?? '');
+            if (!cargo || !q.enunciado) return null;
+            const h = lerCargoDoCabecalho(q.enunciado);
+            if (!h || !h.cargo || /^institui[cç][aã]o$/i.test(h.cargo)) return null;
+            const norm = (x) => String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            const cn = norm(h.cargo), gn = norm(cargo);
+            if (!cn) return null;
+            const faltam = (cargo.match(/[\(\[]/g) || []).length - (cargo.match(/[\)\]]/g) || []).length;
+            const fecha = (h.tipo === 'parenteses' && /\)$/.test(h.cargo)) ? ')'.repeat(Math.max(faltam, 0)) : '';
+            // mesmo texto, mas com parêntese aberto ou sem os espaços (cabeçalho lido pelo leitor antigo)
+            if (gn === cn) {
+                if (faltam > 0 && fecha) return cargo.replace(/[\s\-–—\/,]+$/, '') + fecha;
+                return null;
+            }
+            // 1) parêntese sem fechar: o cargo gravado é o começo do cargo do cabeçalho
+            if (faltam > 0 && cn.startsWith(gn) && h.tipo === 'parenteses') {
+                // acha, no cargo do cabeçalho, onde termina o trecho que já estava gravado
+                let acum = '', fim = -1;
+                for (let i = 0; i < h.cargo.length; i++) {
+                    acum += norm(h.cargo[i]);
+                    if (acum === gn) { fim = i; break; }
+                }
+                if (fim === -1) return null;
+                let resto = h.cargo.substring(fim + 1);
+                const fechados = (resto.match(/^[\)\]]+/) || [''])[0];
+                if (fechados.length < faltam) return null;
+                resto = resto.substring(fechados.length).replace(/^[\s\-–—\/,]+|[\s\-–—\/,]+$/g, '');
+                const base = cargo.replace(/[\s\-–—\/,]+$/, '') + fechados;
+                return resto ? base + ' - ' + resto : base;
+            }
+            // 2) texto do enunciado colado depois do cargo: corta onde o cargo do cabeçalho termina
+            if (gn.startsWith(cn) && gn.length - cn.length >= 12) {
+                let acum = '';
+                for (let i = 0; i < cargo.length; i++) {
+                    acum += norm(cargo[i]);
+                    if (acum === cn) return cargo.substring(0, i + 1).replace(/[\s\-–—\/,]+$/, '');
+                }
+                return null;
+            }
+            // 3) cabeçalho sem parênteses (BANCA/ÓRGÃO/ANO): o cargo gravado é texto de enunciado
+            if (h.tipo === 'sem-parenteses') {
+                const palavras = cargo.trim().split(/\s+/).length;
+                if (palavras >= 6 || /\n/.test(cargo)) return h.cargo;
+            }
+            return null;
+        };
+
         const calcularCorrecaoQuestao = (q) => {
             const bancaOrig = String(q.banca ?? '');
             const cargoOrig = String(q.cargo ?? '');
@@ -20275,6 +20512,10 @@ const loadAllData = () => {
                 b = 'FGV'; motivos.push('FGV por extenso');
             }
             if (/^\d+$/.test(a) && (+a < 1990 || +a > 2026)) { a = ''; motivos.push('ano fora da faixa 1990–2026'); }
+            if (!revisado) {
+                const novoCargo = corrigirCargoPeloCabecalho({ ...q, cargo: c });
+                if (novoCargo !== null && novoCargo !== c) { c = novoCargo; motivos.push('cargo lido do cabeçalho do enunciado'); }
+            }
             if (!revisado) {
                 if (limpa(cargoOrig) !== cargoOrig) motivos.push('pontuação no cargo');
                 if (limpa(bancaOrig) !== bancaOrig) motivos.push('pontuação na banca');
@@ -20717,10 +20958,11 @@ const loadAllData = () => {
                 document.getElementById('cfg-rev-n4').value = rev[4] || 30;
                 document.getElementById('cfg-rev-n5').value = rev[5] || 60;
 
-                document.getElementById('cfg-err-e1').value = err[1] || 7;
-                document.getElementById('cfg-err-e2').value = err[2] || 15;
-                document.getElementById('cfg-err-e3').value = err[3] || 30;
-                document.getElementById('cfg-err-e4').value = err[4] || 60;
+                document.getElementById('cfg-err-e1').value = err[1] || 1;
+                document.getElementById('cfg-err-e2').value = err[2] || 7;
+                document.getElementById('cfg-err-e3').value = err[3] || 15;
+                document.getElementById('cfg-err-e4').value = err[4] || 30;
+                document.getElementById('cfg-err-e5').value = err[5] || 60;
 
                 const teor = getTeoricaIntervals();
                 document.getElementById('cfg-teor-inicial').value = teor.inicial || 15;
@@ -20872,10 +21114,11 @@ const loadAllData = () => {
             };
 
             const err = {
-                1: parseInt(document.getElementById('cfg-err-e1').value) || 7,
-                2: parseInt(document.getElementById('cfg-err-e2').value) || 15,
-                3: parseInt(document.getElementById('cfg-err-e3').value) || 30,
-                4: parseInt(document.getElementById('cfg-err-e4').value) || 60
+                1: parseInt(document.getElementById('cfg-err-e1').value) || 1,
+                2: parseInt(document.getElementById('cfg-err-e2').value) || 7,
+                3: parseInt(document.getElementById('cfg-err-e3').value) || 15,
+                4: parseInt(document.getElementById('cfg-err-e4').value) || 30,
+                5: parseInt(document.getElementById('cfg-err-e5').value) || 60
             };
 
             const teor = {
@@ -20886,7 +21129,9 @@ const loadAllData = () => {
             };
             localStorage.setItem('config_intervals_teorica', JSON.stringify(teor));
             localStorage.setItem('config_intervals_revision', JSON.stringify(rev));
-            localStorage.setItem('config_intervals_errors', JSON.stringify(err));
+            localStorage.setItem('config_intervals_errors_v2', JSON.stringify(err));
+            // formato antigo (4 valores por etapa concluída), mantido para aparelhos com a versão anterior aberta
+            localStorage.setItem('config_intervals_errors', JSON.stringify({ 1: err[2], 2: err[3], 3: err[4], 4: err[5] }));
 
             const qVal = parseInt(document.getElementById('cfg-sessao-qtd').value, 10);
             const pVal = parseInt(document.getElementById('cfg-sessao-pct-evoluir').value, 10);
@@ -21252,7 +21497,7 @@ const loadAllData = () => {
                                         </td>
                                         <td class="p-3 align-middle text-blue-400 w-32 font-mono">${deadlineText}</td>
                                         <td class="p-3 align-middle text-gray-200 font-medium break-words max-w-[250px] text-left">${t.titulo || ''}</td>
-                                        <td class="p-3 align-middle text-gray-400 break-words max-w-[200px] text-left">${t.observacoes || '<span class="text-gray-600">Sem obs</span>'}</td>
+                                        <td class="p-3 align-middle text-gray-400 break-words max-w-[200px] text-left">${obsCompacta(t.observacoes)}</td>
                                         <td class="p-3 text-center align-middle w-24">
                                             <div class="flex items-center justify-center space-x-1.5">
                                                 <button onclick="abrirEditarTarefaModal(${t.id})" class="text-yellow-600/50 hover:text-yellow-500 p-1.5 rounded transition" title="Editar">
@@ -23146,7 +23391,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                                         focusConcursos.forEach(c => {
                                             const isActive = Number(c.id) === Number(targetConcurso.id);
-                                            const activeClass = isActive ? "bg-red-600 text-white font-medium border-red-500 shadow-md" : "bg-gray-900 text-red-400 hover:bg-gray-800 border-gray-750";
+                                            const activeClass = isActive ? "font-medium border-yellow-500 text-gray-900 bg-yellow-500" : "bg-gray-900 text-yellow-400 hover:bg-gray-800 border-gray-750";
                                             containerButtons.innerHTML += `
                                                 <button onclick="window.setDiagConcurso(${c.id})" class="text-xs py-1.5 px-3 rounded-lg border transition flex items-center space-x-1 ${activeClass}">
                                                     <span>${escHtml(c.nome)}</span>
@@ -23899,7 +24144,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                     else hasSemBanca = true;
                                 });
                                 let totalBancasOptions = setBancas.size + (hasSemBanca ? 1 : 0);
-                                let bancaHtml = `<option value="">-- Todas as Bancas (${totalBancasOptions}) --</option>`;
+                                let bancaHtml = `<option value="">Todas as bancas (${totalBancasOptions})</option>`;
                                 if (hasSemBanca) bancaHtml += `<option value="sem_banca"><i class="dot dot-off"></i>(Sem Banca / Vazio)</option>`;
                                 Array.from(setBancas).sort().forEach(b => { bancaHtml += `<option value="${b}">${b}</option>`; });
                                 const savedValB = selectBanca.value;
@@ -23920,7 +24165,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                     else hasSemCargo = true;
                                 });
                                 let totalCargosOptions = setCargos.size + (hasSemCargo ? 1 : 0);
-                                let cargoHtml = `<option value="">-- Todos os Cargos (${totalCargosOptions}) --</option>`;
+                                let cargoHtml = `<option value="">Todos os cargos (${totalCargosOptions})</option>`;
                                 if (hasSemCargo) cargoHtml += `<option value="sem_cargo"><i class="dot dot-off"></i>(Sem Cargo / Vazio)</option>`;
                                 Array.from(setCargos).sort().forEach(c => { cargoHtml += `<option value="${c}">${c}</option>`; });
                                 const savedValC = selectCargo.value;
@@ -23941,7 +24186,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                     else hasSemAno = true;
                                 });
                                 let totalAnosOptions = setAnos.size + (hasSemAno ? 1 : 0);
-                                let anoHtml = `<option value="">-- Todos os Anos (${totalAnosOptions}) --</option>`;
+                                let anoHtml = `<option value="">Todos os anos (${totalAnosOptions})</option>`;
                                 if (hasSemAno) anoHtml += `<option value="sem_ano">-- Sem Ano / Não Informado --</option>`;
                                 Array.from(setAnos).sort().reverse().forEach(a => { anoHtml += `<option value="${a}">${a}</option>`; });
                                 selectAno.innerHTML = anoHtml;
@@ -23956,7 +24201,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                     else hasSemData = true;
                                 });
                                 let totalDatasOptions = setDatas.size + (hasSemData ? 1 : 0);
-                                let dataHtml = `<option value="">-- Todas as Datas (${totalDatasOptions}) --</option>`;
+                                let dataHtml = `<option value="">Todas as datas (${totalDatasOptions})</option>`;
                                 if (hasSemData) dataHtml += `<option value="sem_data"><i class="dot dot-off"></i>(Sem Data / Legado)</option>`;
                                 Array.from(setDatas).sort().reverse().forEach(d => {
                                     const formatted = typeof safeFormatDate === 'function' ? safeFormatDate(d) : d;
@@ -24031,7 +24276,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                             let savedVal = selectBanca.value;
                             let totalBancasOptions = setBancas.size + (hasSemBanca ? 1 : 0);
-                            let html = `<option value="">-- Todas as Bancas (${totalBancasOptions}) --</option>`;
+                            let html = `<option value="">Todas as bancas (${totalBancasOptions})</option>`;
                             if (hasSemBanca) html += `<option value="sem_banca"><i class="dot dot-off"></i>(Sem Banca / Vazio)</option>`;
                             Array.from(setBancas).sort().forEach(b => {
                                 html += `<option value="${b}">${b}</option>`;
@@ -24064,7 +24309,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                             let savedVal = selectCargo.value;
                             let totalCargosOptions = setCargos.size + (hasSemCargo ? 1 : 0);
-                            let html = `<option value="">-- Todos os Cargos (${totalCargosOptions}) --</option>`;
+                            let html = `<option value="">Todos os cargos (${totalCargosOptions})</option>`;
                             if (hasSemCargo) html += `<option value="sem_cargo"><i class="dot dot-off"></i>(Sem Cargo / Vazio)</option>`;
                             Array.from(setCargos).sort().forEach(c => {
                                 html += `<option value="${c}">${c}</option>`;
@@ -24100,7 +24345,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                             let savedVal = selectAno.value;
                             let totalAnosOptions = setAnos.size + (hasSemAno ? 1 : 0);
-                            let html = `<option value="">-- Todos os Anos (${totalAnosOptions}) --</option>`;
+                            let html = `<option value="">Todos os anos (${totalAnosOptions})</option>`;
                             if (hasSemAno) html += `<option value="sem_ano">-- Sem Ano / Não Informado --</option>`;
                             Array.from(setAnos).sort().reverse().forEach(a => {
                                 html += `<option value="${a}">${a}</option>`;
@@ -24137,7 +24382,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                             let savedValD = selectDataCadastro.value;
                             let totalDatasOptions = setDatas.size + (hasSemData ? 1 : 0);
-                            let htmlD = `<option value="">-- Todas as Datas (${totalDatasOptions}) --</option>`;
+                            let htmlD = `<option value="">Todas as datas (${totalDatasOptions})</option>`;
                             if (hasSemData) htmlD += `<option value="sem_data"><i class="dot dot-off"></i>(Sem Data / Legado)</option>`;
 
                             Array.from(setDatas).sort().reverse().forEach(d => {
@@ -24225,7 +24470,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                     <td class="p-2.5 text-blue-400 font-semibold max-w-[110px] truncate" title="${q.banca || ''}">${q.banca || '<span class="text-gray-600">N/A</span>'}</td>
                                     <td class="p-2.5 text-gray-300 max-w-[140px] truncate" title="${q.cargo || ''}">${q.cargo || '<span class="text-gray-600">N/A</span>'}</td>
                                     <td class="p-2.5 text-yellow-500 font-mono font-medium">${q.ano || '<span class="text-gray-600">N/A</span>'}</td>
-                                    <td class="p-2.5 whitespace-pre-line max-w-[350px] break-words text-gray-200">${q.enunciado || ''}</td>
+                                    <td class="p-2.5 whitespace-pre-line max-w-[350px] break-words text-gray-200">${enunciadoComTabelas(q.enunciado || '')}</td>
                                     <td class="p-2.5 text-center font-mono font-medium text-gray-300">
                                         <span data-gabarito="${(q.gabarito || '').replace(/"/g, '&quot;')}" onclick="toggleRevelarGabaritoBanco(this)" class="text-xxs text-gray-500 cursor-pointer hover:underline font-medium">Mostrar</span>
                                     </td>
@@ -26710,7 +26955,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                         <span id="rm-lbl-${id}" class="text-xxs bg-gray-900 px-2 py-0.5 rounded font-medium font-mono text-gray-400 shrink-0">Pendente</span>
                     </div>
                     ${badges.length ? `<div class="flex flex-wrap gap-1.5 items-center pb-1">${badges.join('')}</div>` : ''}
-                    <p data-marcavel="${q.id}" class="text-sm md:text-base text-gray-100 font-medium leading-relaxed whitespace-pre-line">${q.enunciado || ''}</p>
+                    <p data-marcavel="${q.id}" class="text-sm md:text-base text-gray-100 font-medium leading-relaxed whitespace-pre-line">${enunciadoComTabelas(q.enunciado || '')}</p>
                     <div>
                         <label class="block text-xxs text-gray-400 mb-0.5 font-medium">Rascunho de resposta</label>
                         <textarea id="rm-rascunho-${id}" rows="4" oninput="rmRascunho(${id}, this.value)" onchange="rmSalvar()" class="w-full bg-gray-900 border border-gray-750 rounded text-xs py-1 px-2 text-white focus:outline-none focus:border-blue-500">${rmEsc(item.resposta || '')}</textarea>
@@ -26864,13 +27109,13 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     const err = (e.target.result || []).find(x => Number(x.questao_id) === Number(qId) && x.status !== 'Superado');
                     if (!err) return;
                     item.caderno_avancou = true;
-                    const intervals = typeof getErrorIntervals === 'function' ? getErrorIntervals() : [1, 7, 15, 30, 60];
+                    const intervals = typeof getErrorIntervals === 'function' ? getErrorIntervals() : { 1: 1, 2: 7, 3: 15, 4: 30, 5: 60 };
                     const nivel = err.nivel_revisao || 1;
                     if (nivel >= 5) {
                         err.status = 'Superado';
                     } else {
                         err.nivel_revisao = nivel + 1;
-                        err.proxima_revisao = addDaysToLocalStr(getTodayStr(), intervals[nivel] || 1);
+                        err.proxima_revisao = addDaysToLocalStr(getTodayStr(), intervals[nivel + 1] || 1);
                     }
                     cs.put(err);
                     rmSalvar();
@@ -26896,7 +27141,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
             store.getAll().onsuccess = (e) => {
                 const existente = (e.target.result || []).find(x => parseInt(x.questao_id, 10) === qId);
                 const hoje = getTodayStr();
-                const amanha = addDaysToLocalStr(hoje, 1);
+                const amanha = addDaysToLocalStr(hoje, diasEtapa1Erro());
                 const fim = (msg, tipoMsg) => {
                     showToast(msg, tipoMsg);
                     const sub = rmSub();
@@ -27843,7 +28088,7 @@ function processVesperaRender(assuntos, materias, concursos, cmList, questoes, c
     });
     const bancasList = Array.from(bancasSet).sort();
 
-    let bancaOptionsHtml = '<option value="">-- Todas as Bancas --</option>';
+    let bancaOptionsHtml = '<option value="">Todas as bancas</option>';
     bancasList.forEach(b => {
         bancaOptionsHtml += `<option value="${b}">${b}</option>`;
     });
@@ -28726,7 +28971,7 @@ function sortearProximaQuestaoAleatoria() {
         elEn.setAttribute('data-marcavel', q.id);
         elEn.removeAttribute('data-marca-ok');
         elEn._rawHtml = undefined;
-        elEn.innerHTML = q.enunciado || '';
+        elEn.innerHTML = enunciadoComTabelas(q.enunciado || '');
         if (window.reaplicarMarcasEnunciado) window.reaplicarMarcasEnunciado();
     })();
     document.getElementById('aleatoria-gabarito-box').classList.add('hidden');
@@ -28827,7 +29072,7 @@ function salvarCadernoErrosAleatoria() {
     const tipo = document.getElementById('aleatoria-tipo-erro')?.value || 'Falta de atenção';
     const desc = document.getElementById('aleatoria-descricao-erro')?.value?.trim() || '';
     const todayStr = typeof getTodayStr === 'function' ? getTodayStr() : new Date().toISOString().split('T')[0];
-    const amanhaStr = typeof addDaysToLocalStr === 'function' ? addDaysToLocalStr(todayStr, 1) : todayStr;
+    const amanhaStr = typeof addDaysToLocalStr === 'function' ? addDaysToLocalStr(todayStr, diasEtapa1Erro()) : todayStr;
 
     const tx = db.transaction(['caderno_erros'], 'readwrite');
     tx.objectStore('caderno_erros').add({
@@ -29158,7 +29403,7 @@ function initVesperaImagePasteListeners() {
             <div class="flex items-center justify-between border-b border-gray-700 pb-3">
                 <div class="flex items-center space-x-2">
                     <i data-lucide="folder-input" class="w-5 h-5 text-indigo-400"></i>
-                    <h3 class="text-[16px] leading-6 font-medium text-gray-100">Alterar Assunto em Lote (Níveis 1 a 4)</h3>
+                    <h3 class="text-[16px] leading-6 font-medium text-gray-100">Alterar Assunto em Lote</h3>
                 </div>
                 <button onclick="fecharModalAlterarAssuntoLote()" class="text-gray-400 hover:text-white transition">
                     <i data-lucide="x" class="w-5 h-5"></i>
