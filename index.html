@@ -16360,7 +16360,7 @@ const loadAllData = () => {
                         </div>
                         ${badgeHeader}
                         ${q.marcada_corrigir ? '<span class="inline-flex items-center text-xxs font-medium bg-gray-800 border border-gray-700 text-gray-300 rounded px-2 py-0.5">Marcada para corrigir</span>' : ''}
-                        <p data-marcavel="${q.id}" class="text-sm md:text-base text-gray-100 font-medium leading-relaxed whitespace-pre-line">${enunciadoComTabelas(q.enunciado)}</p>
+                        <div data-marcavel="${q.id}" class="text-sm md:text-base text-gray-100 font-medium leading-relaxed whitespace-pre-line">${enunciadoComTabelas(q.enunciado)}</div>
                         
                         <div>
                             <label class="block text-xxs text-gray-400 mb-0.5 font-medium">Rascunho de Resposta</label>
@@ -17177,7 +17177,7 @@ const loadAllData = () => {
                             <div class="bg-gray-900 border border-gray-750 rounded-lg p-3 space-y-2 relative text-left flex flex-col justify-between">
                                 <div>
                                     <p class="text-gray-400 font-medium text-xxs font-mono mb-1">Enunciado / Questão:</p>
-                                    <p ${q.id ? `data-marcavel="${q.id}"` : ''} class="text-gray-200 whitespace-pre-line leading-relaxed">${enunciadoComTabelas(q.enunciado || "Removido")}</p>
+                                    <div ${q.id ? `data-marcavel="${q.id}"` : ''} class="text-gray-200 whitespace-pre-line leading-relaxed">${enunciadoComTabelas(q.enunciado || "Removido")}</div>
                                 </div>
 
                                 <!-- Campo de Rascunho Temporário (5 Linhas / Sem DB) -->
@@ -26955,7 +26955,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                         <span id="rm-lbl-${id}" class="text-xxs bg-gray-900 px-2 py-0.5 rounded font-medium font-mono text-gray-400 shrink-0">Pendente</span>
                     </div>
                     ${badges.length ? `<div class="flex flex-wrap gap-1.5 items-center pb-1">${badges.join('')}</div>` : ''}
-                    <p data-marcavel="${q.id}" class="text-sm md:text-base text-gray-100 font-medium leading-relaxed whitespace-pre-line">${enunciadoComTabelas(q.enunciado || '')}</p>
+                    <div data-marcavel="${q.id}" class="text-sm md:text-base text-gray-100 font-medium leading-relaxed whitespace-pre-line">${enunciadoComTabelas(q.enunciado || '')}</div>
                     <div>
                         <label class="block text-xxs text-gray-400 mb-0.5 font-medium">Rascunho de resposta</label>
                         <textarea id="rm-rascunho-${id}" rows="4" oninput="rmRascunho(${id}, this.value)" onchange="rmSalvar()" class="w-full bg-gray-900 border border-gray-750 rounded text-xs py-1 px-2 text-white focus:outline-none focus:border-blue-500">${rmEsc(item.resposta || '')}</textarea>
