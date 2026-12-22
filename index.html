@@ -681,10 +681,41 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
             .tabela-cartoes tbody tr:not(.linha-cartao) > td { padding-left: 16px !important; }
         }
 
+        /* Tarefas e fila do Ciclo no celular: cada linha vira um cartão, sem rolagem lateral. */
+        @media (max-width: 639px) {
+            .cartoes-tarefa, .cartoes-tarefa > tbody, .cartoes-ciclo, .cartoes-ciclo > tbody { display: block; width: 100%; }
+            .cartoes-tarefa > thead, .cartoes-ciclo > thead { display: none; }
+            .cartoes-tarefa > tbody > tr, .cartoes-ciclo > tbody > tr { display: block; }
+            .cartoes-tarefa > tbody > tr > td[colspan], .cartoes-ciclo > tbody > tr > td[colspan] { display: block; }
+            .cartoes-tarefa > tbody > tr.linha-tarefa {
+                display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px; align-items: start;
+            }
+            .cartoes-tarefa > tbody > tr.linha-tarefa > td { display: block; width: auto; max-width: none; padding: 0 !important; border: 0; }
+            .cartoes-tarefa > tbody > tr.linha-tarefa > td:nth-child(1) { grid-area: 1 / 1; }
+            .cartoes-tarefa > tbody > tr.linha-tarefa > td:nth-child(3) { grid-area: 1 / 2; font-size: 14px; line-height: 20px; }
+            .cartoes-tarefa > tbody > tr.linha-tarefa > td:nth-child(5) { grid-area: 1 / 3; }
+            .cartoes-tarefa > tbody > tr.linha-tarefa > td:nth-child(2) { grid-area: 2 / 2 / auto / -1; }
+            .cartoes-tarefa > tbody > tr.linha-tarefa > td:nth-child(4) { grid-area: 3 / 2 / auto / -1; }
+            .cartoes-ciclo > tbody > tr.linha-ciclo {
+                display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 16px; padding: 16px;
+            }
+            .cartoes-ciclo > tbody > tr.linha-ciclo > td { display: block; padding: 0 !important; text-align: left !important; border: 0; min-width: 0; }
+            .cartoes-ciclo > tbody > tr.linha-ciclo > td.celula-titulo { grid-column: 1 / -1; order: -1; font-size: 14px; line-height: 20px; }
+            .cartoes-ciclo > tbody > tr.linha-ciclo > td.celula-larga { grid-column: 1 / -1; }
+            .cartoes-ciclo > tbody > tr.linha-ciclo > td.celula-larga > div { justify-content: flex-start; }
+            .cartoes-ciclo > tbody > tr.linha-ciclo > td[data-rot]::before {
+                content: attr(data-rot); display: block; margin-bottom: 4px; font-family: inherit;
+                font-size: 11px; line-height: 16px; color: #8b93a1; font-weight: 400;
+            }
+        }
+
         /* Grade e Caderno de Erros completos: cabem na tela (texto quebra) e viram cartões no celular */
         .tabela-simples { table-layout: auto; }
         .tabela-simples td, .tabela-simples th { overflow-wrap: anywhere; }
         .tabela-erros { table-layout: fixed; }
+        #sub-tab-bib-grade .tabela-simples th { white-space: nowrap; overflow-wrap: normal; }
+        #sub-tab-bib-grade .tabela-simples td, #sub-tab-bib-caderno-erros .tabela-simples td, #sub-tab-bib-caderno-erros .tabela-simples th { overflow-wrap: break-word; }
+        #sub-tab-bib-grade .tabela-simples th, #sub-tab-bib-grade .tabela-simples td { padding-left: 8px !important; padding-right: 8px !important; }
         .tabela-simples .celula-longa {
             display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
         }
@@ -701,12 +732,12 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
             }
             :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-simples tbody tr.linha-simples > td:first-child,
             :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-simples tbody tr.linha-simples > td:last-child,
-            :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-simples tbody tr.linha-simples > td.celula-longa { grid-column: 1 / -1; }
+            :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-simples tbody tr.linha-simples > td.td-longa { grid-column: 1 / -1; }
             :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-simples tbody tr.linha-simples > td[data-rot]::before {
                 content: attr(data-rot); display: block; margin-bottom: 2px;
                 font-size: 11px; line-height: 16px; color: #8b93a1;
             }
-            :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-simples tbody tr.linha-simples > td.celula-longa { -webkit-line-clamp: unset; display: block; }
+            :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-simples tbody tr.linha-simples .celula-longa { -webkit-line-clamp: unset; display: block; }
             :is(#sub-tab-bib-grade, #sub-tab-bib-caderno-erros) .tabela-simples tbody tr.linha-simples > td[colspan] { grid-column: 1 / -1; }
         }
 
@@ -3539,7 +3570,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 <!-- v-redesign: trilha única rolante (sem mais Ciclo Guiado/Visão Panorâmica em telas separadas) +
                      2ª sub-aba "Biblioteca de Resumos" somente-leitura. -->
                 <div class="flex items-center space-x-1 bg-gray-900 p-1 rounded-xl border border-gray-750 w-full sm:w-auto">
-                    <button onclick="switchSubTabVespera('trilha')" id="btn-subtab-vespera-trilha" class="flex-1 sm:flex-none py-1.5 px-4 rounded-lg text-xs font-medium transition flex items-center justify-center space-x-1.5 bg-amber-600 text-white shadow">
+                    <button onclick="switchSubTabVespera('trilha')" id="btn-subtab-vespera-trilha" class="flex-1 sm:flex-none py-1.5 px-4 rounded-lg text-xs font-medium transition flex items-center justify-center space-x-1.5 bg-gray-700 text-white">
                         <i data-lucide="list" class="w-3.5 h-3.5"></i>
                         <span>Trilha de Revisão</span>
                     </button>
@@ -4007,9 +4038,8 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         </h4>
                         <span id="count-tarefas-futuras" class="bg-blue-950 text-blue-300 border border-blue-800 text-xs font-medium px-2 py-0.5 rounded-full">0</span>
                     </div>
-                    <div class="sm:hidden flex items-center gap-1 text-xxs text-gray-500 mb-1.5"><i data-lucide="move-horizontal" class="w-3 h-3 shrink-0"></i><span>Deslize a tabela para o lado para ver mais colunas</span></div>
-<div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs min-w-[800px]">
+                    <div class="overflow-x-auto">
+                        <table class="cartoes-tarefa w-full text-left text-xs">
                             <thead class="bg-gray-750 text-gray-300  font-mono">
                                 <tr>
                                     <th class="p-2.5 w-16 text-center">Concluir</th>
@@ -4035,9 +4065,8 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         </h4>
                         <span id="count-tarefas-concluidas" class="bg-green-950 text-green-300 border border-green-800 text-xs font-medium px-2 py-0.5 rounded-full">0</span>
                     </div>
-                    <div class="sm:hidden flex items-center gap-1 text-xxs text-gray-500 mb-1.5"><i data-lucide="move-horizontal" class="w-3 h-3 shrink-0"></i><span>Deslize a tabela para o lado para ver mais colunas</span></div>
-<div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
+                    <div class="overflow-x-auto">
+                        <table class="cartoes-tarefa w-full text-left text-xs">
                             <thead class="bg-gray-750 text-gray-300  font-mono">
                                 <tr>
                                     <th class="p-2.5 w-16 text-center">Reabrir</th>
@@ -4372,21 +4401,21 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <table class="tabela-simples w-full max-w-full text-left text-xs">
                             <thead class="bg-gray-750 text-gray-300  font-mono border-b border-gray-700 select-none">
                                 <tr>
-                                    <th onclick="setGradeSort('concurso')" class="p-3 text-left cursor-pointer hover:bg-gray-700 transition">Concurso(s) Vinculado(s) <span id="sort-icon-concurso"></span></th>
-                                    <th onclick="setGradeSort('materia')" class="p-3 text-left cursor-pointer hover:bg-gray-700 transition">Matéria Principal <span id="sort-icon-materia">▲</span></th>
+                                    <th onclick="setGradeSort('concurso')" class="p-3 text-left cursor-pointer hover:bg-gray-700 transition">Concursos <span id="sort-icon-concurso"></span></th>
+                                    <th onclick="setGradeSort('materia')" class="p-3 text-left cursor-pointer hover:bg-gray-700 transition">Matéria <span id="sort-icon-materia">▲</span></th>
                                     <th onclick="setGradeSort('assunto')" class="p-3 text-left cursor-pointer hover:bg-gray-700 transition">Assunto Geral <span id="sort-icon-assunto"></span></th>
-                                    <th onclick="setGradeSort('hierarquia')" class="p-3 text-left cursor-pointer hover:bg-gray-700 transition">Hierarquia Detalhada <span id="sort-icon-hierarquia"></span></th>
-                                    <th onclick="setGradeSort('ciclo')" class="p-3 text-left cursor-pointer hover:bg-gray-700 transition">Ciclo de Revisão <span id="sort-icon-ciclo"></span></th>
-                                    <th onclick="setGradeSort('total_questoes')" class="p-3 text-center cursor-pointer hover:bg-gray-700 transition">Questões (Total) <span id="sort-icon-total_questoes"></span></th>
-                                    <th onclick="setGradeSort('tentativas')" class="p-3 text-center cursor-pointer hover:bg-gray-700 transition">Tentativas (Fez) <span id="sort-icon-tentativas"></span></th>
-                                    <th onclick="setGradeSort('acertos')" class="p-3 text-center cursor-pointer hover:bg-gray-700 transition">Acertos (%) <span id="sort-icon-acertos"></span></th>
-                                    <th onclick="setGradeSort('resumo')" class="p-3 text-center cursor-pointer hover:bg-gray-700 transition">Resumo? <span id="sort-icon-resumo"></span></th>
+                                    <th onclick="setGradeSort('hierarquia')" class="p-3 text-left cursor-pointer hover:bg-gray-700 transition">Hierarquia <span id="sort-icon-hierarquia"></span></th>
+                                    <th onclick="setGradeSort('ciclo')" class="p-3 text-left cursor-pointer hover:bg-gray-700 transition">Ciclo <span id="sort-icon-ciclo"></span></th>
+                                    <th onclick="setGradeSort('total_questoes')" class="p-3 text-center cursor-pointer hover:bg-gray-700 transition">Questões <span id="sort-icon-total_questoes"></span></th>
+                                    <th onclick="setGradeSort('tentativas')" class="p-3 text-center cursor-pointer hover:bg-gray-700 transition">Feitas <span id="sort-icon-tentativas"></span></th>
+                                    <th onclick="setGradeSort('acertos')" class="p-3 text-center cursor-pointer hover:bg-gray-700 transition">Acertos <span id="sort-icon-acertos"></span></th>
+                                    <th onclick="setGradeSort('resumo')" class="p-3 text-center cursor-pointer hover:bg-gray-700 transition">Resumo <span id="sort-icon-resumo"></span></th>
                                     <th class="p-3 text-center">Ações</th>
                                 </tr>
                             </thead>
                             <tbody id="tbody-bib-grade" class="divide-y divide-gray-700/50 text-gray-300">
                                 <tr>
-                                    <td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,90vw)] whitespace-normal">Carregando dados da grade...</div></td>
+                                    <td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,calc(100vw-8rem))] whitespace-normal">Carregando dados da grade...</div></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -4516,7 +4545,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             </thead>
                             <tbody id="tbody-estoque-questoes" class="divide-y divide-gray-700 text-gray-300">
                                 <tr>
-                                    <td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,90vw)] whitespace-normal">Carregando estoque de questões...</div></td>
+                                    <td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,calc(100vw-8rem))] whitespace-normal">Carregando estoque de questões...</div></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -4577,19 +4606,17 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <table class="tabela-simples tabela-erros w-full max-w-full text-left text-xs">
                                 <thead class="bg-gray-700 text-gray-300  font-mono">
                                     <tr>
-                                        <th class="p-2 w-[4%]">ID</th>
-                                        <th class="p-2 w-[7%]">Data</th>
-                                        <th class="p-2 w-[8%]">Matéria</th>
-                                        <th class="p-2 w-[9%]">Assunto</th>
-                                        <th class="p-2 w-[15%]">Questão/Fonte</th>
-                                        <th class="p-2 w-[7%]">Tipo Erro</th>
-                                        <th class="p-2 w-[10%]">O Que Errei?</th>
-                                        <th class="p-2 w-[10%]">Regra / Aprendizado</th>
-                                        <th class="p-2 w-[5%] text-center">Reinc.</th>
-                                        <th class="p-2 w-[8%]">Status</th>
-                                        <th class="p-2 w-[7%]">Próx. Rev.</th>
-                                        <th class="p-2 w-[5%]">Observações</th>
-                                        <th class="p-2 w-[5%] text-center">Ações</th>
+                                        <th class="p-2 w-[10%]">Data</th>
+                                        <th class="p-2 w-[11%]">Matéria</th>
+                                        <th class="p-2 w-[10%]">Assunto</th>
+                                        <th class="p-2 w-[12%]">Questão</th>
+                                        <th class="p-2 w-[9%]">Tipo</th>
+                                        <th class="p-2 w-[10%]">O que errei</th>
+                                        <th class="p-2 w-[9%]">Regra</th>
+                                        <th class="p-2 w-[6%] text-center">Reinc.</th>
+                                        <th class="p-2 w-[10%]">Revisão</th>
+                                        <th class="p-2 w-[10%]">Obs.</th>
+                                        <th class="p-2 w-[3%]"><span class="sr-only">Ações</span></th>
                                     </tr>
                                 </thead>
                                 <tbody id="table-todos-erros" class="divide-y divide-gray-750 font-mono">
@@ -5972,6 +5999,19 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <div class="cfg-colunas">
 <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 w-full max-w-full min-w-0 overflow-hidden">
                         <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
+                            <i data-lucide="clipboard-check" class="w-5 h-5 text-gray-400"></i>
+                            <span>Correção dos registros de estudo</span>
+                        </h3>
+                        <p class="text-xs text-gray-400">Corrige o simulado de outubro, o status de questões já respondidas e as questões cadastradas em dobro. Antes de aplicar, mostra a prévia e baixa um backup JSON completo.</p>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button onclick="abrirPreviaRegistros()" class="bg-gray-700 hover:bg-gray-600 text-white text-sm font-semibold px-4 py-2 rounded-lg flex items-center gap-2 transition-colors">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                                Ver prévia da correção
+                            </button>
+                        </div>
+                    </div>
+<div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 w-full max-w-full min-w-0 overflow-hidden">
+                        <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
                             <i data-lucide="eraser" class="w-5 h-5 text-gray-400"></i>
                             <span>Limpeza do Caderno de Erros</span>
                         </h3>
@@ -6085,6 +6125,19 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             <div class="p-5 border-t border-gray-700 flex justify-end gap-3">
                 <button onclick="fecharCorrecaoEstoque()" class="bg-gray-700 hover:bg-gray-600 text-white text-sm px-4 py-2 rounded-lg">Cancelar</button>
                 <button id="btn-correcao-aplicar" onclick="aplicarCorrecaoEstoque()" class="bg-gray-100 hover:bg-white text-gray-900 text-sm font-semibold px-4 py-2 rounded-lg disabled:opacity-40">Gerar backup e aplicar</button>
+            </div>
+        </div>
+    </div>
+    <div id="modal-registros" class="fixed inset-0 bg-black/75 flex items-center justify-center z-50 hidden p-4">
+        <div class="bg-gray-800 border border-gray-700 rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+            <div class="p-5 border-b border-gray-700 flex justify-between items-center">
+                <h3 class="text-[16px] font-medium text-gray-100">Prévia da correção dos registros</h3>
+                <button onclick="fecharRegistros()" class="text-gray-400 hover:text-white" aria-label="Fechar"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div id="registros-corpo" class="p-5 overflow-y-auto space-y-4 text-sm text-gray-200 custom-scrollbar"></div>
+            <div class="p-5 border-t border-gray-700 flex justify-end gap-3">
+                <button onclick="fecharRegistros()" class="bg-gray-700 hover:bg-gray-600 text-white text-sm px-4 py-2 rounded-lg transition-colors">Cancelar</button>
+                <button id="btn-registros-aplicar" onclick="aplicarRegistros()" class="bg-gray-100 hover:bg-white text-gray-900 text-sm font-semibold px-4 py-2 rounded-lg transition-colors disabled:opacity-40">Gerar backup e aplicar</button>
             </div>
         </div>
     </div>
@@ -7627,7 +7680,9 @@ const initDB = () => {
                         (eAss.target.result || []).forEach(a => { indexAssunto[a.id] = a; });
 
                         // Filter attempts by date range
+                        const filtroTeste = criarFiltroMateriaTeste(Object.values(indexMateria));
                         const filteredAttempts = attempts.filter(att => {
+                            if (filtroTeste.assunto(indexAssunto[att.assunto_id])) return false;
                             if (!att.data) return true;
                             const attDt = String(att.data).split('T')[0];
                             if (startDateStr && attDt < startDateStr) return false;
@@ -7642,8 +7697,8 @@ const initDB = () => {
                         let statsByMateria = {}; // mId -> { corretas, incorretas, total, assuntos: { assId -> { corretas, incorretas, total } } }
 
                         filteredAttempts.forEach(att => {
-                            const isCorrect = att.acertou === true || att.resultado === 'Correto' || att.resultado === 'Correta' || att.resultado === 'certo';
-                            const isIncorrect = att.acertou === false || att.resultado === 'Errado' || att.resultado === 'Incorreto' || att.resultado === 'errado';
+                            const isCorrect = tentativaCerta(att);
+                            const isIncorrect = tentativaErrada(att);
 
                             if (isCorrect) {
                                 latestAttemptByQuestao[att.questao_id] = 'Correto';
@@ -7855,7 +7910,8 @@ const initDB = () => {
             transaction.objectStore('materias').getAll().onsuccess = (eMat) => {
                 const todasMaterias = eMat.target.result || [];
                 // Só matérias de nível 1 (raiz) no filtro — evita listar subassuntos bem específicos
-                const materiasRaiz = todasMaterias.filter(m => !m.parent_id || m.nivel === 1 || m.nivel === "1")
+                const filtroTeste = criarFiltroMateriaTeste(todasMaterias);
+                const materiasRaiz = todasMaterias.filter(m => (!m.parent_id || m.nivel === 1 || m.nivel === "1") && !filtroTeste.materia(m.id))
                     .slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' }));
 
                 // Preenche o select de matérias preservando a seleção atual
@@ -7873,6 +7929,7 @@ const initDB = () => {
                         const tentativas = (eHist.target.result || []).filter(att => {
                             if (!att.data) return false;
                             const ass = indexAssunto[att.assunto_id];
+                            if (filtroTeste.assunto(ass)) return false;
                             if (materiaFiltro !== 'todas') {
                                 if (!ass) return false;
                                 const raizId = getRootMateriaGeralId(ass.materia_id, todasMaterias);
@@ -7886,7 +7943,7 @@ const initDB = () => {
                             const dataStr = String(att.data).split('T')[0];
                             const chave = modo === 'mes' ? dataStr.slice(0, 7) : _evolucaoChaveSemana(dataStr);
                             if (!buckets[chave]) buckets[chave] = { corretas: 0, total: 0 };
-                            const isCorrect = att.acertou === true || att.resultado === 'Correto' || att.resultado === 'Correta';
+                            const isCorrect = tentativaCerta(att);
                             buckets[chave].total++;
                             if (isCorrect) buckets[chave].corretas++;
                         });
@@ -8235,6 +8292,49 @@ const initDB = () => {
             });
         };
         window.filtrarCheckboxesSimulado = filtrarCheckboxesSimulado;
+
+        // Regra única de acerto: vale em todas as telas. O resultado escrito manda; registros antigos
+        // que só têm o campo "acertou" continuam sendo lidos.
+        const tentativaCerta = (t) => {
+            const res = String((t && t.resultado) || '').trim().toLowerCase();
+            if (res) return ['correto', 'correta', 'certo', 'certa'].includes(res);
+            return !!t && (t.acertou === true || t.acertou === 1);
+        };
+        const tentativaErrada = (t) => {
+            const res = String((t && t.resultado) || '').trim().toLowerCase();
+            if (res) return ['errado', 'errada', 'incorreto', 'incorreta'].includes(res);
+            return !!t && (t.acertou === false || t.acertou === 0);
+        };
+        const statusQuestaoCerta = (q) => !!q && (q.status === 'Correta' || q.status === 'Certa');
+        const rotuloStatusQuestao = (q) => statusQuestaoCerta(q) ? 'Correta' : (!q || !q.status || q.status === 'Nao Feita') ? 'Não feita' : q.status;
+        window.tentativaCerta = tentativaCerta;
+
+        // Matéria "Teste" (rascunho): fica no sistema, mas fora de qualquer estatística.
+        const criarFiltroMateriaTeste = (materias) => {
+            const ids = new Set((materias || []).filter(m => String(m.nome || '').trim().toLowerCase() === 'teste').map(m => Number(m.id)));
+            const materia = (id) => ids.size > 0 && (ids.has(Number(id)) || ids.has(Number(getRootMateriaGeralId(id, materias))));
+            return { materia, assunto: (ass) => !!ass && materia(ass.materia_id) };
+        };
+
+        // Assuntos ligados aos concursos em foco; null = nenhum concurso em foco (não filtra).
+        const assuntosPermitidosPeloFoco = (concursos, pesos, concursoMateria, assuntos, materias) => {
+            const focoIds = getConcursosFocoIdsAtivos(concursos);
+            if (focoIds.length === 0) return null;
+            const permitidos = new Set();
+            const materiasInteiras = new Set();
+            focoIds.forEach(concId => {
+                const filtro = getConcursoLinkedSubjects(concId, pesos, concursoMateria, assuntos, materias);
+                if (!filtro || filtro.isEmpty) return;
+                filtro.fullMateriaIds.forEach(id => materiasInteiras.add(Number(id)));
+                filtro.specificAssuntoIds.forEach(id => permitidos.add(Number(id)));
+            });
+            assuntos.forEach(a => {
+                const ids = [a.materia_id, a.materia_l1_id, a.materia_l2_id, a.materia_l3_id, a.materia_l4_id]
+                    .filter(id => id !== null && id !== undefined && id !== "").map(Number);
+                if (ids.some(id => materiasInteiras.has(id))) permitidos.add(Number(a.id));
+            });
+            return permitidos;
+        };
 
         const getRootMateriaGeralId = (materiaId, allMaterias) => {
             if (!materiaId || !allMaterias) return 0;
@@ -8792,7 +8892,7 @@ const initDB = () => {
 
             // Answered / Errored Sets
             const answeredQuestaoIds = new Set(allHist.map(h => Number(h.questao_id)));
-            const erroredQuestaoIds = new Set(allHist.filter(h => h.acertou === false || h.resultado === 'Incorreto' || h.resultado === 'Errado').map(h => Number(h.questao_id)));
+            const erroredQuestaoIds = new Set(allHist.filter(tentativaErrada).map(h => Number(h.questao_id)));
 
             // Filter questions
             const pool = allQuestoes.filter(q => {
@@ -8922,7 +9022,7 @@ const initDB = () => {
             allAssuntos.forEach(a => assMap[a.id] = a);
 
             const answeredQuestaoIds = new Set(allHist.map(h => Number(h.questao_id)));
-            const erroredQuestaoIds = new Set(allHist.filter(h => h.acertou === false || h.resultado === 'Incorreto' || h.resultado === 'Errado').map(h => Number(h.questao_id)));
+            const erroredQuestaoIds = new Set(allHist.filter(tentativaErrada).map(h => Number(h.questao_id)));
 
             let prioChainBancas = [];
             for (let i = 1; i <= 10; i++) {
@@ -9578,13 +9678,15 @@ const initDB = () => {
             if (!db || !currentSimuladoState) return;
             syncAllSimuladoDraftsFromDOM();
 
-            const storesToOpen = ['simulados', 'historico_tentativas'];
+            const storesToOpen = ['simulados', 'historico_tentativas', 'questoes'];
             if (db.objectStoreNames.contains('assuntos')) storesToOpen.push('assuntos');
 
             const tx = db.transaction(storesToOpen, 'readwrite');
             const simStore = tx.objectStore('simulados');
             const histStore = tx.objectStore('historico_tentativas');
             const assStore = db.objectStoreNames.contains('assuntos') ? tx.objectStore('assuntos') : null;
+
+            const questSimStore = tx.objectStore('questoes');
 
             const items = Object.values(currentSimuladoState.respostas);
             const total = items.length;
@@ -9623,6 +9725,15 @@ const initDB = () => {
                                 }
 
                                 const isAcerto = item.acertou === true;
+
+                                // A questão passa a constar como respondida também fora do simulado.
+                                questSimStore.get(q.id).onsuccess = (eQ) => {
+                                    const qBanco = eQ.target.result;
+                                    const novo = isAcerto ? 'Correta' : 'Errada';
+                                    if (!qBanco || qBanco.status === novo) return;
+                                    qBanco.status = novo;
+                                    questSimStore.put(qBanco);
+                                };
 
                                 histStore.add({
                                     simulado_id: currentSimuladoState.id,
@@ -13074,7 +13185,7 @@ tbodyHtml += `
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                         <span class="text-xxs px-2 py-0.5 rounded-full border ${praticado ? 'bg-green-950 text-green-300 border-green-800' : 'bg-gray-800 text-gray-500 border-gray-700'}">${praticado ? qtd + ' tentativa' + (qtd > 1 ? 's' : '') : 'não praticado'}</span>
-                        <button onclick="abrirTentativaDiscursiva(${t.id})" class="text-xs bg-purple-700 hover:bg-purple-600 text-white font-medium px-3 py-1.5 rounded-lg">Praticar</button>
+                        <button onclick="abrirTentativaDiscursiva(${t.id})" class="text-xs bg-gray-700 hover:bg-gray-600 text-gray-100 font-medium px-3 py-1.5 rounded-lg transition-colors">Praticar</button>
                     </div>
                 </div>`;
             }).join('');
@@ -14584,7 +14695,8 @@ const loadAllData = () => {
                         return m.nivel === 1 || m.nivel === "1" || !m.parent_id || m.parent_id === null || m.parent_id === "null" || m.parent_id === "undefined" || m.nivel === undefined || m.nivel === null || m.nivel === "undefined" || m.nivel === "null";
                     });
                     const nomeById = {};
-                    roots.forEach(m => { nomeById[m.id] = m.nome; });
+                    const filtroTeste = criarFiltroMateriaTeste(materias);
+                    roots.filter(m => !filtroTeste.materia(m.id)).forEach(m => { nomeById[m.id] = m.nome; });
 
                     tx.objectStore('questoes').getAll().onsuccess = (eQ) => {
                         const questoes = eQ.target.result || [];
@@ -14906,7 +15018,7 @@ const loadAllData = () => {
                 materias.forEach(m => { 
                     indexMat[m.id] = m.nome;
                     const isRoot = m.nivel === 1 || m.nivel === "1" || !m.parent_id || m.parent_id === null || m.parent_id === "null" || m.parent_id === "undefined" || m.nivel === undefined || m.nivel === null || m.nivel === "undefined" || m.nivel === "null";
-                    if (isRoot) {
+                    if (isRoot && String(m.nome || '').trim().toLowerCase() !== 'teste') {
                         mainMateriasCount++;
                     }
                 });
@@ -15127,7 +15239,11 @@ const loadAllData = () => {
             let indexAssunto = {};
             assStore.getAll().onsuccess = (eAss) => {
                 const assuntos = eAss.target.result;
-                const elKpiAss = document.getElementById('kpi-assuntos'); if (elKpiAss) elKpiAss.innerText = assuntos.length;
+                matStore.getAll().onsuccess = (eMt) => {
+                    const filtroTeste = criarFiltroMateriaTeste(eMt.target.result || []);
+                    const elKpiAss = document.getElementById('kpi-assuntos');
+                    if (elKpiAss) elKpiAss.innerText = assuntos.filter(a => !filtroTeste.assunto(a)).length;
+                };
                 assuntos.forEach(a => { indexAssunto[a.id] = a; });
 
                 // Count Revisões Hoje (Excludes 0 questions & Hibernated - v71) - NESTED to prevent async race conditions
@@ -15182,16 +15298,18 @@ const loadAllData = () => {
             };
 
             // Count Erros Hoje
-            let activeErrosCount = 0;
-            errStore.openCursor().onsuccess = (e) => {
-                const cursor = e.target.result;
-                if (cursor) {
-                    const err = cursor.value;
-                    if (err.status === 'Ativo' && err.proxima_revisao <= todayStr) {
-                        activeErrosCount++;
-                    }
-                    cursor.continue();
-                } else {
+            // Mesma conta da tela Caderno de Erros: só assuntos dos concursos em foco.
+            const lerTudo = (nome) => new Promise(ok => { db.transaction([nome], 'readonly').objectStore(nome).getAll().onsuccess = (e) => ok(e.target.result || []); });
+            Promise.all(['caderno_erros', 'questoes', 'assuntos', 'materias', 'concursos', 'concurso_materia', 'concurso_pesos'].map(lerTudo)).then(([erros, questoes, assuntos, materias, concursos, concMat, pesos]) => {
+                const permitidos = assuntosPermitidosPeloFoco(concursos, pesos, concMat, assuntos, materias);
+                const assuntoDaQuestao = new Map(questoes.map(q => [Number(q.id), q.assunto_id]));
+                const activeErrosCount = erros.filter(err => {
+                    if (err.status !== 'Ativo' || typeof err.proxima_revisao !== 'string' || !err.proxima_revisao || err.proxima_revisao > todayStr) return false;
+                    if (!permitidos) return true;
+                    const aid = assuntoDaQuestao.has(Number(err.questao_id)) ? assuntoDaQuestao.get(Number(err.questao_id)) : err.assunto_id;
+                    return permitidos.has(Number(aid));
+                }).length;
+                {
                     // Item 2: caderno_erros agora carrega em segundo plano — mesmo tratamento
                     // de "…" em vez de 0/escondido enquanto não chegou.
                     const aindaCarregandoErros = window.__dadosPesadosProntos === false;
@@ -15212,7 +15330,7 @@ const loadAllData = () => {
                         badge.classList.add('hidden');
                     }
                 }
-            };
+            }).catch(err => console.error('[erros pendentes]', err));
         };
 
                 };
@@ -15356,8 +15474,8 @@ const loadAllData = () => {
             }
 
             if (isNewContainer && !select1.value) {
-                setPlaceholder(select2, "Selecione o Assunto");
-                setPlaceholder(select3, "Selecione o Subassunto");
+                setPlaceholder(select2, "Selecione o Assunto Geral");
+                setPlaceholder(select3, "Selecione o Assunto Específico");
                 setPlaceholder(select4, "Selecione o Subassunto");
                 select2.disabled = true;
                 select3.disabled = true;
@@ -15370,8 +15488,8 @@ const loadAllData = () => {
                 originalSelect._cascadeIsSyncing = true;
 
                 const mIdStr = String(select1.value || "");
-                setPlaceholder(select2, "Selecione o Assunto");
-                setPlaceholder(select3, "Selecione o Subassunto");
+                setPlaceholder(select2, "Selecione o Assunto Geral");
+                setPlaceholder(select3, "Selecione o Assunto Específico");
                 setPlaceholder(select4, "Selecione o Subassunto");
 
                 select3.disabled = true;
@@ -15429,7 +15547,7 @@ const loadAllData = () => {
 
                 const mIdStr = String(select1.value || "");
                 const l2Val = (select2.value || "").trim();
-                setPlaceholder(select3, "Selecione o Subassunto");
+                setPlaceholder(select3, "Selecione o Assunto Específico");
                 setPlaceholder(select4, "Selecione o Subassunto");
 
                 select4.disabled = true;
@@ -15564,8 +15682,8 @@ const loadAllData = () => {
 
                 if (!idStr) {
                     select1.value = "";
-                    setPlaceholder(select2, "Selecione o Assunto");
-                    setPlaceholder(select3, "Selecione o Subassunto");
+                    setPlaceholder(select2, "Selecione o Assunto Geral");
+                    setPlaceholder(select3, "Selecione o Assunto Específico");
                     setPlaceholder(select4, "Selecione o Subassunto");
                     select2.value = "";
                     select3.value = "";
@@ -16732,7 +16850,7 @@ const loadAllData = () => {
                     const processSessaoQuestions = (allQ, allHist = []) => {
                         const todas = allQ.filter(q => parseInt(q.assunto_id) === targetAssId);
                         const answeredQuestaoIds = new Set(allHist.map(h => Number(h.questao_id)));
-                        const erroredQuestaoIds = new Set(allHist.filter(h => h.acertou === false || h.resultado === 'Incorreto' || h.resultado === 'Errado').map(h => Number(h.questao_id)));
+                        const erroredQuestaoIds = new Set(allHist.filter(tentativaErrada).map(h => Number(h.questao_id)));
 
                         let prioChainBancas = [];
                         for (let i = 1; i <= 10; i++) {
@@ -16854,7 +16972,7 @@ const loadAllData = () => {
                         <div class="flex flex-wrap justify-between items-center gap-x-2 gap-y-1 pb-3 border-b border-gray-700">
                             <span class="text-sm text-blue-400 font-medium font-mono flex flex-wrap items-center gap-2">
                                 <span>Questão #${idx+1}</span>
-                                <span class="px-1.5 py-0.5 rounded text-[11px] font-medium ${q.status === 'Correta' ? 'bg-green-950/50 text-green-400 border border-green-950' : q.status === 'Errada' ? 'bg-red-950/50 text-red-400 border border-red-950' : 'bg-gray-900 text-gray-500 border border-gray-800'}">${q.status}</span>
+                                <span class="px-1.5 py-0.5 rounded text-[11px] font-medium ${statusQuestaoCerta(q) ? 'bg-green-950/50 text-green-400 border border-green-950' : q.status === 'Errada' ? 'bg-red-950/50 text-red-400 border border-red-950' : 'bg-gray-900 text-gray-500 border border-gray-800'}">${rotuloStatusQuestao(q)}</span>
                                 <span class="text-gray-400 text-xs font-sans font-normal">(${q.vezes_feita || 0}x feitas)</span>
                             </span>
                             <span id="label-sessao-status-${q.id}" class="text-xxs  bg-gray-900 px-2 py-0.5 rounded font-medium font-mono text-gray-400 shrink-0">Pendente</span>
@@ -17961,30 +18079,15 @@ const loadAllData = () => {
                     // Monta o conjunto de assuntos permitidos pelo(s) concurso(s) em foco (mesma
                     // lógica já usada em Simulado/Discursivas/Questões Aleatórias). Se não houver
                     // concurso em foco selecionado, não filtra (mantém comportamento anterior).
-                    const focoIds = (typeof getConcursosFocoIdsAtivos === 'function') ? getConcursosFocoIdsAtivos(concursosData) : [];
-                    let assuntoIdsFocoPermitidos = null;
-                    if (focoIds.length > 0 && typeof getConcursoLinkedSubjects === 'function') {
-                        assuntoIdsFocoPermitidos = new Set();
-                        const materiaIdsFocoFull = new Set();
-                        focoIds.forEach(concId => {
-                            const filtro = getConcursoLinkedSubjects(concId, concursoPesosData, concursoMateriaData, assuntosData, materiasData);
-                            if (!filtro || filtro.isEmpty) return;
-                            filtro.fullMateriaIds.forEach(id => materiaIdsFocoFull.add(id));
-                            filtro.specificAssuntoIds.forEach(id => assuntoIdsFocoPermitidos.add(id));
-                        });
-                        assuntosData.forEach(a => {
-                            if (assuntoIdsFocoPermitidos.has(Number(a.id))) return;
-                            const aMatIds = [a.materia_id, a.materia_l1_id, a.materia_l2_id, a.materia_l3_id, a.materia_l4_id]
-                                .filter(id => id !== null && id !== undefined && id !== "")
-                                .map(id => Number(id));
-                            if (aMatIds.some(mId => materiaIdsFocoFull.has(mId))) assuntoIdsFocoPermitidos.add(Number(a.id));
-                        });
-                    }
+                    const assuntoIdsFocoPermitidos = assuntosPermitidosPeloFoco(concursosData, concursoPesosData, concursoMateriaData, assuntosData, materiasData);
 
                     let errosPendentes = [];
                     errosData.forEach(err => {
                         if (err.status === 'Ativo' && err.proxima_revisao && typeof err.proxima_revisao === 'string' && err.proxima_revisao <= todayStr) {
-                            const q = indexQuestao[err.questao_id] || {};
+                            // Erro cuja questão foi excluída: usa o enunciado e o gabarito guardados nele.
+                            const q = indexQuestao[err.questao_id] || (err.enunciado
+                                ? { id: err.questao_id, assunto_id: err.assunto_id, enunciado: err.enunciado, gabarito: err.gabarito, comentarios: err.comentarios }
+                                : {});
                             const ass = indexAssunto[q.assunto_id] || {};
 
                             if (assuntoIdsFocoPermitidos && !assuntoIdsFocoPermitidos.has(Number(ass.id))) return;
@@ -18159,7 +18262,7 @@ const loadAllData = () => {
                     });
 
                     if (errosFiltrados.length === 0) {
-                        tbody.innerHTML = `<tr><td colspan="13" class="p-4 text-center text-gray-500">${errosData.length === 0 ? 'Nenhum registro cadastrado no seu caderno de erros ainda.' : 'Nenhum registro atende aos filtros selecionados.'}</td></tr>`;
+                        tbody.innerHTML = `<tr><td colspan="11" class="p-4 text-center text-gray-500">${errosData.length === 0 ? 'Nenhum registro cadastrado no seu caderno de erros ainda.' : 'Nenhum registro atende aos filtros selecionados.'}</td></tr>`;
                     } else {
                         // Monta todas as linhas num array e insere tudo de uma vez só (muito mais leve
                         // no celular do que ir fazendo tbody.innerHTML += ... a cada item do laço).
@@ -18171,24 +18274,23 @@ const loadAllData = () => {
                             const assFullName = typeof getFullSubassuntoName === 'function' ? getFullSubassuntoName(ass) : (ass.nome_assunto || "Excluído");
                             return `
                                 <tr class="hover:bg-gray-750 text-xxs linha-simples">
-                                    <td class="p-2 font-mono font-medium text-gray-400">#${err.id}</td>
-                                    <td class="p-2" data-rot="Data">${safeFormatDate(err.data_erro)}</td>
+                                    <td class="p-2 whitespace-nowrap"><span class="block">${safeFormatDate(err.data_erro)}</span><span class="block text-gray-500 mt-1">#${err.id}</span></td>
                                     <td class="p-2 font-semibold text-blue-400" data-rot="Matéria">${escHtml(mNome)}</td>
                                     <td class="p-2 font-medium" data-rot="Assunto" title="${escHtml(assFullName)}">${escHtml(assFullName)}</td>
-                                    <td class="p-2 celula-longa" data-rot="Questão/Fonte" title="${escHtml(q.enunciado || '')}">
-                                        ${q.banca ? `[${q.banca}] ` : ""}${q.enunciado || "Excluído"}
+                                    <td class="p-2 td-longa" data-rot="Questão/Fonte" title="${escHtml(q.enunciado || err.enunciado || '')}">
+                                        <div class="celula-longa">${q.banca ? `[${q.banca}] ` : ""}${q.enunciado || err.enunciado || "Excluído"}</div>
                                     </td>
                                     <td class="p-2 font-medium text-yellow-500" data-rot="Tipo de erro">${err.tipo_erro || "—"}</td>
-                                    <td class="p-2 text-red-300 celula-longa" data-rot="O que errei" title="${escHtml(err.o_que_errei || '')}">${err.o_que_errei || "—"}</td>
-                                    <td class="p-2 text-green-300 celula-longa" data-rot="Regra / aprendizado" title="${escHtml(err.regra_correta || '')}">${err.regra_correta || "—"}</td>
+                                    <td class="p-2 text-red-300 td-longa" data-rot="O que errei" title="${escHtml(err.o_que_errei || '')}"><div class="celula-longa">${err.o_que_errei || "—"}</div></td>
+                                    <td class="p-2 text-green-300 td-longa" data-rot="Regra / aprendizado" title="${escHtml(err.regra_correta || '')}"><div class="celula-longa">${err.regra_correta || "—"}</div></td>
                                     <td class="p-2 font-mono font-medium text-center text-red-400" data-rot="Reincidências">${err.reincidencia}</td>
-                                    <td class="p-2" data-rot="Status">
+                                    <td class="p-2" data-rot="Próxima revisão">
                                         <span class="px-2 py-0.5 rounded text-xxs font-medium whitespace-nowrap inline-block ${err.status === 'Ativo' ? 'bg-yellow-950/50 text-yellow-400 border border-yellow-850' : 'bg-green-950/50 text-green-400 border border-green-800'}">
                                             ${err.status}
                                         </span>
+                                        <span class="block whitespace-nowrap text-gray-300 mt-2">${safeFormatDate(err.proxima_revisao)}</span>
                                     </td>
-                                    <td class="p-2 font-mono text-gray-300" data-rot="Próxima revisão">${safeFormatDate(err.proxima_revisao)}</td>
-                                    <td class="p-2 celula-longa" data-rot="Observações" title="${escHtml(err.observacoes || '')}">${err.observacoes || ""}</td>
+                                    <td class="p-2 td-longa" data-rot="Observações" title="${escHtml(err.observacoes || '')}"><div class="celula-longa">${err.observacoes || "—"}</div></td>
                                     <td class="p-2 text-center">
                                         <button onclick="excluirRegistroCadernoErros(${err.id})" class="text-gray-500 hover:text-red-400 transition p-1 rounded hover:bg-red-950/40" title="Excluir do Caderno de Erros (não apaga a questão)">
                                             <i data-lucide="trash-2" class="w-4 h-4"></i>
@@ -18539,7 +18641,7 @@ const loadAllData = () => {
                         histStore.getAll().onsuccess = (eHist) => {
                             const attempts = eHist.target.result.filter(att => att.assunto_id === id);
                             const total = attempts.length;
-                            const correct = attempts.filter(att => att.resultado === 'Correto').length;
+                            const correct = attempts.filter(tentativaCerta).length;
                             const rate = total > 0 ? (correct / total) * 100 : null;
 
                             const configTeor = getTeoricaIntervals();
@@ -19731,7 +19833,7 @@ const loadAllData = () => {
                     const lista = porAssunto[aid].slice().sort((x, y) => String(x.data || '').localeCompare(String(y.data || '')) || ((x.id || 0) - (y.id || 0)));
                     const n = lista.length;
                     if (n < minTent) return;
-                    const acertos = (arr) => arr.filter(h => h.resultado === 'Correto' || h.acertou === true).length;
+                    const acertos = (arr) => arr.filter(tentativaCerta).length;
                     const total = (acertos(lista) / n) * 100;
                     if (total >= limiar) return;
                     const m = Math.min(10, Math.floor(n / 2));
@@ -20196,7 +20298,7 @@ const loadAllData = () => {
             tbody.innerHTML = "";
 
             if (!selectVal) {
-                tbody.innerHTML = `<tr><td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,90vw)] whitespace-normal">Selecione um assunto para visualizar as questões.</div></td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,calc(100vw-8rem))] whitespace-normal">Selecione um assunto para visualizar as questões.</div></td></tr>`;
                 return;
             }
 
@@ -20227,15 +20329,15 @@ const loadAllData = () => {
                     cursor.continue();
                 } else {
                     if (list.length === 0) {
-                        tbody.innerHTML = `<tr><td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,90vw)] whitespace-normal">Nenhuma questão corresponde aos filtros aplicados.</div></td></tr>`;
+                        tbody.innerHTML = `<tr><td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,calc(100vw-8rem))] whitespace-normal">Nenhuma questão corresponde aos filtros aplicados.</div></td></tr>`;
                     } else {
                         list.forEach(q => {
                             tbody.innerHTML += `
                                 <tr class="hover:bg-gray-750 text-xxs">
                                     <td class="p-2.5 font-mono font-medium text-gray-400">#${q.id}</td>
                                     <td class="p-2.5">
-                                        <span class="px-2 py-0.5 rounded text-xxs font-medium whitespace-nowrap ${q.status === 'Correta' ? 'bg-green-950/50 text-green-400 border border-green-800' : q.status === 'Errada' ? 'bg-red-950/50 text-red-400 border border-red-950' : 'bg-gray-900 text-gray-400 border border-gray-750'}">
-                                            ${q.status}
+                                        <span class="px-2 py-0.5 rounded text-xxs font-medium whitespace-nowrap ${statusQuestaoCerta(q) ? 'bg-green-950/50 text-green-400 border border-green-800' : q.status === 'Errada' ? 'bg-red-950/50 text-red-400 border border-red-950' : 'bg-gray-900 text-gray-400 border border-gray-750'}">
+                                            ${rotuloStatusQuestao(q)}
                                         </span>
                                     </td>
                                     <td class="p-2.5 text-blue-400 font-semibold max-w-[120px] truncate" title="${q.banca || ''}">${q.banca || '<span class="text-gray-600">N/A</span>'}</td>
@@ -20516,7 +20618,7 @@ const loadAllData = () => {
                                     attsByAssunto[att.assunto_id] = { corretas: 0, total: 0 };
                                 }
                                 attsByAssunto[att.assunto_id].total++;
-                                if (att.resultado === 'Correto') {
+                                if (tentativaCerta(att)) {
                                     attsByAssunto[att.assunto_id].corretas++;
                                 }
                             });
@@ -20571,7 +20673,7 @@ const loadAllData = () => {
                                     filterL4 = document.getElementById('select-filter-grade-l4') ? document.getElementById('select-filter-grade-l4').value : "";
 
                                     if (assuntos.length === 0) {
-                                        tableBody.innerHTML = `<tr><td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,90vw)] whitespace-normal">Nenhum assunto cadastrado ainda.</div></td></tr>`;
+                                        tableBody.innerHTML = `<tr><td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,calc(100vw-8rem))] whitespace-normal">Nenhum assunto cadastrado ainda.</div></td></tr>`;
                                         return;
                                     }
 
@@ -20656,7 +20758,7 @@ const loadAllData = () => {
                                     });
 
                                     if (gradeData.length === 0) {
-                                        tableBody.innerHTML = `<tr><td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,90vw)] whitespace-normal">Nenhum assunto corresponde aos filtros selecionados.</div></td></tr>`;
+                                        tableBody.innerHTML = `<tr><td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,calc(100vw-8rem))] whitespace-normal">Nenhum assunto corresponde aos filtros selecionados.</div></td></tr>`;
                                         return;
                                     }
 
@@ -20678,22 +20780,22 @@ const loadAllData = () => {
                                                 <td class="p-3 text-gray-300 font-medium align-middle" data-rot="Concurso(s)">${item.concursosStr}</td>
                                                 <td class="p-3 font-semibold text-blue-400 align-middle" data-rot="Matéria">${item.mNome}</td>
                                                 <td class="p-3 text-white font-medium align-middle" data-rot="Assunto geral">${item.sub1}</td>
-                                                <td class="p-3 text-gray-400 align-middle" data-rot="Hierarquia">${item.hierarchyStr}</td>
-                                                <td class="p-3 font-mono text-yellow-400 align-middle" data-rot="Ciclo">${item.levelStr}</td>
+                                                <td class="p-3 text-gray-400 align-middle" style="overflow-wrap: anywhere" data-rot="Hierarquia">${item.hierarchyStr}</td>
+                                                <td class="p-3 font-mono text-yellow-400 align-middle" data-rot="Ciclo">${String(item.levelStr).replace(/^([^(<]+)\s\(([^)]+)\)$/, '<span class="whitespace-nowrap">$1</span> <span class="whitespace-nowrap">($2)</span>')}</td>
                                                 <td class="p-3 text-center font-medium text-blue-300 align-middle font-mono" data-rot="Questões">${displayQuestoes}</td>
                                                 <td class="p-3 text-center font-medium text-gray-200 align-middle font-mono" data-rot="Tentativas">${displayFeitas}</td>
                                                 <td class="p-3 text-center align-middle font-mono" data-rot="Acertos"><span class="${pctClass}">${displayPct}</span></td>
                                                 <td class="p-3 text-center text-gray-300 align-middle" data-rot="Resumo">${item.hasHtml}</td>
                                                 <td class="p-3 text-center align-middle">
                                                     <div class="flex flex-wrap items-center justify-center gap-2">
-                                                        <button onclick="estudarAssuntoPelaGrade(${item.ass.id})" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium py-1.5 px-3 rounded shadow transition flex items-center space-x-1" title="Visualizar Resumos/PDFs">
+                                                        <button onclick="estudarAssuntoPelaGrade(${item.ass.id})" class="bg-gray-700 hover:bg-gray-600 text-gray-100 text-xs font-medium py-1.5 px-3 rounded-lg transition-colors flex items-center space-x-1" title="Visualizar Resumos/PDFs">
                                                             <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
                                                             <span>Estudar</span>
                                                         </button>
                                                         ${item.totalQuestoes > 0 ? `
-                                                        <button onclick="gerarRevisaoDiretaGrade(${item.ass.id})" class="bg-purple-600 hover:bg-purple-500 text-white text-xs font-medium py-1.5 px-3 rounded shadow transition flex items-center space-x-1" title="Fazer 5 questões deste assunto">
+                                                        <button onclick="gerarRevisaoDiretaGrade(${item.ass.id})" class="bg-gray-700 hover:bg-gray-600 text-gray-100 text-xs font-medium py-1.5 px-3 rounded-lg transition-colors flex items-center space-x-1" title="Fazer 5 questões deste assunto">
                                                             <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
-                                                            <span>Fazer Questões</span>
+                                                            <span>Questões</span>
                                                         </button>
                                                         ` : `
                                                         <button class="bg-gray-700 text-gray-500 text-xs font-medium py-1.5 px-3 rounded cursor-not-allowed flex items-center space-x-1" disabled title="Nenhuma questão cadastrada para este assunto">
@@ -21080,6 +21182,179 @@ const loadAllData = () => {
                 ${n > 40 ? `<p class="text-xs text-gray-500">Mostrando 40 de ${n} alterações.</p>` : ''}
                 <p class="text-xs text-gray-500">Antes de aplicar, o app baixa um backup JSON completo.</p>`;
             if (btn) { btn.disabled = n === 0; btn.textContent = 'Gerar backup e aplicar'; }
+        };
+
+        // ===== Correção dos registros de estudo (D1, D3, D6 e D8) =====
+        // Questões cadastradas duas vezes: [fica, sai]. Lista conferida uma a uma em 22/12/2026.
+        // Antes de aplicar, o app confirma que os dois enunciados continuam iguais.
+        const PARES_REPETIDOS = [[1120,1486],[1263,1205],[12399,12544],[12400,12545],[12401,12546],[12402,12547],[12403,12548],[12404,12549],[12405,12550],[12406,12551],[12407,12552],[12408,12553],[12409,12554],[12410,12555],[12411,12556],[12412,12557],[12413,12558],[12414,12559],[12415,12560],[12416,12561],[12417,12562],[12418,12563],[12419,12564],[12420,12565],[12421,12566],[12422,12497],[12423,12498],[12424,12499],[12425,12500],[12426,12501],[12427,12502],[12428,12503],[12429,12504],[12430,12505],[12431,12506],[12432,12507],[12433,12508],[12434,12509],[12435,12510],[12436,12511],[12437,12512],[12438,12513],[12439,12514],[12440,12515],[12441,12516],[12442,12517],[12443,12518],[12444,12519],[12445,12520],[12446,12521],[12447,12522],[12448,12523],[12449,12524],[12450,12525],[12451,12526],[12452,12527],[12453,12528],[12454,12529],[12455,12530],[12456,12531],[12457,12532],[12458,12533],[12459,12534],[12460,12535],[12461,12536],[12462,12537],[12463,12538],[12464,12539],[12465,12540],[12466,12541],[12467,12542],[12468,12543],[12469,12567],[12470,12568],[12471,12569],[12472,12570],[12473,12571],[12474,12572],[12475,12573],[12476,12574],[12477,12575],[12478,12576],[12479,12577],[12480,12578],[12481,12579],[12482,12580],[12483,12581],[12484,12582],[12485,12583],[12486,12584],[12487,12585],[12488,12586],[12489,12587],[12490,12588],[12491,12589],[12492,12590],[12493,12591],[12494,12592],[12495,12593],[12496,12594],[13143,34777],[1551,1520],[1552,1521],[1553,1522],[1554,1523],[1555,1524],[1556,1525],[1557,1526],[1558,1527],[1559,1528],[1560,1529],[1561,1530],[1562,1531],[1563,1532],[1564,1533],[1565,1534],[1566,1535],[1567,1536],[1568,1537],[1569,1538],[1570,1539],[1571,1540],[1572,1541],[1573,1542],[1574,1543],[1576,1545],[1577,1546],[1578,1547],[1579,1548],[1580,1549],[1581,1550],[16689,34874],[16843,19063],[31888,22954],[261,635],[3171,2982],[322,839],[324,841],[325,842],[326,843],[327,844],[328,845],[329,846],[330,847],[331,848],[332,849],[333,850],[334,851],[335,852],[336,853],[337,854],[338,855],[339,856],[340,857],[341,858],[342,859],[343,860],[344,861],[345,862],[346,863],[347,864],[348,865],[349,866],[350,867],[351,868],[352,869],[353,870],[354,871],[355,872],[356,873],[357,874],[358,875],[359,876],[360,877],[361,878],[362,879],[363,880],[364,881],[365,882],[366,883],[367,884],[368,885],[369,886],[370,887],[371,888],[372,889],[373,890],[374,891],[375,892],[649,5165],[652,5175],[653,5176],[519,583]];
+        // A 349 estava em Administração Pública, mas trata de provisões (CPC 25).
+        const NOVO_ASSUNTO_DA_QUESTAO = { 349: 6 };
+
+        const normalizarEnunciado = (t) => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, '');
+
+        const montarPlanoRegistros = (d) => {
+            const q = new Map(d.questoes.map(x => [Number(x.id), x]));
+            const plano = { historico: new Map(), questoes: new Map(), erros: new Map(), insights: new Map(), excluirQuestoes: [], excluirErros: [], simulado: [], selo: [], naoFeitas: [], duplicados: [], pares: [], paresIgnorados: 0 };
+            const mudar = (mapa, reg, campos) => mapa.set(reg.id, Object.assign(mapa.get(reg.id) || Object.assign({}, reg), campos));
+            const hist = (h) => plano.historico.get(h.id) || h;
+
+            // 1. Simulado gravado inteiro como acerto
+            const simulados = new Map(d.simulados.map(x => [String(x.id), x]));
+            d.historico_tentativas.forEach(h => {
+                if (h.resultado || h.simulado_id === undefined || h.simulado_id === null) return;
+                const sim = simulados.get(String(h.simulado_id));
+                const resp = sim && sim.respostas && sim.respostas[h.questao_id];
+                if (!resp || typeof resp.acertou !== 'boolean') return;
+                mudar(plano.historico, h, { acertou: resp.acertou, resultado: resp.acertou ? 'Correto' : 'Errado' });
+                plano.simulado.push({ mudou: resp.acertou !== h.acertou });
+            });
+
+            // 2. Questões repetidas: respostas, erros e anotações passam para a que fica
+            const troca = new Map();
+            PARES_REPETIDOS.forEach(([fica, sai]) => {
+                const a = q.get(fica), b = q.get(sai);
+                if (!b) return; // já resolvido
+                if (!a || normalizarEnunciado(a.enunciado) !== normalizarEnunciado(b.enunciado)) { plano.paresIgnorados++; return; }
+                troca.set(sai, fica);
+                plano.pares.push({ fica: a, sai: b });
+                plano.excluirQuestoes.push(b.id);
+                const campos = {};
+                if (NOVO_ASSUNTO_DA_QUESTAO[fica]) campos.assunto_id = NOVO_ASSUNTO_DA_QUESTAO[fica];
+                if (b.vezes_feita) campos.vezes_feita = (a.vezes_feita || 0) + b.vezes_feita;
+                if ((!a.status || a.status === 'Nao Feita') && b.status && b.status !== 'Nao Feita') campos.status = b.status;
+                if (Object.keys(campos).length) mudar(plano.questoes, a, campos);
+            });
+            const assuntoFinal = (id) => NOVO_ASSUNTO_DA_QUESTAO[id] && plano.questoes.has(id) ? NOVO_ASSUNTO_DA_QUESTAO[id] : q.get(id).assunto_id;
+            const mover = (lista, mapa) => lista.forEach(r => {
+                const atual = Number(r.questao_id);
+                const destino = troca.has(atual) ? troca.get(atual) : atual;
+                const mudouAssunto = destino === atual && plano.questoes.has(atual) && plano.questoes.get(atual).assunto_id !== q.get(atual).assunto_id;
+                if (destino === atual && !mudouAssunto) return;
+                const campos = { questao_id: destino };
+                if (r.assunto_id !== undefined && r.assunto_id !== null) campos.assunto_id = assuntoFinal(destino);
+                if (r.materia_id !== undefined && r.materia_id !== null) campos.materia_id = q.get(destino).materia_id || null;
+                mudar(mapa, r, campos);
+            });
+            mover(d.historico_tentativas, plano.historico);
+            mover(d.caderno_erros, plano.erros);
+            mover(d.insights, plano.insights);
+
+            // 3. Status das questões: "Certa" vira "Correta"; respondida em simulado deixa de constar como não feita
+            const ultima = new Map();
+            d.historico_tentativas.map(hist).sort((a, b) => (a.id || 0) - (b.id || 0)).forEach(h => ultima.set(Number(h.questao_id), h));
+            d.questoes.forEach(x => {
+                if (troca.has(Number(x.id))) return;
+                const atual = plano.questoes.get(x.id) || x;
+                if (atual.status === 'Certa') { mudar(plano.questoes, x, { status: 'Correta' }); plano.selo.push(x.id); return; }
+                if (atual.status && atual.status !== 'Nao Feita') return;
+                const h = ultima.get(Number(x.id));
+                if (!h) return;
+                const st = tentativaCerta(h) ? 'Correta' : tentativaErrada(h) ? 'Errada' : null;
+                if (st) { mudar(plano.questoes, x, { status: st }); plano.naoFeitas.push(x.id); }
+            });
+
+            // 4. Mesma questão duas vezes no Caderno de Erros
+            const porQuestao = {};
+            d.caderno_erros.forEach(e => {
+                const atual = plano.erros.get(e.id) || e;
+                if (atual.status !== 'Ativo') return;
+                (porQuestao[atual.questao_id] = porQuestao[atual.questao_id] || []).push(atual);
+            });
+            Object.values(porQuestao).filter(l => l.length > 1).forEach(lista => {
+                lista.sort((a, b) => a.id - b.id);
+                const juntar = (c) => [...new Set(lista.map(e => String(e[c] || '').trim()).filter(Boolean))].join(' | ');
+                const datas = lista.map(e => e.proxima_revisao).filter(Boolean).sort();
+                mudar(plano.erros, lista[0], {
+                    o_que_errei: juntar('o_que_errei'), regra_correta: juntar('regra_correta'), observacoes: juntar('observacoes'),
+                    proxima_revisao: datas[0] || lista[0].proxima_revisao,
+                    nivel_revisao: Math.min(...lista.map(e => Number(e.nivel_revisao) || 1)),
+                    reincidencia: Math.max(...lista.map(e => Number(e.reincidencia) || 0))
+                });
+                lista.slice(1).forEach(e => { plano.excluirErros.push(e.id); plano.erros.delete(e.id); });
+                plano.duplicados.push(lista[0].questao_id);
+            });
+            plano.total = plano.simulado.length + plano.selo.length + plano.naoFeitas.length + plano.duplicados.length + plano.pares.length;
+            return plano;
+        };
+        window.__montarPlanoRegistros = montarPlanoRegistros;
+
+        const lerDadosParaRegistros = async () => {
+            const nomes = ['questoes', 'historico_tentativas', 'caderno_erros', 'insights', 'simulados', 'assuntos', 'materias'];
+            const listas = await Promise.all(nomes.map(n => new Promise(ok => { db.transaction([n], 'readonly').objectStore(n).getAll().onsuccess = (e) => ok(e.target.result || []); })));
+            return Object.fromEntries(nomes.map((n, i) => [n, listas[i]]));
+        };
+        window.fecharRegistros = () => document.getElementById('modal-registros').classList.add('hidden');
+        window.abrirPreviaRegistros = async () => {
+            const d = await lerDadosParaRegistros();
+            const p = montarPlanoRegistros(d);
+            const ass = new Map(d.assuntos.map(a => [a.id, a]));
+            const mat = new Map(d.materias.map(m => [m.id, m.nome]));
+            const local = (id) => { const a = ass.get(id) || {}; return `${mat.get(a.materia_id) || 'Sem matéria'} › ${a.nome_assunto || 'Sem assunto'}`; };
+            const erradas = p.simulado.filter(x => x.mudou).length;
+            const linhas = [
+                [p.simulado.length, 'respostas do simulado de outubro', `${p.simulado.length - erradas} continuam como acerto e ${erradas} passam a erro, conforme a correção que você fez no simulado`],
+                [p.naoFeitas.length, 'questões já respondidas que apareciam como “Não feita”', 'Passam a Correta ou Errada, pela última resposta'],
+                [p.selo.length, 'acertos das Questões Aleatórias', 'O selo cinza volta a ser verde'],
+                [p.duplicados.length, 'questões duas vezes no Caderno de Erros', 'Cada par vira um registro, com as duas anotações e a data de revisão mais próxima'],
+                [p.pares.length, 'questões cadastradas em dobro', 'Fica a do assunto certo. As respostas, os erros e as anotações da outra passam para ela']
+            ].filter(l => l[0] > 0);
+            document.getElementById('registros-corpo').innerHTML = p.total === 0
+                ? '<p>Tudo certo. Não há nada a corrigir</p>'
+                : `<div class="divide-y divide-gray-700">${linhas.map(([n, t, x]) => `
+                        <div class="flex gap-4 py-3">
+                            <span class="w-10 shrink-0 text-right font-mono text-gray-100">${n}</span>
+                            <div class="min-w-0"><p class="text-gray-100">${t}</p><p class="text-xs text-gray-400 mt-1">${x}</p></div>
+                        </div>`).join('')}</div>
+                    ${p.pares.length ? `<details class="border border-gray-700 rounded-lg">
+                        <summary class="cursor-pointer px-4 py-3 text-gray-100">Ver as ${p.pares.length} questões em dobro</summary>
+                        <div class="divide-y divide-gray-700 border-t border-gray-700">${p.pares.map(({ fica, sai }) => `
+                            <div class="px-4 py-3 text-xs space-y-1">
+                                <p class="text-gray-200 break-words">${escHtml(String(fica.enunciado || '').replace(/\s+/g, ' ').slice(0, 160))}…</p>
+                                <p class="text-gray-400">Fica em ${escHtml(local(NOVO_ASSUNTO_DA_QUESTAO[fica.id] || fica.assunto_id))}</p>
+                                <p class="text-gray-500">Sai de ${escHtml(local(sai.assunto_id))}</p>
+                            </div>`).join('')}</div>
+                    </details>` : ''}
+                    ${p.paresIgnorados ? `<p class="text-xs text-gray-400">${p.paresIgnorados} em dobro ficaram de fora porque o texto foi editado</p>` : ''}
+                    <p class="text-xs text-gray-400">As datas da teoria dos assuntos do simulado são recalculadas sozinhas, algumas para antes e outras para depois.</p>`;
+            const btn = document.getElementById('btn-registros-aplicar');
+            btn.disabled = p.total === 0;
+            btn.textContent = 'Gerar backup e aplicar';
+            document.getElementById('modal-registros').classList.remove('hidden');
+        };
+        window.aplicarRegistros = () => {
+            const btn = document.getElementById('btn-registros-aplicar');
+            btn.disabled = true;
+            btn.textContent = 'Gerando backup…';
+            exportBackup(async (ok) => {
+                if (!ok) {
+                    showToast('Backup não foi gerado. Nada foi alterado', 'error');
+                    btn.disabled = false;
+                    btn.textContent = 'Gerar backup e aplicar';
+                    return;
+                }
+                btn.textContent = 'Aplicando…';
+                const p = montarPlanoRegistros(await lerDadosParaRegistros());
+                const loja = (n) => db.transaction([n], 'readwrite').objectStore(n);
+                const feito = (req) => new Promise(fim => { req.onsuccess = () => fim(); });
+                const gravar = (n, mapa) => { const st = loja(n); return Promise.all(Array.from(mapa.values()).map(reg => feito(st.put(reg)))); };
+                // Primeiro move os vínculos; só depois apaga as cópias.
+                await gravar('questoes', p.questoes);
+                await gravar('historico_tentativas', p.historico);
+                await gravar('caderno_erros', p.erros);
+                await gravar('insights', p.insights);
+                await Promise.all(p.excluirErros.map(id => feito(loja('caderno_erros').delete(id))));
+                await Promise.all(p.excluirQuestoes.map(id => feito(loja('questoes').delete(id))));
+                window.fecharRegistros();
+                showToast(`${p.total} registros corrigidos. O backup foi baixado antes`, 'success', 6000);
+                invalidateSimuladoCache();
+                loadAllData();
+            });
+        };
+
+        window.verMaisTarefasConcluidas = () => {
+            window.__tarefasConcluidasVisiveis = (window.__tarefasConcluidasVisiveis || 10) + 20;
+            renderTarefas();
         };
 
         // H1: cópia dos dados neste aparelho
@@ -22012,10 +22287,11 @@ const loadAllData = () => {
                             tbodyConcluidas.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-500">Nenhuma tarefa concluída ainda.</td></tr>`;
                         } else {
                             concluidas.sort((a, b) => ((b && b.id) || 0) - ((a && a.id) || 0));
-                            const linhasConcluidasHtml = concluidas.filter(t => t).map(t => {
+                            const limiteConcluidas = window.__tarefasConcluidasVisiveis || 10;
+                            const linhasConcluidasHtml = concluidas.filter(t => t).slice(0, limiteConcluidas).map(t => {
                                 const deadlineText = t.data_entrega ? safeFormatDate(t.data_entrega) : 'Sem prazo';
                                 return `
-                                    <tr class="hover:bg-gray-750/30 text-xs">
+                                    <tr class="hover:bg-gray-750/30 text-xs linha-tarefa">
                                         <td class="p-3 text-center align-middle w-16">
                                             <button onclick="toggleStatusTarefa(${t.id})" class="focus:outline-none transition-transform active:scale-90 inline-block" title="Reabrir Tarefa">
                                                 <i data-lucide="check-circle-2" class="w-5 h-5 text-green-500"></i>
@@ -22023,7 +22299,7 @@ const loadAllData = () => {
                                         </td>
                                         <td class="p-3 align-middle text-gray-500 w-32 font-mono">${deadlineText}</td>
                                         <td class="p-3 align-middle line-through text-gray-500 font-medium break-words max-w-[250px] text-left">${t.titulo || ''}</td>
-                                        <td class="p-3 align-middle text-gray-500 break-words max-w-[200px] text-left">${t.observacoes || '<span class="text-gray-600">Sem obs</span>'}</td>
+                                        <td class="p-3 align-middle text-gray-500 break-words max-w-[200px] text-left">${t.observacoes ? obsCompacta(t.observacoes) : '—'}</td>
                                         <td class="p-3 text-center align-middle w-24">
                                             <div class="flex items-center justify-center space-x-1.5">
                                                 <button onclick="abrirEditarTarefaModal(${t.id})" class="text-yellow-600/50 hover:text-yellow-500 p-1.5 rounded transition" title="Editar">
@@ -22037,6 +22313,11 @@ const loadAllData = () => {
                                     </tr>
                                 `;
                             });
+                            const restantes = concluidas.length - limiteConcluidas;
+                            if (restantes > 0) linhasConcluidasHtml.push(`
+                                <tr><td colspan="5" class="p-3 text-center">
+                                    <button onclick="verMaisTarefasConcluidas()" class="bg-gray-700 hover:bg-gray-600 text-gray-100 text-xs font-medium px-4 py-2 rounded-lg transition-colors">Ver mais ${Math.min(restantes, 20)}</button>
+                                </td></tr>`);
                             tbodyConcluidas.innerHTML = linhasConcluidasHtml.join('');
                         }
                     }
@@ -22060,7 +22341,7 @@ const loadAllData = () => {
                             const linhasFuturasHtml = futuras.filter(t => t).map(t => {
                                 const deadlineText = t.data_entrega ? safeFormatDate(t.data_entrega) : 'Sem prazo';
                                 return `
-                                    <tr class="hover:bg-gray-750/30 text-xs">
+                                    <tr class="hover:bg-gray-750/30 text-xs linha-tarefa">
                                         <td class="p-3 text-center align-middle w-16">
                                             <button onclick="toggleStatusTarefa(${t.id})" class="focus:outline-none transition-transform active:scale-90 inline-block" title="Concluir Tarefa">
                                                 <i data-lucide="circle" class="w-5 h-5 text-gray-400 hover:text-green-400"></i>
@@ -22429,7 +22710,7 @@ const loadAllData = () => {
                                     correctMap[assId] = 0;
                                 }
                                 totalMap[assId]++;
-                                if (att.resultado === 'Correto') {
+                                if (tentativaCerta(att)) {
                                     correctMap[assId]++;
                                 }
                             });
@@ -22734,7 +23015,7 @@ const loadAllData = () => {
 
                 const attempts = fetchedAttempts.filter(att => String(att.assunto_id) === String(assuntoId));
                 const total = attempts.length;
-                const correct = attempts.filter(att => att.resultado === 'Correto' || att.acertou === true || att.acertou === 1).length;
+                const correct = attempts.filter(tentativaCerta).length;
                 const rate = total > 0 ? (correct / total) * 100 : null;
 
                 const configTeor = typeof getTeoricaIntervals === 'function' ? getTeoricaIntervals() : { inicial: 15, perigo: 15, alerta: 30, excelencia: 60 };
@@ -23910,8 +24191,8 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                             attempts.sort((a, b) => a.id - b.id);
                             attempts.forEach(att => {
                                 if (att.questao_id) {
-                                    const isAcc = (att.acertou === true || att.acertou === 1 || att.resultado === 'Correto' || att.resultado === 'Correta' || att.resultado === 'certo' || att.resultado === 'CERTO');
-                                    const isErr = (att.acertou === false || att.acertou === 0 || att.resultado === 'Errado' || att.resultado === 'Incorreto' || att.resultado === 'errado' || att.resultado === 'ERRADO');
+                                    const isAcc = tentativaCerta(att);
+                                    const isErr = tentativaErrada(att);
                                     if (isAcc) {
                                         latestAttemptByQuestaoId[att.questao_id] = 'Correto';
                                     } else if (isErr) {
@@ -24639,7 +24920,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                         selects.forEach((sel, idx) => {
                             sel.value = "";
                             if (idx > 0) {
-                                sel.innerHTML = `<option value="">-- ${idx === 1 ? 'Selecione o Assunto' : idx === 2 ? 'Selecione o Subassunto' : 'Selecione o Subassunto'} --</option>`;
+                                sel.innerHTML = `<option value="">-- ${idx === 1 ? 'Selecione o Assunto Geral' : idx === 2 ? 'Selecione o Assunto Específico' : 'Selecione o Subassunto'} --</option>`;
                                 sel.disabled = true;
                             }
                         });
@@ -24702,7 +24983,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                         if (!hasAnyFilter) {
                             if (countTotalBadge) countTotalBadge.innerText = "0 Questões";
-                            tbody.innerHTML = `<tr><td colspan="10" class="p-8 text-gray-500"><div class="sticky left-0 w-[min(32rem,90vw)] whitespace-normal"><p class="text-sm font-semibold text-gray-400 mb-1">Nenhuma questão sendo exibida no momento.</p><p class="text-xs text-gray-500">Selecione ao menos um filtro acima (Matéria, Assunto, Banca, Cargo, Ano ou Busca) para listar as questões do seu estoque.</p></div></td></tr>`;
+                            tbody.innerHTML = `<tr><td colspan="10" class="p-8 text-gray-500"><div class="sticky left-0 w-[min(32rem,calc(100vw-8rem))] whitespace-normal"><p class="text-sm font-semibold text-gray-400 mb-1">Nenhuma questão sendo exibida no momento.</p><p class="text-xs text-gray-500">Selecione ao menos um filtro acima (Matéria, Assunto, Banca, Cargo, Ano ou Busca) para listar as questões do seu estoque.</p></div></td></tr>`;
                             if (typeof renderEstoquePagination === 'function') renderEstoquePagination(0, 0, 0, 1);
 
                             // Populate initial metadata dropdowns if empty
@@ -24998,7 +25279,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                         if (countTotalBadge) countTotalBadge.innerText = `${matchingQuestoes.length} Questões`;
 
                         if (matchingQuestoes.length === 0) {
-                            tbody.innerHTML = `<tr><td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,90vw)] whitespace-normal">Nenhuma questão encontrada com os filtros selecionados.</div></td></tr>`;
+                            tbody.innerHTML = `<tr><td colspan="10" class="p-4 text-gray-500"><div class="sticky left-0 w-[min(32rem,calc(100vw-8rem))] whitespace-normal">Nenhuma questão encontrada com os filtros selecionados.</div></td></tr>`;
                             if (typeof renderEstoquePagination === 'function') renderEstoquePagination(0, 0, 0, 1);
                             return;
                         }
@@ -25046,8 +25327,8 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                         <span data-gabarito="${(q.gabarito || '').replace(/"/g, '&quot;')}" onclick="toggleRevelarGabaritoBanco(this)" class="text-xxs text-gray-500 cursor-pointer hover:underline font-medium">Mostrar</span>
                                     </td>
                                     <td class="p-2.5 text-center">
-                                        <span class="px-2 py-0.5 rounded text-xxs font-medium whitespace-nowrap ${q.status === 'Correta' ? 'bg-green-950/50 text-green-400 border border-green-800' : q.status === 'Errada' ? 'bg-red-950/50 text-red-400 border border-red-950' : 'bg-gray-900 text-gray-400 border border-gray-750'}">
-                                            ${q.status}
+                                        <span class="px-2 py-0.5 rounded text-xxs font-medium whitespace-nowrap ${statusQuestaoCerta(q) ? 'bg-green-950/50 text-green-400 border border-green-800' : q.status === 'Errada' ? 'bg-red-950/50 text-red-400 border border-red-950' : 'bg-gray-900 text-gray-400 border border-gray-750'}">
+                                            ${rotuloStatusQuestao(q)}
                                         </span>
                                     </td>
                                     <td class="p-2.5 text-center space-x-1.5 whitespace-nowrap">
@@ -26071,13 +26352,13 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                         </button>
                         ${totalAulas === 0 ? `
                             <button onclick="concluirAulaEAvancarCiclo(${currentMateria.id}, null, 0, 1)" class="w-full sm:w-auto btn-primary !h-10 px-6 text-sm flex items-center justify-center space-x-2">
-                                <i data-lucide="check-circle-2" class="w-5 h-5 text-white"></i>
-                                <span><i class="dot dot-pos"></i>Concluir Ciclo / Zerar Matéria</span>
+                                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                                <span>Concluir Ciclo / Zerar Matéria</span>
                             </button>
                         ` : `
                             <button onclick="concluirAulaEAvancarCiclo(${currentMateria.id}, ${currentLesson ? currentLesson.id : 'null'}, ${totalAulas}, ${numeroAula})" class="w-full sm:w-auto btn-primary !h-10 px-6 text-sm flex items-center justify-center space-x-2">
-                                <i data-lucide="check-circle-2" class="w-5 h-5 text-white"></i>
-                                <span><i class="dot dot-pos"></i>Concluir Aula e Avançar Ciclo</span>
+                                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                                <span>Concluir Aula e Avançar Ciclo</span>
                             </button>
                         `}
                     </div>
@@ -26553,8 +26834,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 html += `<p class="text-xs text-gray-500 p-3 bg-gray-900/40 rounded-lg border border-gray-800">Nenhuma matéria ativa pendente no momento. Todas as matérias cadastradas estão concluídas</p>`;
             } else {
                 html += `
-                    <div class="sm:hidden flex items-center gap-1 text-xxs text-gray-500 mb-1.5"><i data-lucide="move-horizontal" class="w-3 h-3 shrink-0"></i><span>Deslize a tabela para o lado para ver mais colunas</span></div>
-<div class="overflow-x-auto"><table class="w-full text-left text-xs text-gray-300 border border-gray-700 rounded-lg overflow-hidden">
+                    <div class="overflow-x-auto"><table class="cartoes-ciclo w-full text-left text-xs text-gray-300 border border-gray-700 rounded-lg overflow-hidden">
                         <thead class="bg-gray-900 text-gray-400  font-mono text-xxs border-b border-gray-700">
                             <tr>
                                 <th class="p-3 w-20 text-center">Prioridade</th>
@@ -26584,21 +26864,21 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     const isExpanded = (expandedMateriaAulasModalId === m.id);
 
                     html += `
-                        <tr class="hover:bg-gray-700/40">
-                            <td class="p-3 text-center">
+                        <tr class="hover:bg-gray-700/40 linha-ciclo">
+                            <td class="p-3 text-center" data-rot="Prioridade">
                                 <input type="number" min="1" value="${m.prioridade || idx + 1}" onchange="alterarPrioridadeMateriaDirectInput(${m.id}, this.value)" class="w-14 bg-gray-900 border border-gray-700 rounded py-1 px-1.5 text-center font-medium text-white text-xs focus:outline-none focus:border-indigo-500">
                             </td>
-                            <td class="p-3 text-center">
+                            <td class="p-3 text-center" data-rot="Peso (blocos)">
                                 <input type="number" min="1" value="${m.peso || 1}" onchange="alterarPesoMateriaDirectInput(${m.id}, this.value)" class="w-14 bg-gray-900 border border-gray-700 rounded py-1 px-1.5 text-center font-medium text-amber-400 text-xs focus:outline-none focus:border-indigo-500" title="Peso da matéria (Blocos por rodada no ciclo)">
                             </td>
-                            <td class="p-3 font-medium text-white">
+                            <td class="p-3 font-medium text-white celula-titulo">
                                 <div>${escHtml(m.nome)}</div>
                                 ${(m.link_drive || m.link_notebooklm) ? `<div class="flex flex-wrap items-center gap-1.5 mt-1">${m.link_drive ? renderBotaoDrive(m.link_drive, false) : ''}${m.link_notebooklm ? renderBotaoNotebookLM(m.link_notebooklm) : ''}</div>` : ''}
                             </td>
-                            <td class="p-3 text-gray-400">${oficialName}</td>
-                            <td class="p-3 text-center font-mono">${total > 0 ? total : 'Livre'}</td>
-                            <td class="p-3 text-center font-mono text-emerald-400 font-medium">${total > 0 ? `${concluidasCount} / ${total}` : '-'}</td>
-                            <td class="p-3 text-center">
+                            <td class="p-3 text-gray-400 celula-larga" data-rot="Matéria oficial">${oficialName}</td>
+                            <td class="p-3 text-center font-mono" data-rot="Total de aulas">${total > 0 ? total : 'Livre'}</td>
+                            <td class="p-3 text-center font-mono text-emerald-400 font-medium" data-rot="Concluídas">${total > 0 ? `${concluidasCount} / ${total}` : '-'}</td>
+                            <td class="p-3 text-center celula-larga">
                                 <div class="flex items-center justify-center space-x-1.5">
                                     <button onclick="moverMateriaParaTopo(${m.id})" class="bg-gray-700 hover:bg-gray-600 text-gray-300 p-1.5 rounded transition" title="Mover para o Topo (Prioridade 1)">
                                         <i data-lucide="arrow-up-to-line" class="w-3.5 h-3.5"></i>
@@ -26649,8 +26929,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                             <i data-lucide="check-circle-2" class="w-4 h-4 text-gray-400"></i>
                             <span>Histórico de Matérias Concluídas no Ciclo (${materiasConcluidas.length})</span>
                         </h4>
-                        <div class="sm:hidden flex items-center gap-1 text-xxs text-gray-500 mb-1.5"><i data-lucide="move-horizontal" class="w-3 h-3 shrink-0"></i><span>Deslize a tabela para o lado para ver mais colunas</span></div>
-<div class="overflow-x-auto"><table class="w-full text-left text-xs text-gray-300 border border-gray-700/80 rounded-lg overflow-hidden bg-gray-900/40">
+                        <div class="overflow-x-auto"><table class="cartoes-ciclo w-full text-left text-xs text-gray-300 border border-gray-700/80 rounded-lg overflow-hidden bg-gray-900/40">
                             <thead class="bg-gray-950 text-gray-400  font-mono text-xxs border-b border-gray-800">
                                 <tr>
                                     <th class="p-3">Matéria / Item</th>
@@ -26679,22 +26958,22 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     const isExpanded = (expandedMateriaAulasModalId === m.id);
 
                     html += `
-                        <tr class="hover:bg-gray-800/50 bg-emerald-950/10">
-                            <td class="p-3 font-medium text-gray-200">
+                        <tr class="hover:bg-gray-800/50 bg-emerald-950/10 linha-ciclo">
+                            <td class="p-3 font-medium text-gray-200 celula-titulo">
                                 <div class="flex items-center space-x-2">
                                     <span class="text-emerald-400">✓</span>
                                     <span>${escHtml(m.nome)}</span>
                                 </div>
                                 ${(m.link_drive || m.link_notebooklm) ? `<div class="flex flex-wrap items-center gap-1.5 mt-1">${m.link_drive ? renderBotaoDrive(m.link_drive, false) : ''}${m.link_notebooklm ? renderBotaoNotebookLM(m.link_notebooklm) : ''}</div>` : ''}
                             </td>
-                            <td class="p-3 text-gray-400">${oficialName}</td>
-                            <td class="p-3 text-center font-mono">${total > 0 ? `${concluidasCount} / ${total}` : 'Livre'}</td>
-                            <td class="p-3 text-center">
+                            <td class="p-3 text-gray-400 celula-larga" data-rot="Matéria oficial">${oficialName}</td>
+                            <td class="p-3 text-center font-mono" data-rot="Aulas">${total > 0 ? `${concluidasCount} / ${total}` : 'Livre'}</td>
+                            <td class="p-3 text-center" data-rot="Status">
                                 <!-- Item 18 (10/12/2026): raio menor (badge, não mais "pílula" arredondada demais). -->
                                 <span class="bg-green-950 text-green-300 border border-green-800 px-2.5 py-1 rounded-md text-xxs font-mono font-semibold whitespace-nowrap inline-block">Concluída</span>
                             </td>
-                            <td class="p-3 text-center font-mono text-gray-400 whitespace-nowrap">${m.data_conclusao ? String(m.data_conclusao).split('T')[0].split('-').reverse().join('/') : '—'}</td>
-                            <td class="p-3 text-center">
+                            <td class="p-3 text-center font-mono text-gray-400 whitespace-nowrap" data-rot="Concluída em">${m.data_conclusao ? String(m.data_conclusao).split('T')[0].split('-').reverse().join('/') : '—'}</td>
+                            <td class="p-3 text-center celula-larga">
                                 <div class="flex items-center justify-center space-x-2">
                                     <button onclick="reativarMateriaCiclo(${m.id})" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 py-1 px-2.5 rounded-lg transition text-xxs font-medium flex items-center space-x-1 shadow-sm" title="Reativar e Reiniciar Ciclo desta Matéria">
                                         <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
@@ -27860,7 +28139,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 const cfg = getTeoricaIntervals();
                 let dias = cfg.inicial || 15, zona = 'Iniciante';
                 if (tent.length > 0) {
-                    const rate = tent.filter(t => t.resultado === 'Correto').length / tent.length * 100;
+                    const rate = tent.filter(tentativaCerta).length / tent.length * 100;
                     if (rate >= 80) { dias = cfg.excelencia || 60; zona = 'Excelência'; }
                     else if (rate >= 60) { dias = cfg.alerta || 30; zona = 'Alerta'; }
                     else { dias = cfg.perigo || 15; zona = 'Perigo'; }
@@ -28462,7 +28741,7 @@ function renderRevisaoVesperaTab() {
                 if (k === undefined || k === null) return;
                 if (!mapa[k]) mapa[k] = { total: 0, correct: 0 };
                 mapa[k].total++;
-                if (att.resultado === 'Correto') mapa[k].correct++;
+                if (tentativaCerta(att)) mapa[k].correct++;
             });
             window._vesperaDesempenhoPorAssunto = mapa;
             checkDone();
@@ -28480,7 +28759,7 @@ window.switchSubTabVespera = function(tab) {
     const panelBib = document.getElementById('subtab-vespera-biblioteca');
     if (!btnTrilha || !btnBib || !panelTrilha || !panelBib) return;
 
-    const ativoClass = "flex-1 sm:flex-none py-1.5 px-4 rounded-lg text-xs font-medium transition flex items-center justify-center space-x-1.5 bg-amber-600 text-white shadow";
+    const ativoClass = "flex-1 sm:flex-none py-1.5 px-4 rounded-lg text-xs font-medium transition flex items-center justify-center space-x-1.5 bg-gray-700 text-white";
     const inativoClass = "flex-1 sm:flex-none py-1.5 px-4 rounded-lg text-xs font-medium transition flex items-center justify-center space-x-1.5 bg-gray-800 text-gray-400 hover:text-white";
 
     if (tab === 'biblioteca') {
@@ -29431,10 +29710,12 @@ function _aleatoriaMontarPool(dados, focoIds) {
 
     // Peso por assunto: quanto mais erros ativos (não superados), maior a chance de cair questões dele.
     const errosAtivosPorAssunto = {};
+    const assuntoDaQuestao = new Map(dados.questoes.map(q => [Number(q.id), q.assunto_id]));
     dados.caderno_erros.forEach(err => {
-        if (err.status !== 'Superado' && err.assunto_id) {
-            errosAtivosPorAssunto[err.assunto_id] = (errosAtivosPorAssunto[err.assunto_id] || 0) + 1;
-        }
+        if (err.status === 'Superado') return;
+        // Só parte dos erros guarda o assunto; nos outros ele vem da questão.
+        const assuntoId = assuntoDaQuestao.get(Number(err.questao_id)) || err.assunto_id;
+        if (assuntoId) errosAtivosPorAssunto[assuntoId] = (errosAtivosPorAssunto[assuntoId] || 0) + 1;
     });
 
     // Prioridade de banca configurada (mesma config_banca_prio_1..10 usada no Simulado/Discursivas):
@@ -29605,7 +29886,7 @@ function responderQuestaoAleatoria(isAcerto) {
 
     qStore.get(q.id).onsuccess = (e) => {
         const qFull = e.target.result || q;
-        qFull.status = isAcerto ? 'Certa' : 'Errada';
+        qFull.status = isAcerto ? 'Correta' : 'Errada';
         qFull.acertou = isAcerto;
         qStore.put(qFull);
 
@@ -30029,7 +30310,7 @@ function initVesperaImagePasteListeners() {
 
 
 <footer class="w-full text-center py-2 px-4 text-[11px] text-gray-600 font-mono border-t border-gray-800 bg-gray-900">
-    v87.2 - Login por E-mail/Senha + Simulado com Respostas + Ajustes de UI
+    Gabaritei
 </footer>
 
 
