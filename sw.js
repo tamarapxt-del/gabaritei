@@ -32,6 +32,21 @@ self.addEventListener('fetch', (event) => {
     const url = new URL(req.url);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
+    // Biblioteca do Firebase: o endereço tem a versão e o conteúdo nunca muda, então vale a
+    // cópia guardada. Evita uma ida à internet a cada abertura.
+    if (url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/')) {
+        event.respondWith(
+            caches.match(req).then((guardado) => guardado || fetch(req).then((resp) => {
+                if (resp && resp.status === 200) {
+                    const clone = resp.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
+                }
+                return resp;
+            }))
+        );
+        return;
+    }
+
     // O arquivo do app (index.html) é buscado sempre com cache: 'no-store', para o navegador
     // nunca reaproveitar uma cópia antiga (o GitHub Pages manda max-age=600).
     const ehApp = req.mode === 'navigate' || (url.origin === self.location.origin && /\/(index\.html)?$/.test(url.pathname));

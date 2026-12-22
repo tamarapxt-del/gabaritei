@@ -824,7 +824,8 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword
         } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
         import {
-            getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, runTransaction, onSnapshot
+            getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, runTransaction, onSnapshot,
+            query, where, serverTimestamp, Timestamp, getCountFromServer, waitForPendingWrites, writeBatch, deleteField
         } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js';
 
         const firebaseConfig = {
@@ -866,6 +867,265 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
         // runAllRenderers() quando resolver (ver loadAll), e os renderizadores mostram um
         // indicador de carregamento em vez de zero enquanto isso (ver window.__dadosPesadosProntos).
         const DEFERRED_STORE_NAMES = ['insights', 'simulados', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config', 'questoes', 'historico_tentativas', 'caderno_erros', 'revisoes'];
+
+        // ===== H1 (22/12/2026): cópia dos dados neste aparelho =====
+        // O sistema abre pela cópia guardada no navegador e busca na nuvem só o que mudou.
+        // A nuvem continua sendo a fonte oficial.
+        //  - Toda gravação leva _upd (hora do servidor) e _dev (aparelho). Um registro "mudou"
+        //    quando o _upd dele é maior que o último já visto por este aparelho.
+        //  - Exclusões feitas em outro aparelho aparecem pela contagem: se o total da nuvem não
+        //    bate com o da cópia, a coleção inteira é baixada de novo.
+        //  - Uma vez por semana, tudo é conferido por inteiro em segundo plano.
+        // _upd e _dev nunca chegam às telas nem ao backup.
+        const CAMPOS_SO_DE_TELA = ['_ass', '_q', '_mNome', '_nbLink'];
+        const FOLGA_RELOGIO_MS = 2 * 60 * 1000;
+        const INTERVALO_CONFERENCIA_COMPLETA_MS = 7 * 24 * 60 * 60 * 1000;
+
+        const idDesteAparelho = (() => {
+            try {
+                let id = localStorage.getItem('gabaritei_id_aparelho');
+                if (!id) {
+                    id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+                    localStorage.setItem('gabaritei_id_aparelho', id);
+                }
+                return id;
+            } catch (e) { return Math.random().toString(36).slice(2); }
+        })();
+
+        function limparRegistroDaNuvem(data) {
+            delete data._upd;
+            delete data._dev;
+            CAMPOS_SO_DE_TELA.forEach(c => { delete data[c]; });
+            return data;
+        }
+
+        // D5: campos que só servem para desenhar a tela (cópias do assunto e da questão) ficam no
+        // objeto, mas não são mais gravados na nuvem, na cópia do aparelho nem no backup.
+        function esconderCamposDeTela(valor) {
+            if (!valor || typeof valor !== 'object') return valor;
+            delete valor._upd;
+            delete valor._dev;
+            CAMPOS_SO_DE_TELA.forEach(c => {
+                if (Object.prototype.propertyIsEnumerable.call(valor, c)) {
+                    Object.defineProperty(valor, c, { value: valor[c], enumerable: false, writable: true, configurable: true });
+                }
+            });
+            return valor;
+        }
+
+        // Compara sem depender da ordem dos campos (a nuvem devolve em ordem alfabética).
+        function registrosIguais(a, b) {
+            if (a === b) return true;
+            if (a == null || b == null || typeof a !== 'object' || typeof b !== 'object') return a !== a && b !== b;
+            if (Array.isArray(a) !== Array.isArray(b)) return false;
+            if (Array.isArray(a)) return a.length === b.length && a.every((x, i) => registrosIguais(x, b[i]));
+            const ka = Object.keys(a).filter(k => a[k] !== undefined);
+            const kb = Object.keys(b).filter(k => b[k] !== undefined);
+            return ka.length === kb.length && ka.every(k => registrosIguais(a[k], b[k]));
+        }
+
+        const pedidoIDB = (req) => new Promise((ok, erro) => { req.onsuccess = () => ok(req.result); req.onerror = () => erro(req.error); });
+        const fimTransacaoIDB = (tx) => new Promise((ok, erro) => {
+            tx.oncomplete = () => ok();
+            tx.onerror = () => erro(tx.error);
+            tx.onabort = () => erro(tx.error || new Error('Transação cancelada'));
+        });
+        const comLimiteDeTempo = (promessa, ms) => Promise.race([
+            promessa,
+            new Promise((_, erro) => setTimeout(() => erro(new Error('Tempo esgotado')), ms))
+        ]);
+
+        // Banco local: "base" guarda cada coleção inteira; "mudancas" guarda registros alterados
+        // depois da base (enviado: false = ainda não confirmado pela nuvem); "meta" guarda até
+        // onde cada coleção já foi lida.
+        async function abrirCopiaLocal(uid) {
+            const req = indexedDB.open('gabaritei-copia-' + uid, 1);
+            req.onupgradeneeded = () => {
+                req.result.createObjectStore('base');
+                req.result.createObjectStore('meta');
+                req.result.createObjectStore('mudancas');
+            };
+            const banco = await comLimiteDeTempo(pedidoIDB(req), 4000);
+            let ativa = true;
+            banco.onversionchange = () => { ativa = false; banco.close(); };
+
+            let filaMudancas = new Map();
+            let filaConfirmacoes = new Map();
+            let filaMeta = new Map();
+            let timer = null;
+            let gravando = Promise.resolve();
+
+            function desligar(err) {
+                // Cópia com defeito é pior que cópia nenhuma: apaga e volta a abrir pela nuvem.
+                if (!ativa) return;
+                ativa = false;
+                console.warn('[cópia local] desligada:', err);
+                try { banco.close(); indexedDB.deleteDatabase('gabaritei-copia-' + uid); } catch (e) {}
+            }
+            function agendar() { if (!timer) timer = setTimeout(descarregar, 0); }
+            function descarregar() {
+                clearTimeout(timer);
+                timer = null;
+                if (!ativa || (!filaMudancas.size && !filaConfirmacoes.size && !filaMeta.size)) return gravando;
+                const mud = filaMudancas, conf = filaConfirmacoes, meta = filaMeta;
+                filaMudancas = new Map(); filaConfirmacoes = new Map(); filaMeta = new Map();
+                try {
+                    const tx = banco.transaction(['mudancas', 'meta'], 'readwrite');
+                    const sm = tx.objectStore('mudancas');
+                    const st = tx.objectStore('meta');
+                    mud.forEach((reg, chave) => sm.put(reg, chave));
+                    conf.forEach((selo, chave) => {
+                        sm.get(chave).onsuccess = (e) => {
+                            const reg = e.target.result;
+                            if (reg && reg.selo === selo) { reg.enviado = true; sm.put(reg, chave); }
+                        };
+                    });
+                    meta.forEach((campos, storeName) => {
+                        st.get(storeName).onsuccess = (e) => {
+                            if (e.target.result) st.put(Object.assign(e.target.result, campos), storeName);
+                        };
+                    });
+                    gravando = fimTransacaoIDB(tx).catch(desligar);
+                } catch (err) { desligar(err); }
+                return gravando;
+            }
+            window.addEventListener('pagehide', descarregar);
+
+            return {
+                registrar(storeName, id, valor, enviado) {
+                    if (!ativa) return null;
+                    const selo = Date.now() + '-' + Math.random().toString(36).slice(2);
+                    filaMudancas.set(storeName + '|' + id, { store: storeName, id, valor, enviado: !!enviado, selo, em: Date.now() });
+                    agendar();
+                    return selo;
+                },
+                confirmar(storeName, id, selo) {
+                    if (!ativa || !selo) return;
+                    const chave = storeName + '|' + id;
+                    const naFila = filaMudancas.get(chave);
+                    if (naFila) { if (naFila.selo === selo) naFila.enviado = true; return; }
+                    filaConfirmacoes.set(chave, selo);
+                    agendar();
+                },
+                marcarLidoAte(storeName, lidoAte) {
+                    if (!ativa) return;
+                    filaMeta.set(storeName, { lidoAte });
+                    agendar();
+                },
+                // Devolve { valida, dados, meta, pendentes, excesso }
+                async ler() {
+                    const tx = banco.transaction(['base', 'meta', 'mudancas'], 'readonly');
+                    const dados = {}, meta = {};
+                    const leituras = STORE_NAMES.map(async (n) => {
+                        const [b, m] = await Promise.all([
+                            pedidoIDB(tx.objectStore('base').get(n)),
+                            pedidoIDB(tx.objectStore('meta').get(n))
+                        ]);
+                        dados[n] = b; meta[n] = m;
+                    });
+                    const mudancasP = pedidoIDB(tx.objectStore('mudancas').getAll());
+                    await Promise.all(leituras);
+                    const mudancas = await mudancasP;
+                    const valida = STORE_NAMES.every(n => Array.isArray(dados[n]) && meta[n]);
+                    const mapas = {};
+                    if (valida) {
+                        STORE_NAMES.forEach(n => { mapas[n] = new Map(dados[n].map(r => [r.id, r])); });
+                        mudancas.forEach(m => {
+                            if (!mapas[m.store]) return;
+                            if (m.valor === null) mapas[m.store].delete(m.id); else mapas[m.store].set(m.id, m.valor);
+                        });
+                    }
+                    return { valida, dados: mapas, meta, pendentes: mudancas.filter(m => !m.enviado), excesso: mudancas.length > 400 };
+                },
+                async gravarBase(storeName, lerRegistros, meta) {
+                    if (!ativa) return;
+                    await descarregar();
+                    if (!ativa) return;
+                    try {
+                        const tx = banco.transaction(['base', 'meta', 'mudancas'], 'readwrite');
+                        const corte = Date.now();
+                        tx.objectStore('base').put(lerRegistros(), storeName);
+                        tx.objectStore('meta').put(meta, storeName);
+                        // O que já foi confirmado pela nuvem está dentro desta base nova.
+                        tx.objectStore('mudancas').openCursor(IDBKeyRange.bound(storeName + '|', storeName + '|\uffff')).onsuccess = (e) => {
+                            const c = e.target.result;
+                            if (!c) return;
+                            if (c.value.enviado && c.value.em <= corte) c.delete();
+                            c.continue();
+                        };
+                        await fimTransacaoIDB(tx);
+                    } catch (err) { desligar(err); }
+                },
+                // Junta as mudanças já enviadas na base, numa transação só.
+                async compactar() {
+                    if (!ativa) return;
+                    await descarregar();
+                    if (!ativa) return;
+                    try {
+                        const tx = banco.transaction(['base', 'mudancas'], 'readwrite');
+                        const sb = tx.objectStore('base'), sm = tx.objectStore('mudancas');
+                        sm.getAll().onsuccess = (e) => {
+                            const porStore = {};
+                            e.target.result.filter(m => m.enviado).forEach(m => { (porStore[m.store] = porStore[m.store] || []).push(m); });
+                            Object.keys(porStore).forEach(n => {
+                                sb.get(n).onsuccess = (eb) => {
+                                    if (!Array.isArray(eb.target.result)) return;
+                                    const mapa = new Map(eb.target.result.map(r => [r.id, r]));
+                                    porStore[n].forEach(m => {
+                                        if (m.valor === null) mapa.delete(m.id); else mapa.set(m.id, m.valor);
+                                        sm.delete(n + '|' + m.id);
+                                    });
+                                    sb.put(Array.from(mapa.values()), n);
+                                };
+                            });
+                        };
+                        await fimTransacaoIDB(tx);
+                    } catch (err) { desligar(err); }
+                },
+                descarregar,
+                async contarPendentes() {
+                    if (!ativa) return 0;
+                    await descarregar();
+                    if (!ativa) return 0;
+                    const todas = await pedidoIDB(banco.transaction('mudancas', 'readonly').objectStore('mudancas').getAll());
+                    return todas.filter(m => !m.enviado).length;
+                },
+                async invalidar() {
+                    // Mantém as mudanças ainda não enviadas; só a base deixa de valer.
+                    if (!ativa) return;
+                    await descarregar();
+                    if (!ativa) return;
+                    const tx = banco.transaction(['base', 'meta', 'mudancas'], 'readwrite');
+                    tx.objectStore('base').clear();
+                    tx.objectStore('meta').clear();
+                    tx.objectStore('mudancas').openCursor().onsuccess = (e) => {
+                        const c = e.target.result;
+                        if (!c) return;
+                        if (c.value.enviado) c.delete();
+                        c.continue();
+                    };
+                    await fimTransacaoIDB(tx);
+                },
+                async apagar() {
+                    ativa = false;
+                    await gravando;
+                    banco.close();
+                    await pedidoIDB(indexedDB.deleteDatabase('gabaritei-copia-' + uid));
+                }
+            };
+        }
+
+        // Aviso discreto no topo: "Atualizando", "Sem conexão" ou nada.
+        function mostrarAvisoSincronia(estado) {
+            const el = document.getElementById('aviso-sincronia');
+            if (!el) return;
+            el.classList.toggle('hidden', !estado);
+            el.classList.toggle('inline-flex', !!estado);
+            const giro = document.getElementById('aviso-sincronia-giro');
+            if (giro) giro.classList.toggle('hidden', estado !== 'atualizando');
+            const texto = document.getElementById('aviso-sincronia-texto');
+            if (texto) texto.textContent = estado === 'sem-conexao' ? 'Sem conexão' : 'Atualizando';
+        }
 
         // Constrói um objeto "db" compatível com a API do IndexedDB usada no resto do
         // sistema, mas que lê/grava tudo no Firestore (por trás de um cache em memória
@@ -917,14 +1177,57 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 };
             }
 
-            async function fetchStoreIntoCache(storeName) {
-                const snap = await getDocs(collection(firestoreDb, 'users', uid, storeName));
-                const map = new Map();
-                snap.forEach(docSnap => {
-                    const data = docSnap.data();
-                    map.set(data.id, data);
+            // H1: estado da cópia deste aparelho
+            let copia = null;
+            const lidoAte = {};          // por coleção: maior _upd já visto (ms)
+            const semId = {};            // registros da nuvem que não entram no cache (id repetido ou ausente)
+            const gravadosNestaAba = new Set();
+            const geracao = {};          // muda a cada gravação local, para detectar corrida na conferência
+            let pendentesAntigos = new Map(); // gravações de uma sessão anterior que a nuvem não confirmou
+
+            function aplicarMapaMantendoObjetos(storeName, novo) {
+                // Mantém o mesmo objeto quando nada mudou: telas abertas guardam referência a ele.
+                const atual = cache[storeName];
+                let mudou = atual.size !== novo.size;
+                novo.forEach((reg, id) => {
+                    const velho = atual.get(id);
+                    if (velho && registrosIguais(velho, reg)) novo.set(id, velho); else mudou = true;
                 });
-                cache[storeName] = map;
+                cache[storeName] = novo;
+                return mudou;
+            }
+
+            async function baixarColecao(storeName) {
+                for (let tentativa = 0; tentativa < 3; tentativa++) {
+                    const g = geracao[storeName] || 0;
+                    const snap = await getDocs(collection(firestoreDb, 'users', uid, storeName));
+                    if ((geracao[storeName] || 0) !== g && tentativa < 2) continue; // gravou algo no meio: lê de novo
+                    const map = new Map();
+                    let maior = 0;
+                    snap.forEach(docSnap => {
+                        const data = docSnap.data();
+                        const ms = data._upd && data._upd.toMillis ? data._upd.toMillis() : 0;
+                        if (ms > maior && !docSnap.metadata.hasPendingWrites) maior = ms;
+                        const pend = pendentesAntigos.get(storeName + '|' + data.id);
+                        if (pend && data._dev !== idDesteAparelho && ms > pend.em) pendentesAntigos.delete(storeName + '|' + data.id);
+                        map.set(data.id, limparRegistroDaNuvem(data));
+                    });
+                    semId[storeName] = snap.size - map.size;
+                    lidoAte[storeName] = maior;
+                    pendentesAntigos.forEach(p => {
+                        if (p.store !== storeName) return;
+                        if (p.valor === null) map.delete(p.id); else map.set(p.id, p.valor);
+                    });
+                    return aplicarMapaMantendoObjetos(storeName, map);
+                }
+            }
+            const fetchStoreIntoCache = baixarColecao;
+
+            function metaDe(storeName) {
+                return { lidoAte: lidoAte[storeName] || 0, semId: semId[storeName] || 0, completaEm: Date.now() };
+            }
+            async function guardarNaCopia(storeName) {
+                if (copia) await copia.gravarBase(storeName, () => Array.from(cache[storeName].values()), metaDe(storeName));
             }
 
             // Item 9: dispara um re-render do app (debounced, pra não empilhar várias chamadas
@@ -978,68 +1281,223 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 }, 400);
             }
 
-            // Item 9: liga a sincronização em tempo real (onSnapshot) para as coleções
-            // essenciais, em paralelo e sem bloquear a tela (chamado logo após o getDocs
-            // inicial já ter liberado a tela rapidamente). Mantém as abas/dispositivos
-            // sincronizados ao vivo, sem voltar ao carregamento lento de ~9s no F5.
+            // H1: escuta só o que mudou depois do que este aparelho já leu, em todas as coleções.
+            // Resolve quando a nuvem responder pela primeira vez; devolve se algo mudou.
             const _snapshotUnsubscribes = (window.__firestoreSnapshotUnsubscribes = window.__firestoreSnapshotUnsubscribes || []);
-            function ligarSyncTempoRealEssenciais(storeNames) {
+            function pararDeOuvir() {
                 _snapshotUnsubscribes.forEach(unsub => { try { unsub(); } catch (e) {} });
                 _snapshotUnsubscribes.length = 0;
-                storeNames.forEach(storeName => {
-                    let primeiraEmissao = true;
-                    const unsub = onSnapshot(collection(firestoreDb, 'users', uid, storeName), (snap) => {
-                        const map = new Map();
-                        snap.forEach(docSnap => {
-                            const data = docSnap.data();
-                            map.set(data.id, data);
+            }
+
+            async function tratarSaidaDaConsulta(storeName, idTexto) {
+                // O registro foi apagado, ou regravado por um aparelho na versão antiga (sem _upd).
+                const id = Array.from(cache[storeName].keys()).find(k => String(k) === idTexto);
+                if (id === undefined) return;
+                const g = geracao[storeName] || 0;
+                const snap = await getDoc(docRef(storeName, idTexto));
+                if ((geracao[storeName] || 0) !== g) return;
+                const valor = snap.exists() ? limparRegistroDaNuvem(snap.data()) : null;
+                if (valor === null) cache[storeName].delete(id); else cache[storeName].set(id, valor);
+                if (copia) copia.registrar(storeName, id, valor, true);
+                agendarRefreshPorSnapshot();
+            }
+
+            function ouvirMudancas(storeName) {
+                return new Promise((resolver) => {
+                    const essencial = !DEFERRED_STORE_NAMES.includes(storeName);
+                    const desde = Timestamp.fromMillis(Math.max(0, (lidoAte[storeName] || 0) - FOLGA_RELOGIO_MS));
+                    let respondeu = false;
+                    let mudouNaAbertura = false;
+                    const consulta = query(collection(firestoreDb, 'users', uid, storeName), where('_upd', '>', desde));
+                    const unsub = onSnapshot(consulta, { includeMetadataChanges: true }, (snap) => {
+                        let mudou = false;
+                        let minhas = false;
+                        let maior = lidoAte[storeName] || 0;
+                        snap.docChanges().forEach(ch => {
+                            if (ch.type === 'removed') {
+                                tratarSaidaDaConsulta(storeName, ch.doc.id).catch(err => console.warn('[sincronia]', storeName, err));
+                                return;
+                            }
+                            if (ch.doc.metadata.hasPendingWrites) { minhas = true; return; }
+                            const data = ch.doc.data();
+                            const ms = data._upd && data._upd.toMillis ? data._upd.toMillis() : 0;
+                            if (ms > maior) maior = ms;
+                            const meu = data._dev === idDesteAparelho;
+                            const chave = storeName + '|' + data.id;
+                            if (meu && gravadosNestaAba.has(chave)) return;
+                            const pend = pendentesAntigos.get(chave);
+                            if (pend) {
+                                if (meu || ms <= pend.em) return; // a alteração local é mais nova: será reenviada
+                                pendentesAntigos.delete(chave);
+                            }
+                            const id = data.id;
+                            const reg = limparRegistroDaNuvem(data);
+                            const atual = cache[storeName].get(id);
+                            if (atual && registrosIguais(atual, reg)) return;
+                            cache[storeName].set(id, reg);
+                            gravadosNestaAba.delete(chave);
+                            if (nextIdCounters[storeName] != null && typeof id === 'number' && id > nextIdCounters[storeName]) nextIdCounters[storeName] = id;
+                            if (copia) copia.registrar(storeName, id, reg, true);
+                            mudou = true;
                         });
-                        cache[storeName] = map;
-                        if (primeiraEmissao) {
-                            // A 1ª emissão só confirma o que o getDocs inicial já trouxe —
-                            // não precisa re-renderizar a tela por causa dela.
-                            primeiraEmissao = false;
+                        if (maior > (lidoAte[storeName] || 0)) {
+                            lidoAte[storeName] = maior;
+                            if (copia) copia.marcarLidoAte(storeName, maior);
+                        }
+                        if (!respondeu) {
+                            mudouNaAbertura = mudouNaAbertura || mudou;
+                            if (snap.metadata.fromCache) return; // ainda não é resposta da nuvem
+                            respondeu = true;
+                            resolver(mudouNaAbertura);
                             return;
                         }
-                        agendarRefreshPorSnapshot();
+                        // Coleções essenciais também redesenham após gravações próprias, como antes.
+                        if (mudou || (minhas && essencial)) agendarRefreshPorSnapshot();
                     }, (err) => {
                         console.error('[Firestore onSnapshot]', storeName, err);
+                        if (!respondeu) { respondeu = true; resolver(false); }
                     });
                     _snapshotUnsubscribes.push(unsub);
                 });
             }
 
+            function reenviarPendentes() {
+                pendentesAntigos.forEach(p => {
+                    gravadosNestaAba.add(p.store + '|' + p.id);
+                    scheduleWrite(p.store, p.id, p.valor);
+                });
+                pendentesAntigos = new Map();
+            }
+
+            // Exclusões de outro aparelho não aparecem na consulta de mudanças: a contagem denuncia.
+            let conferindo = null;
+            let ultimaConferencia = 0;
+            function conferirContagens() {
+                if (conferindo) return conferindo;
+                conferindo = (async () => {
+                    let mudou = false;
+                    try { await comLimiteDeTempo(waitForPendingWrites(firestoreDb), 15000); } catch (e) { return false; }
+                    await Promise.all(STORE_NAMES.map(async (storeName) => {
+                        try {
+                            const bate = async () => {
+                                const g = geracao[storeName] || 0;
+                                const total = (await getCountFromServer(collection(firestoreDb, 'users', uid, storeName))).data().count;
+                                if ((geracao[storeName] || 0) !== g) return true; // gravou no meio: fica para a próxima
+                                return total === cache[storeName].size + (semId[storeName] || 0);
+                            };
+                            if (await bate()) return;
+                            // Pode ser só uma gravação chegando agora: confere outra vez antes de baixar.
+                            await new Promise(ok => setTimeout(ok, 2500));
+                            if (await bate()) return;
+                            console.info('[sincronia] contagem diferente em', storeName, '- baixando de novo');
+                            if (await baixarColecao(storeName)) mudou = true;
+                            await guardarNaCopia(storeName);
+                        } catch (err) { console.warn('[sincronia] conferência de', storeName, err); }
+                    }));
+                    ultimaConferencia = Date.now();
+                    return mudou;
+                })().finally(() => { conferindo = null; });
+                return conferindo;
+            }
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState !== 'visible' || !ultimaConferencia || Date.now() - ultimaConferencia < 5 * 60 * 1000) return;
+                conferirContagens().then(mudou => { if (mudou) agendarRefreshPorSnapshot(); }).catch(() => {});
+            });
+
+            async function sincronizarComANuvem(storeNames) {
+                mostrarAvisoSincronia('atualizando');
+                const aviso = setTimeout(() => mostrarAvisoSincronia('sem-conexao'), 20000);
+                const respostas = await Promise.all(storeNames.map(ouvirMudancas));
+                reenviarPendentes();
+                const mudouContagem = await conferirContagens();
+                clearTimeout(aviso);
+                mostrarAvisoSincronia(null);
+                if (mudouContagem || respostas.some(Boolean)) agendarRefreshPorSnapshot();
+            }
+
+            async function conferenciaCompletaSemanal(meta) {
+                const vencida = STORE_NAMES.some(n => Date.now() - ((meta[n] && meta[n].completaEm) || 0) > INTERVALO_CONFERENCIA_COMPLETA_MS);
+                if (!vencida) return;
+                let mudou = false;
+                for (const storeName of STORE_NAMES) {
+                    try {
+                        await waitForPendingWrites(firestoreDb);
+                        if (await baixarColecao(storeName)) mudou = true;
+                        await guardarNaCopia(storeName);
+                    } catch (err) { console.warn('[sincronia] conferência completa de', storeName, err); }
+                }
+                if (mudou) agendarRefreshPorSnapshot();
+            }
+
             async function loadAll() {
-                // v-redesign: busca todas as coleções em paralelo (antes era sequencial,
-                // uma de cada vez, o que deixava o F5 bem mais lento).
-                // Item 2/9: só as coleções essenciais (tudo exceto DEFERRED_STORE_NAMES) travam
-                // a liberação da tela; o restante carrega em segundo plano logo em seguida —
-                // window.__firestoreBackgroundLoadPromise resolve quando chegar, e as telas que
-                // dependem dessas coleções (Simulado/Discursivas/Diagnóstico de Prova/Caderno de
-                // Erros/Revisar Questões/Ciclo de Estudos/Tarefas) aguardam essa promise antes de
-                // se inicializar (ver switchTab), pra nunca abrir com dado faltando.
+                pararDeOuvir();
                 window.__dadosPesadosProntos = false;
+                const inicio = performance.now();
+                let lida = null;
+                try {
+                    if (!copia) copia = await abrirCopiaLocal(uid);
+                    lida = await comLimiteDeTempo(copia.ler(), 8000);
+                    pendentesAntigos = new Map(lida.pendentes.map(p => [p.store + '|' + p.id, p]));
+                } catch (err) {
+                    // Navegador sem espaço, em modo privado etc.: abre pela nuvem, como antes.
+                    console.warn('[cópia local] indisponível:', err);
+                    copia = null;
+                }
                 const essentialStores = STORE_NAMES.filter(s => !DEFERRED_STORE_NAMES.includes(s));
+
+                if (lida && lida.valida && essentialStores.some(n => lida.dados[n].size > 0)) {
+                    STORE_NAMES.forEach(n => {
+                        cache[n] = lida.dados[n];
+                        lidoAte[n] = lida.meta[n].lidoAte || 0;
+                        semId[n] = lida.meta[n].semId || 0;
+                    });
+                    window.__abriuPelaCopia = true;
+                    window.__dadosPesadosProntos = true;
+                    window.__firestoreBackgroundLoadPromise = Promise.resolve();
+                    console.info('[abertura] cópia do aparelho lida em', Math.round(performance.now() - inicio), 'ms');
+                    // Deixa a tela aparecer antes de falar com a nuvem.
+                    setTimeout(() => {
+                        sincronizarComANuvem(STORE_NAMES)
+                            .then(() => new Promise(ok => setTimeout(ok, 20000)))
+                            .then(() => lida.excesso ? copia && copia.compactar() : null)
+                            .then(() => conferenciaCompletaSemanal(lida.meta))
+                            .catch(err => console.error('[sincronia]', err));
+                    }, 50);
+                    return;
+                }
+
+                // Sem cópia válida: primeira abertura neste aparelho. Baixa tudo, como antes, e guarda.
                 await Promise.all(essentialStores.map(fetchStoreIntoCache));
-
-                // Item 9: a tela já pode aparecer agora (dado essencial veio rápido via
-                // getDocs); liga o tempo real em paralelo, sem esperar nem travar nada.
-                ligarSyncTempoRealEssenciais(essentialStores);
-
+                let pesadosOk = true;
                 window.__firestoreBackgroundLoadPromise = Promise.all(DEFERRED_STORE_NAMES.map(fetchStoreIntoCache))
                     .catch(err => {
+                        pesadosOk = false;
                         console.error('[Firestore] Erro ao carregar coleções em segundo plano:', err);
                     })
                     .finally(() => {
-                        // Item 2: o primeiro render (callback() em __iniciarAppComFirestore) já
-                        // aconteceu com essas coleções ainda vazias — dispara de novo agora que
-                        // chegaram, pra preencher badges/painéis que ficaram com indicador de
-                        // carregamento (ver window.__dadosPesadosProntos). Usa window.loadAllData
-                        // (mesmo padrão já usado pelo listener onSnapshot) por rodar neste mesmo
-                        // módulo, com escopo separado do restante do app.
+                        // Redesenha painéis e selos que estavam com aviso de carregamento.
                         window.__dadosPesadosProntos = true;
                         if (typeof window.loadAllData === 'function') window.loadAllData();
+                        (async () => {
+                            const temDados = essentialStores.some(n => cache[n].size > 0);
+                            if (pesadosOk && temDados) for (const n of STORE_NAMES) await guardarNaCopia(n);
+                            await sincronizarComANuvem(STORE_NAMES);
+                        })().catch(err => console.error('[sincronia]', err));
                     });
+            }
+
+            async function esperarEnvios(ms) {
+                try { await comLimiteDeTempo(waitForPendingWrites(firestoreDb), ms); return true; } catch (e) { return false; }
+            }
+            // Usado por "Baixar tudo de novo" e "Sair da conta" (Configurações).
+            async function descartarCopia(apagarBanco) {
+                if (!(await esperarEnvios(10000))) return false;
+                if (copia) {
+                    await new Promise(ok => setTimeout(ok, 50)); // confirmações das gravações
+                    if (await copia.contarPendentes() > 0) return false;
+                    if (apagarBanco) await copia.apagar(); else await copia.invalidar();
+                }
+                return true;
             }
 
             function scheduleWrite(storeName, id, data) {
@@ -1047,13 +1505,17 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 // normal do app, simplesmente ignora o retorno; a migração em massa
                 // usa esse retorno para esperar tudo terminar antes de liberar o app
                 // em outro dispositivo).
+                geracao[storeName] = (geracao[storeName] || 0) + 1;
+                gravadosNestaAba.add(storeName + '|' + id);
+                const selo = copia ? copia.registrar(storeName, id, data, false) : null;
                 return Promise.resolve().then(async () => {
                     try {
                         if (data === null) {
                             await deleteDoc(docRef(storeName, id));
                         } else {
-                            await setDoc(docRef(storeName, id), data);
+                            await setDoc(docRef(storeName, id), Object.assign({}, data, { _upd: serverTimestamp(), _dev: idDesteAparelho }));
                         }
+                        if (copia) copia.confirmar(storeName, id, selo);
                     } catch (err) {
                         console.error('[Firestore sync]', storeName, id, err);
                         if (typeof window.showToast === 'function') {
@@ -1061,6 +1523,33 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         }
                     }
                 });
+            }
+
+            // D5: conta e apaga, na nuvem, as cópias de assunto/questão gravadas dentro dos erros.
+            async function buscarErrosComCopias() {
+                const snap = await getDocs(collection(firestoreDb, 'users', uid, 'caderno_erros'));
+                const achados = [];
+                let bytes = 0;
+                snap.forEach(ds => {
+                    const data = ds.data();
+                    const campos = CAMPOS_SO_DE_TELA.filter(c => c in data);
+                    if (!campos.length) return;
+                    campos.forEach(c => { bytes += JSON.stringify(data[c] === undefined ? '' : data[c]).length; });
+                    achados.push({ ref: ds.ref, campos });
+                });
+                return { achados, bytes, total: snap.size };
+            }
+            async function limparCopiasDosErros(achados, aoAvancar) {
+                for (let i = 0; i < achados.length; i += 200) {
+                    const lote = writeBatch(firestoreDb);
+                    achados.slice(i, i + 200).forEach(({ ref, campos }) => {
+                        const mudanca = { _upd: serverTimestamp(), _dev: idDesteAparelho };
+                        campos.forEach(c => { mudanca[c] = deleteField(); });
+                        lote.update(ref, mudanca);
+                    });
+                    await lote.commit();
+                    if (aoAvancar) aoAvancar(Math.min(i + 200, achados.length), achados.length);
+                }
             }
 
             class ShimRequest {
@@ -1088,6 +1577,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     put: (value) => {
                         const req = new ShimRequest();
                         let id = value.id;
+                        esconderCamposDeTela(value);
                         if (id === undefined || id === null) {
                             id = getNextId(storeName);
                             value = Object.assign({}, value, { id });
@@ -1133,13 +1623,16 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                     const r = new ShimRequest();
                                     cache[storeName].delete(record.id);
                                     scheduleWrite(storeName, record.id, null);
+                                    avisarOutrasAbas(storeName, record.id, null);
                                     r._resolve(undefined);
                                     return r;
                                 },
                                 update: (newVal) => {
                                     const r = new ShimRequest();
+                                    esconderCamposDeTela(newVal);
                                     cache[storeName].set(record.id, newVal);
                                     scheduleWrite(storeName, record.id, newVal);
+                                    avisarOutrasAbas(storeName, record.id, newVal);
                                     r._resolve(undefined);
                                     return r;
                                 }
@@ -1180,6 +1673,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     const registros = dadosPorStore[storeName] || [];
                     const map = new Map();
                     registros.forEach(rec => {
+                        esconderCamposDeTela(rec);
                         map.set(rec.id, rec);
                         const p = scheduleWrite(storeName, rec.id, rec).then(() => {
                             feitas++;
@@ -1190,6 +1684,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     cache[storeName] = map;
                 }
                 await Promise.all(todasAsEscritas);
+                if (copia) await copia.invalidar(); // a próxima abertura baixa tudo da nuvem e recria a cópia
             }
 
             function estaVazio() {
@@ -1208,7 +1703,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 estaVazio
             };
 
-            return { shimDb, loadAll, seedFromLocal, estaVazio };
+            return { shimDb, loadAll, seedFromLocal, estaVazio, descartarCopia, buscarErrosComCopias, limparCopiasDosErros };
         }
 
         function mostrarLoginOverlay(mostrar) {
@@ -1388,13 +1883,16 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 mostrarLoginOverlay(false);
                 setLoginStatus('');
                 try {
-                    const { shimDb, loadAll, seedFromLocal } = createFirestoreShimDB(user.uid);
+                    const { shimDb, loadAll, seedFromLocal, descartarCopia, buscarErrosComCopias, limparCopiasDosErros } = createFirestoreShimDB(user.uid);
                     await loadAll();
                     await migrarDadosLocaisSeNecessario(shimDb, seedFromLocal, user.uid);
                     window.__firestoreShimDb = shimDb;
                     window.__firebaseUser = user;
                     window.__firestoreSeedFromLocal = seedFromLocal;
                     window.__firestoreLoadAll = loadAll;
+                    window.__descartarCopiaLocal = descartarCopia;
+                    window.__buscarErrosComCopias = buscarErrosComCopias;
+                    window.__limparCopiasDosErros = limparCopiasDosErros;
                     appJaIniciado = true;
                     callback();
                 } catch (err) {
@@ -1567,7 +2065,13 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
         </div>
         <!-- Ajuste validado (item 10): badge de foco removido daqui (duplicava a linha
              "Concursos em foco" do Painel Geral); Data Local movida para o lado direito. -->
-        <span id="header-date" class="meta hidden sm:inline"></span>
+        <div class="flex items-center gap-4 min-w-0">
+            <span id="aviso-sincronia" class="meta hidden items-center gap-2 whitespace-nowrap" role="status">
+                <span id="aviso-sincronia-giro" class="inline-flex"><i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i></span>
+                <span id="aviso-sincronia-texto">Atualizando</span>
+            </span>
+            <span id="header-date" class="meta hidden sm:inline"></span>
+        </div>
     </header>
 
     <!-- Item 1 (11/12/2026): overflow-x-hidden removido daqui — como qualquer overflow
@@ -5136,6 +5640,23 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <p class="text-xxs text-gray-500 mt-2">Use somente se perceber dados faltando na nuvem (ex: Caderno de Erros ou Tarefas vazios). Rode neste botão a partir do computador onde você sempre usou o sistema.</p>
                         </div>
                     </div>
+<div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 w-full max-w-full min-w-0 overflow-hidden">
+                        <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
+                            <i data-lucide="hard-drive" class="w-5 h-5 text-gray-400"></i>
+                            <span>Cópia neste aparelho</span>
+                        </h3>
+                        <p class="text-xs text-gray-400">O sistema abre por uma cópia guardada neste navegador e busca na nuvem só o que mudou. Se algo parecer desatualizado, baixe tudo de novo. Ao sair da conta, a cópia é apagada.</p>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button onclick="baixarTudoDeNovo()" class="bg-gray-700 hover:bg-gray-600 text-white text-sm font-semibold px-4 py-2 rounded-lg flex items-center gap-2 transition-colors">
+                                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                                Baixar tudo de novo
+                            </button>
+                            <button onclick="sairDaConta()" class="bg-gray-700 hover:bg-gray-600 text-white text-sm font-semibold px-4 py-2 rounded-lg flex items-center gap-2 transition-colors">
+                                <i data-lucide="log-out" class="w-4 h-4"></i>
+                                Sair da conta
+                            </button>
+                        </div>
+                    </div>
                         </div>
                     </div>
                     <div class="space-y-4">
@@ -5451,6 +5972,19 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <div class="cfg-colunas">
 <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 w-full max-w-full min-w-0 overflow-hidden">
                         <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
+                            <i data-lucide="eraser" class="w-5 h-5 text-gray-400"></i>
+                            <span>Limpeza do Caderno de Erros</span>
+                        </h3>
+                        <p class="text-xs text-gray-400">Apaga cópias do resumo do assunto que ficaram gravadas dentro dos erros. Os resumos, os erros e as datas de revisão não mudam. Antes de aplicar, mostra a prévia e baixa um backup JSON completo.</p>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button onclick="abrirLimpezaErros()" class="bg-gray-700 hover:bg-gray-600 text-white text-sm font-semibold px-4 py-2 rounded-lg flex items-center gap-2 transition-colors">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                                Ver prévia da limpeza
+                            </button>
+                        </div>
+                    </div>
+<div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4 w-full max-w-full min-w-0 overflow-hidden">
+                        <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
                             <i data-lucide="wrench" class="w-5 h-5 text-gray-400"></i>
                             <span>Correção do estoque de questões</span>
                         </h3>
@@ -5551,6 +6085,19 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             <div class="p-5 border-t border-gray-700 flex justify-end gap-3">
                 <button onclick="fecharCorrecaoEstoque()" class="bg-gray-700 hover:bg-gray-600 text-white text-sm px-4 py-2 rounded-lg">Cancelar</button>
                 <button id="btn-correcao-aplicar" onclick="aplicarCorrecaoEstoque()" class="bg-gray-100 hover:bg-white text-gray-900 text-sm font-semibold px-4 py-2 rounded-lg disabled:opacity-40">Gerar backup e aplicar</button>
+            </div>
+        </div>
+    </div>
+    <div id="modal-limpeza-erros" class="fixed inset-0 bg-black/75 flex items-center justify-center z-50 hidden p-4">
+        <div class="bg-gray-800 border border-gray-700 rounded-xl w-full max-w-lg max-h-[90vh] flex flex-col">
+            <div class="p-5 border-b border-gray-700 flex justify-between items-center">
+                <h3 class="text-[16px] font-medium text-gray-100">Prévia da limpeza</h3>
+                <button onclick="fecharLimpezaErros()" class="text-gray-400 hover:text-white" aria-label="Fechar"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div id="limpeza-erros-corpo" class="p-5 overflow-y-auto space-y-4 text-sm text-gray-200"></div>
+            <div class="p-5 border-t border-gray-700 flex justify-end gap-3">
+                <button onclick="fecharLimpezaErros()" class="bg-gray-700 hover:bg-gray-600 text-white text-sm px-4 py-2 rounded-lg transition-colors">Cancelar</button>
+                <button id="btn-limpeza-aplicar" onclick="aplicarLimpezaErros()" class="bg-gray-100 hover:bg-white text-gray-900 text-sm font-semibold px-4 py-2 rounded-lg transition-colors disabled:opacity-40">Gerar backup e aplicar</button>
             </div>
         </div>
     </div>
@@ -6901,7 +7448,8 @@ const initDB = () => {
             requestPersistentStorage();
             atualizarListaBancasConhecidas();
             runSchemaMigration(() => {
-                showToast("Dados sincronizados com a nuvem", "success");
+                // Aberto pela cópia do aparelho, quem informa a sincronia é o aviso do topo.
+                if (!window.__abriuPelaCopia) showToast("Dados sincronizados com a nuvem", "success");
                 {
                     const [ano, mes, dia] = getTodayStr().split('-').map(Number);
                     document.getElementById('header-date').innerText = new Date(ano, mes - 1, dia)
@@ -6983,30 +7531,9 @@ const initDB = () => {
                     cursor.continue();
                 }
             };
-            const qStore = transaction.objectStore('questoes');
-            const hStore = transaction.objectStore('historico_tentativas');
-
-            // Retroactive migration for questao data_cadastro
-            qStore.openCursor().onsuccess = (eQ) => {
-                const cursorQ = eQ.target.result;
-                if (cursorQ) {
-                    const qData = cursorQ.value;
-                    let qUpdated = false;
-                    if (!qData.data_cadastro) {
-                        qData.data_cadastro = qData.created_at ? String(qData.created_at).split('T')[0] : getTodayStr();
-                        qUpdated = true;
-                    }
-                    if (!qData.created_at) {
-                        qData.created_at = new Date().toISOString();
-                        qUpdated = true;
-                    }
-                    if (qUpdated) {
-                        cursorQ.update(qData);
-                    }
-                    cursorQ.continue();
-                }
-            };
-
+            // H1: as migrações de questões e de histórico saíram daqui. Elas nunca alteravam nada na
+            // versão em nuvem (as questões ainda não tinham chegado neste ponto) e, com a cópia do
+            // aparelho, passariam a gravar a data de hoje em questões antigas sem data.
             store.openCursor().onsuccess = (e) => {
                 const cursor = e.target.result;
                 if (cursor) {
@@ -7024,32 +7551,6 @@ const initDB = () => {
                         cursor.update(data);
                     }
                     cursor.continue();
-                }
-            };
-
-            // Auto-populate attempts history from existing answered questions if history is empty
-            hStore.count().onsuccess = (eCount) => {
-                if (eCount.target.result === 0) {
-                    qStore.getAll().onsuccess = (eQ) => {
-                        const questions = eQ.target.result;
-                        questions.forEach(q => {
-                            if (q.status === 'Correta') {
-                                hStore.add({
-                                    questao_id: q.id,
-                                    assunto_id: q.assunto_id,
-                                    data: getTodayStr(),
-                                    resultado: 'Correto'
-                                });
-                            } else if (q.status === 'Errada') {
-                                hStore.add({
-                                    questao_id: q.id,
-                                    assunto_id: q.assunto_id,
-                                    data: getTodayStr(),
-                                    resultado: 'Errado'
-                                });
-                            }
-                        });
-                    };
                 }
             };
         };
@@ -17494,10 +17995,9 @@ const loadAllData = () => {
                             const rootMat = materiasData.find(m => Number(m.id) === Number(rootMatId));
                             const nbLink = rootMat ? (rootMat.notebook_link || rootMat.caderno_link || '') : '';
 
-                            err._q = q;
-                            err._ass = ass;
-                            err._mNome = mNome;
-                            err._nbLink = nbLink ? nbLink.trim() : '';
+                            // D5: anexos só para desenhar a tela, fora de qualquer gravação ou backup.
+                            const anexos = { _q: q, _ass: ass, _mNome: mNome, _nbLink: nbLink ? nbLink.trim() : '' };
+                            Object.keys(anexos).forEach(c => Object.defineProperty(err, c, { value: anexos[c], enumerable: false, writable: true, configurable: true }));
                             errosPendentes.push(err);
                         }
                     });
@@ -20580,6 +21080,77 @@ const loadAllData = () => {
                 ${n > 40 ? `<p class="text-xs text-gray-500">Mostrando 40 de ${n} alterações.</p>` : ''}
                 <p class="text-xs text-gray-500">Antes de aplicar, o app baixa um backup JSON completo.</p>`;
             if (btn) { btn.disabled = n === 0; btn.textContent = 'Gerar backup e aplicar'; }
+        };
+
+        // H1: cópia dos dados neste aparelho
+        window.baixarTudoDeNovo = async () => {
+            if (!window.__descartarCopiaLocal) return;
+            showToast('Conferindo se tudo já foi enviado para a nuvem', 'info');
+            if (!(await window.__descartarCopiaLocal(false))) {
+                showToast('Há alterações que ainda não chegaram à nuvem. Confira a internet e tente de novo', 'warning', 6000);
+                return;
+            }
+            window.location.reload();
+        };
+        window.sairDaConta = async () => {
+            if (!window.__descartarCopiaLocal) return;
+            if (!confirm('Sair da conta neste aparelho? A cópia guardada aqui será apagada. Seus dados continuam na nuvem.')) return;
+            if (!(await window.__descartarCopiaLocal(true))) {
+                showToast('Há alterações que ainda não chegaram à nuvem. Confira a internet e tente de novo', 'warning', 6000);
+                return;
+            }
+            await window.__firebaseSignOut();
+            window.location.reload();
+        };
+
+        // D5: limpeza das cópias de resumo gravadas dentro dos erros
+        let _limpezaErrosAchados = [];
+        window.fecharLimpezaErros = () => document.getElementById('modal-limpeza-erros').classList.add('hidden');
+        window.abrirLimpezaErros = async () => {
+            const corpo = document.getElementById('limpeza-erros-corpo');
+            const btn = document.getElementById('btn-limpeza-aplicar');
+            btn.disabled = true;
+            btn.textContent = 'Gerar backup e aplicar';
+            corpo.innerHTML = '<p>Conferindo o Caderno de Erros na nuvem. Pode levar alguns segundos</p>';
+            document.getElementById('modal-limpeza-erros').classList.remove('hidden');
+            try {
+                const { achados, bytes, total } = await window.__buscarErrosComCopias();
+                _limpezaErrosAchados = achados;
+                const mb = (bytes / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+                corpo.innerHTML = achados.length === 0
+                    ? `<p>Nenhuma cópia encontrada nos ${total} erros. Não há nada a limpar</p>`
+                    : `<p><span class="font-medium text-white">${achados.length} de ${total} erros</span> guardam cópias de resumo, cerca de ${mb} MB</p>
+                       <p class="text-gray-400">Só essas cópias são apagadas. Os ${total} erros continuam no caderno, com as mesmas anotações, etapas e datas. Os resumos continuam nos assuntos.</p>`;
+                btn.disabled = achados.length === 0;
+            } catch (err) {
+                console.error('[limpeza do caderno]', err);
+                corpo.innerHTML = '<p>Não foi possível ler o Caderno de Erros. Confira a internet e tente de novo</p>';
+            }
+        };
+        window.aplicarLimpezaErros = () => {
+            const btn = document.getElementById('btn-limpeza-aplicar');
+            btn.disabled = true;
+            btn.textContent = 'Gerando backup…';
+            exportBackup(async (ok) => {
+                if (!ok) {
+                    showToast('Backup não foi gerado. Nada foi alterado', 'error');
+                    btn.disabled = false;
+                    btn.textContent = 'Gerar backup e aplicar';
+                    return;
+                }
+                try {
+                    const total = _limpezaErrosAchados.length;
+                    await window.__limparCopiasDosErros(_limpezaErrosAchados, (n) => { btn.textContent = `${n} de ${total}`; });
+                    _limpezaErrosAchados = [];
+                    window.fecharLimpezaErros();
+                    showToast(`Cópias apagadas de ${total} erros. O backup foi baixado antes`, 'success', 6000);
+                } catch (err) {
+                    console.error('[limpeza do caderno]', err);
+                    showToast('A limpeza parou no meio. Os erros não foram perdidos: abra a prévia de novo para terminar', 'error', 8000);
+                    btn.disabled = false;
+                    btn.textContent = 'Gerar backup e aplicar';
+                }
+            });
         };
 
         window.abrirPreviaCorrecaoEstoque = async () => {
