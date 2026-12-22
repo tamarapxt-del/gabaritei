@@ -29005,7 +29005,8 @@ window.abrirDriveAulaSubassuntoVespera = function(assuntoId) {
             return;
         }
 
-        const driveUrl = ass.pdf_data || ass.drive_url || ass.link_drive || ass.link_aula;
+        // O campo guarda "Nome: endereço", um por linha. Abre o primeiro endereço.
+        const driveUrl = (String(ass.pdf_data || '').match(/https?:\/\/[^\s,;]+/) || [])[0] || ass.drive_url || ass.link_drive || ass.link_aula;
         if (driveUrl && driveUrl.trim() !== '') {
             let targetUrl = driveUrl.trim();
             if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
@@ -31004,14 +31005,14 @@ function initVesperaImagePasteListeners() {
             const feitos = linhas.filter(l => !assuntoAEstudar(l.a));
             const pct = linhas.length ? Math.round(feitos.length / linhas.length * 100) : 0;
             const linha = (l, pendente) => `
-                <div class="py-4 flex flex-col sm:flex-row sm:items-center gap-3">
-                    <div class="min-w-0 flex-1">
+                <div class="py-4 flex flex-wrap items-start gap-x-4 gap-y-3">
+                    <div class="min-w-0 basis-full sm:basis-0 sm:flex-1">
                         <p class="text-sm ${pendente ? 'text-gray-100 font-medium' : 'text-gray-300'} break-words">${escHtml(nomeCompletoAssunto(l.a))}</p>
                         <p class="text-xs text-gray-400 mt-1">${l.editais.length ? escHtml(l.editais.join(' e ')) : 'Sem edital em foco'}</p>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    ${pendente ? `<button type="button" onclick="concluirPrimeiroEstudo(${l.a.id})" class="${classeBotao} order-last sm:order-none shrink-0"><i data-lucide="check" class="w-4 h-4"></i>Concluí o estudo</button>` : ''}
+                    <div class="flex flex-wrap items-center gap-2 basis-full min-w-0 [&_a]:max-w-full [&_a]:whitespace-normal">
                         ${linksDoAssunto(l.a).map(k => renderBotaoSecundario('external-link', escHtml(k.nome), { href: escHtml(k.url), rel: 'noopener noreferrer' })).join('') || (pendente ? '<span class="text-xs text-gray-500">Sem aula</span>' : '')}
-                        ${pendente ? `<button type="button" onclick="concluirPrimeiroEstudo(${l.a.id})" class="${classeBotao}"><i data-lucide="check" class="w-4 h-4"></i>Concluí o estudo</button>` : ''}
                     </div>
                 </div>`;
             bloco.innerHTML = linhas.length === 0
