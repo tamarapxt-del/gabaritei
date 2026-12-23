@@ -5345,7 +5345,6 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <div data-so-curso><label for="ciclo-form-fim" class="block text-xs text-gray-400 mb-2">Última aula</label><input type="number" id="ciclo-form-fim" min="0" placeholder="22" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></div>
                             <div data-so-curso><label for="ciclo-form-apelidos" class="block text-xs text-gray-400 mb-2">Como o curso aparece nos links</label><input type="text" id="ciclo-form-apelidos" placeholder="RFB Dir. Constitucional" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></div>
                             <div><label for="input-ciclo-materia-drive" class="block text-xs text-gray-400 mb-2">Link do Google Drive</label><input type="url" id="input-ciclo-materia-drive" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></div>
-                            <div><label for="input-ciclo-materia-notebooklm" class="block text-xs text-gray-400 mb-2">Link do NotebookLM</label><input type="url" id="input-ciclo-materia-notebooklm" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></div>
                             <div id="container-inputs-colunas-custom" class="contents"></div>
                         </div>
                         <div class="flex flex-wrap items-center gap-3 mt-5">
@@ -28735,7 +28734,7 @@ function sortearProximaQuestaoAleatoria() {
 
     // Item 3/14 (11/12/2026): link do Caderno NotebookLM da matéria raiz oficial —
     // o campo correto é notebook_link/caderno_link (o mesmo já usado em Caderno de
-    // Erros/Revisão); link_notebooklm só existe nos registros do Ciclo de Estudos.
+    // Erros/Revisão); é o mesmo do Ciclo de Estudos desde a I26.
     const nbLinkEl = document.getElementById('aleatoria-nblink');
     if (nbLinkEl) {
         const nbLink = state.materiaAtual ? String(state.materiaAtual.notebook_link || state.materiaAtual.caderno_link || '').trim() : '';
@@ -29831,7 +29830,7 @@ function initVesperaImagePasteListeners() {
             });
             const atividades = linhas.filter(l => cicloTipo(l) === 'atividade' && !l.zerada && l.status !== 'Concluida');
             return {
-                grupos: todos, pool, fases, faseDe, mapa,
+                grupos: todos, pool, fases, faseDe, mapa, raizes,
                 atividades, rodizio: atividades.filter(l => !l.pausada), antigas: linhas.filter(l => cicloTipo(l) === 'antiga'), cursos: linhas.filter(l => cicloTipo(l) === 'curso')
             };
         };
@@ -30114,7 +30113,7 @@ function initVesperaImagePasteListeners() {
             document.querySelectorAll('[data-so-curso]').forEach(e => e.classList.toggle('hidden', !curso));
         };
         window.limparFormCiclo = () => {
-            ['input-ciclo-materia-id', 'input-ciclo-materia-nome', 'select-ciclo-materia-oficial', 'ciclo-form-ini', 'ciclo-form-fim', 'ciclo-form-apelidos', 'input-ciclo-materia-drive', 'input-ciclo-materia-notebooklm'].forEach(id => { cicloCampo(id).value = ''; });
+            ['input-ciclo-materia-id', 'input-ciclo-materia-nome', 'select-ciclo-materia-oficial', 'ciclo-form-ini', 'ciclo-form-fim', 'ciclo-form-apelidos', 'input-ciclo-materia-drive'].forEach(id => { cicloCampo(id).value = ''; });
             document.querySelectorAll('.input-custom-col-field').forEach(i => { i.value = ''; });
             cicloCampo('ciclo-form-tipo').value = 'curso';
             cicloCampo('form-ciclo-materia-title').textContent = 'Adicionar curso ou atividade';
@@ -30132,7 +30131,6 @@ function initVesperaImagePasteListeners() {
             if (curso) { cicloCampo('ciclo-form-ini').value = f.ini; cicloCampo('ciclo-form-fim').value = f.fim; }
             cicloCampo('ciclo-form-apelidos').value = (l.nomes_link || []).join(', ');
             cicloCampo('input-ciclo-materia-drive').value = l.link_drive || '';
-            cicloCampo('input-ciclo-materia-notebooklm').value = l.link_notebooklm || '';
             Object.keys(l.colunas_custom || {}).forEach(k => { const i = cicloCampo('input-custom-col-' + k); if (i) i.value = l.colunas_custom[k]; });
             cicloCampo('form-ciclo-materia-title').textContent = `Editar ${l.nome}`;
             ajustarFormCiclo();
@@ -30148,7 +30146,7 @@ function initVesperaImagePasteListeners() {
                 materia_oficial_id: oficial && !oficial.startsWith('custom:') ? parseInt(oficial, 10) : null, categoria_oficial: oficial.startsWith('custom:') ? oficial.slice(7) : null,
                 aulas_total: curso ? fim : 0, aula_inicial: curso ? ini : null, aula_final: curso ? fim : null,
                 nomes_link: curso ? cicloCampo('ciclo-form-apelidos').value.split(',').map(x => x.trim()).filter(Boolean) : [],
-                link_drive: cicloCampo('input-ciclo-materia-drive').value.trim(), link_notebooklm: cicloCampo('input-ciclo-materia-notebooklm').value.trim(),
+                link_drive: cicloCampo('input-ciclo-materia-drive').value.trim(),
                 colunas_custom: Object.fromEntries([...document.querySelectorAll('.input-custom-col-field')].map(i => [i.dataset.colKey, i.value.trim()]))
             };
             const id = cicloCampo('input-ciclo-materia-id').value;
@@ -30180,9 +30178,11 @@ function initVesperaImagePasteListeners() {
             return `Tema já estudado em ${nomeCompletoAssunto(i.visto)}${onde.length ? ` (${onde.join('; ')})` : ''}`;
         };
         const cicloLinkSeguro = (u) => /^https?:\/\//i.test(String(u || '')) ? escHtml(u) : '';
+        // I26: o link do NotebookLM vem do cadastro da matéria, o mesmo das outras telas.
+        const cicloNotebookDaMateria = (id) => { const m = cicloDados.raizes.get(Number(id)); return m ? cicloLinkSeguro(String(m.notebook_link || m.caderno_link || '').trim()) : ''; };
         const cicloBotoesDaLinha = (l, colunas) => [
             cicloLinkSeguro(l.link_drive) ? renderBotaoDrive(cicloLinkSeguro(l.link_drive), false) : '',
-            cicloLinkSeguro(l.link_notebooklm) ? renderBotaoNotebookLM(cicloLinkSeguro(l.link_notebooklm)) : '',
+            cicloNotebookDaMateria(l.materia_oficial_id) ? renderBotaoNotebookLM(cicloNotebookDaMateria(l.materia_oficial_id)) : '',
             ...(colunas || []).map(c => { const v = (l.colunas_custom || {})[c.key]; return cicloLinkSeguro(v) ? renderBotaoSecundario('external-link', escHtml(c.nome), { href: cicloLinkSeguro(v), rel: 'noopener noreferrer' }) : ''; })
         ].filter(Boolean).join('');
         const cicloBotaoIcone = (icone, titulo, acao, extra) => `<button type="button" onclick="${acao}" title="${titulo}" aria-label="${titulo}" ${extra || ''} class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-100 hover:bg-gray-700 transition-colors shrink-0 disabled:opacity-30 disabled:pointer-events-none"><i data-lucide="${icone}" class="w-4 h-4"></i></button>`;
@@ -30264,7 +30264,7 @@ function initVesperaImagePasteListeners() {
             const notas = aula && item.reg && (item.reg.anotacoes || item.reg.observacoes) ? item.reg : (linha || {});
             const links = aula ? cicloBotoesDaLinha(item.c, cicloDados.colunas) : atividade ? cicloBotoesDaLinha(item.l, cicloDados.colunas)
                 : linksDoAssunto(item.a).map(k => renderBotaoSecundario('external-link', escHtml(k.nome), { href: escHtml(k.url), rel: 'noopener noreferrer' })).join('') || '<span class="text-xs text-gray-400">Sem aula cadastrada</span>';
-            const nb = !atividade && !aula ? g.linhas.map(l => cicloLinkSeguro(l.link_notebooklm)).find(Boolean) : '';
+            const nb = !atividade && !aula ? cicloNotebookDaMateria(g.materiaId) : '';
             const alvo = `data-linha="${linha ? linha.id : ''}" data-aula="${aula ? item.n : ''}" data-grupo="${g ? g.chave : ''}"`;
             const selecionada = atividade ? (item.l.categoria_oficial ? `custom:${item.l.categoria_oficial}` : null) : g.materiaId ? `materia:${g.materiaId}` : null;
             const campo = (id, rotulo, texto, dica) => `<div><label for="${id}" class="flex items-center justify-between gap-2 text-xs text-gray-400 mb-2"><span>${rotulo}</span>${id === 'ciclo-anotacoes-aula' ? '<span id="ciclo-autosave-status" class="text-gray-500"></span>' : ''}</label>
