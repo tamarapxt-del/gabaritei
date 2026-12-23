@@ -314,6 +314,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
         .bolha.hoje.on { background: var(--gold); }
 
         .bar-track { height: 4px; border-radius: 2px; background: var(--raised); overflow: hidden; }
+        .ciclo-seta { transition: transform 150ms var(--ease); }
+        details[open] > summary .ciclo-seta { transform: rotate(90deg); }
         .bar-fill { height: 4px; border-radius: 2px; background: var(--text-3); }
         .pct-pos { color: var(--pos); } .pct-mid { color: var(--warn); } .pct-neg { color: #ec6a6e; }
 
@@ -711,6 +713,12 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
                 content: attr(data-rot); display: block; margin-bottom: 4px; font-family: inherit;
                 font-size: 11px; line-height: 16px; color: #8b93a1; font-weight: 400;
             }
+        }
+
+        @media (max-width: 639px) {
+            .cartoes-ciclo.ciclo-tres > tbody > tr.linha-ciclo { grid-template-columns: 72px minmax(0, 1fr) minmax(0, 1fr); padding: 16px 0; }
+            .cartoes-ciclo.ciclo-tres, .cartoes-ciclo.ciclo-tres > tbody { border: 0 !important; }
+            .cartoes-ciclo.ciclo-tres > tbody > tr.linha-ciclo > td.celula-larga > div { margin-left: -8px; }
         }
 
         /* Grade e Caderno de Erros completos: cabem na tela (texto quebra) e viram cartões no celular */
@@ -2844,7 +2852,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-5">
                         <div>
                             <h4 class="text-[16px] leading-6 font-medium text-gray-100">Cadastrar assuntos a estudar</h4>
-                            <p class="text-sm text-gray-400 mt-1">Entram sem prazo de revisão. O prazo começa no dia em que você clicar em Concluí o estudo. Hoje são <span id="ae-total" class="font-mono text-gray-200">0</span> nessa situação.</p>
+                            <p class="text-sm text-gray-400 mt-1">Entram sem prazo de revisão. O prazo começa quando você terminar a primeira sessão de questões. Hoje são <span id="ae-total" class="font-mono text-gray-200">0</span> nessa situação.</p>
                         </div>
                         <div>
                             <label for="ae-materia" class="field-label">Matéria</label>
@@ -3791,8 +3799,8 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 <div class="flex items-center space-x-2">
                                     <i data-lucide="sparkles" class="w-5 h-5 text-purple-400 shrink-0"></i>
                                     <div>
-                                        <span class="font-medium text-purple-300 block">Assunto Criado via Importação de Prova</span>
-                                        <span class="text-xxs text-gray-300">Faça a leitura ou cadastre seu resumo abaixo e clique em <strong class="text-green-400">'Concluir 1º Estudo Teórico'</strong> para ativar o ciclo de revisões espaçadas</span>
+                                        <span class="font-medium text-purple-300 block">Assunto a estudar</span>
+                                        <span class="text-xxs text-gray-300">Ao terminar, faltam o resumo, as questões e a primeira sessão. O prazo de revisão começa depois dela</span>
                                     </div>
                                 </div>
                             </div>
@@ -5286,156 +5294,84 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
             <!-- CICLO DE ESTUDOS (SIDEBAR TAB) -->
             <section id="tab-ciclo-estudos" class="space-y-6 hidden w-full min-w-0 overflow-hidden">
-                <div class="border-b border-gray-800 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div class="border-b border-gray-800 pb-4 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
                     <div>
                         <h2 class="text-[28px] leading-tight font-medium text-gray-100 flex items-center space-x-2">
                             <i data-lucide="rotate-cw" class="w-6 h-6 text-gray-400"></i>
-                            <span>Ciclo de Estudos Intercalado</span>
+                            <span>Ciclo de Estudos</span>
                         </h2>
-                        <p class="text-gray-400 text-sm">Rodízio dinâmico e equilibrado das suas matérias de estudo</p>
+                        <p class="text-gray-400 text-sm mt-1">Uma fila por matéria: primeiro os assuntos do edital, depois as aulas que faltam</p>
                     </div>
-                    
-                    <!-- SUB-TABS TO SWITCH BETWEEN VISÃO 1 (ESTEIRA) AND VISÃO 2 (GESTÃO) -->
-                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center bg-gray-800 p-1 rounded-xl border border-gray-700 gap-1 sm:gap-0">
-                        <button onclick="switchVisaoCiclo('esteira')" id="btn-visao-esteira" class="bg-blue-600 px-4 py-2 text-xs font-medium rounded-lg transition flex items-center justify-center space-x-2 text-white whitespace-nowrap">
-                            <i data-lucide="play-circle" class="w-4 h-4"></i>
-                            <span>Esteira do Ciclo</span>
-                        </button>
-                        <button onclick="switchVisaoCiclo('gestao')" id="btn-visao-gestao" class="px-4 py-2 text-xs font-medium rounded-lg transition flex items-center justify-center space-x-2 text-gray-400 hover:text-white whitespace-nowrap">
-                            <i data-lucide="settings" class="w-4 h-4"></i>
-                            <span>Gestão & Prioridades</span>
-                        </button>
+                    <div class="seg-group self-start md:self-auto shrink-0">
+                        <button type="button" class="seg seg-on" id="btn-ciclo-esteira" onclick="cicloAba('esteira')">Agora</button>
+                        <button type="button" class="seg" id="btn-ciclo-faltam" onclick="cicloAba('faltam')">Aulas que faltam</button>
+                        <button type="button" class="seg" id="btn-ciclo-organizar" onclick="cicloAba('organizar')">Organizar</button>
                     </div>
                 </div>
 
-                <!-- VISÃO 1: ESTEIRA DO CICLO ATIVO -->
-                <div id="visao-ciclo-esteira" class="space-y-6">
-                    <!-- CARD DA AULA DA VEZ -->
-                    <div id="card-aula-esteira-container">
-                        <!-- Dynamic JS rendering -->
-                    </div>
-
-                    <!-- FILA VISUAL DAS PRÓXIMAS MATÉRIAS -->
-                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4">
-                        <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
-                            <i data-lucide="list-ordered" class="w-5 h-5 text-gray-400"></i>
-                            <span>Fila das Próximas Matérias do Ciclo Ativo</span>
-                        </h3>
-                        <div id="container-fila-ciclo" class="overflow-x-auto">
-                            <!-- Dynamic Queue Table -->
-                        </div>
+                <div id="ciclo-aba-esteira" class="space-y-6">
+                    <div id="card-aula-esteira-container"></div>
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
+                        <h3 class="text-[16px] leading-6 font-medium text-gray-100 mb-2">Próximos turnos</h3>
+                        <div id="container-fila-ciclo"></div>
                     </div>
                 </div>
 
-                <!-- VISÃO 2: GESTÃO DE MATÉRIAS, PRIORIDADES E COLUNAS -->
-                <div id="visao-ciclo-gestao" class="space-y-6 hidden">
-                    <!-- TOP CONFIG: TAMANHO DO CICLO E GERENCIADOR DE COLUNAS -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <!-- TAMANHO DO CICLO -->
-                        <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-3">
-                            <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
-                                <i data-lucide="sliders" class="w-5 h-5 text-gray-400"></i>
-                                <span>Tamanho do Ciclo Ativo</span>
-                            </h3>
-                            <p class="text-xs text-gray-400">Digite quantas matérias rodam no ciclo ativo por vez em rodízio intercalado:</p>
-                            <div class="flex items-center space-x-3">
-                                <input type="number" id="input-ciclo-tamanho-ativo" min="1" value="3" class="w-32 bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-white font-medium text-lg text-center focus:outline-none focus:border-indigo-500">
-                                <button onclick="salvarTamanhoCicloAtivo()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2 px-4 rounded-lg shadow-md transition text-xs flex items-center space-x-1">
-                                    <i data-lucide="save" class="w-4 h-4"></i>
-                                    <span>Salvar Tamanho</span>
-                                </button>
-                            </div>
-                        </div>
+                <div id="ciclo-aba-faltam" class="hidden"></div>
 
-                        <!-- GERENCIADOR DE COLUNAS PERSONALIZADAS -->
-                        <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-3">
-                            <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
-                                <i data-lucide="columns" class="w-5 h-5 text-gray-400"></i>
-                                <span>Colunas Personalizadas de Auxílio</span>
-                            </h3>
-                            <p class="text-xs text-gray-400">Crie ou remova colunas personalizadas (ex: Link Notion, Caderno de Exercícios, Professor):</p>
-                            <div class="flex items-center space-x-2">
-                                <input type="text" id="input-nova-coluna-nome" placeholder="Nome da nova coluna (ex: Link Notion)" class="flex-1 bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-indigo-500">
-                                <button onclick="adicionarColunaPersonalizadaCiclo()" class="bg-blue-600 font-medium py-2 px-3 rounded-lg transition-colors text-xs flex items-center space-x-1">
-                                    <i data-lucide="plus" class="w-4 h-4"></i>
-                                    <span>Adicionar</span>
-                                </button>
-                            </div>
-                            <div id="container-colunas-custom-list" class="flex flex-wrap gap-2 pt-2">
-                                <!-- Dynamic badges -->
-                            </div>
+                <div id="ciclo-aba-organizar" class="space-y-6 hidden">
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
+                        <h3 class="text-[16px] leading-6 font-medium text-gray-100">Rodízio</h3>
+                        <div class="flex flex-wrap items-end gap-4 mt-4">
+                            <div><label for="input-ciclo-tamanho-ativo" class="block text-xs text-gray-400 mb-2">Matérias por vez, no máximo</label><input type="number" id="input-ciclo-tamanho-ativo" min="1" class="w-32 bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></div>
+                            <div><label for="input-ciclo-atividade-cada" class="block text-xs text-gray-400 mb-2">Uma atividade a cada (turnos)</label><input type="number" id="input-ciclo-atividade-cada" min="0" class="w-32 bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></div>
+                            <button type="button" onclick="salvarConfigCiclo()" class="btn-primary">Salvar</button>
                         </div>
                     </div>
-
-                    <!-- FORMULÁRIO DE CADASTRO / EDIÇÃO DE MATÉRIA NO CICLO -->
-                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4">
-                        <h3 id="form-ciclo-materia-title" class="text-lg font-medium text-white flex items-center space-x-2">
-                            <i data-lucide="plus-circle" class="w-5 h-5 text-gray-400"></i>
-                            <span>Cadastrar Matéria / Professor no Ciclo</span>
-                        </h3>
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
+                        <h3 class="text-[16px] leading-6 font-medium text-gray-100">Matérias</h3>
+                        <p class="text-sm text-gray-400 mt-1 mb-4">O peso é quantas vezes a matéria aparece em cada volta. A ordem desempata dentro da mesma fase</p>
+                        <div id="container-ciclo-materias"></div>
+                    </div>
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
+                        <h3 class="text-[16px] leading-6 font-medium text-gray-100 mb-4">Atividades</h3>
+                        <div id="container-ciclo-atividades"></div>
+                    </div>
+                    <div id="ciclo-form" class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
+                        <h3 id="form-ciclo-materia-title" class="text-[16px] leading-6 font-medium text-gray-100 break-words">Adicionar curso ou atividade</h3>
                         <input type="hidden" id="input-ciclo-materia-id" value="">
-                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            <div>
-                                <label class="block text-xs font-medium text-gray-400 mb-1">Nome do Item / Matéria / Prof. *</label>
-                                <input type="text" id="input-ciclo-materia-nome" placeholder="Ex: Dir. Constitucional - Prof. A" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-indigo-500">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-medium text-gray-400 mb-1">Vincular a Matéria Oficial (Para Horas)</label>
-                                <select id="select-ciclo-materia-oficial" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-indigo-500">
-                                    <!-- Populated dynamically -->
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-medium text-gray-400 mb-1">Quantidade Total de Aulas</label>
-                                <input type="number" id="input-ciclo-materia-aulas" min="0" placeholder="0 para Turno Livre" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-indigo-500">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-medium text-gray-400 mb-1">Link do Google Drive</label>
-                                <input type="text" id="input-ciclo-materia-drive" placeholder="https://drive.google.com/..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-indigo-500">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-medium text-gray-400 mb-1">Link do NotebookLM</label>
-                                <input type="text" id="input-ciclo-materia-notebooklm" placeholder="https://notebooklm.google.com/..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-indigo-500">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-medium text-amber-300 mb-1">Peso no Ciclo (Blocos por Rodada)</label>
-                                <input type="number" id="input-ciclo-materia-peso" min="1" value="1" placeholder="1" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-indigo-500 font-medium">
-                            </div>
-                            <div class="col-span-1 md:col-span-2 lg:col-span-3">
-                                <label class="block text-xs font-medium text-gray-400 mb-1">Anotações da Aula (Resumos / Conceitos)</label>
-                                <textarea id="textarea-ciclo-materia-anotacoes" rows="3" placeholder="Resumos, tópicos ou conceitos principais..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-indigo-500 font-sans custom-scrollbar"></textarea>
-                            </div>
-                            <div class="col-span-1 md:col-span-2 lg:col-span-3">
-                                <label class="block text-xs font-medium text-gray-400 mb-1">Observações (Ponto de Parada / Recados)</label>
-                                <textarea id="textarea-ciclo-materia-obs" rows="2" placeholder="Onde parei na última aula, página, vídeo, recados..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-indigo-500 font-sans custom-scrollbar"></textarea>
-                            </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+                            <div><label for="ciclo-form-tipo" class="block text-xs text-gray-400 mb-2">Tipo</label><select id="ciclo-form-tipo" onchange="ajustarFormCiclo()" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"><option value="curso">Curso com aulas</option><option value="atividade">Atividade</option></select></div>
+                            <div><label for="input-ciclo-materia-nome" class="block text-xs text-gray-400 mb-2">Nome</label><input type="text" id="input-ciclo-materia-nome" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></div>
+                            <div><label for="select-ciclo-materia-oficial" class="block text-xs text-gray-400 mb-2">Matéria</label><select id="select-ciclo-materia-oficial" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></select></div>
+                            <div data-so-curso><label for="ciclo-form-ini" class="block text-xs text-gray-400 mb-2">Primeira aula</label><input type="number" id="ciclo-form-ini" min="0" placeholder="0" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></div>
+                            <div data-so-curso><label for="ciclo-form-fim" class="block text-xs text-gray-400 mb-2">Última aula</label><input type="number" id="ciclo-form-fim" min="0" placeholder="22" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></div>
+                            <div data-so-curso><label for="ciclo-form-apelidos" class="block text-xs text-gray-400 mb-2">Como o curso aparece nos links</label><input type="text" id="ciclo-form-apelidos" placeholder="RFB Dir. Constitucional" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></div>
+                            <div><label for="input-ciclo-materia-drive" class="block text-xs text-gray-400 mb-2">Link do Google Drive</label><input type="url" id="input-ciclo-materia-drive" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></div>
+                            <div><label for="input-ciclo-materia-notebooklm" class="block text-xs text-gray-400 mb-2">Link do NotebookLM</label><input type="url" id="input-ciclo-materia-notebooklm" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></div>
+                            <div id="container-inputs-colunas-custom" class="contents"></div>
                         </div>
-                        
-                        <!-- DYNAMIC CONTAINER FOR CUSTOM COLUMNS INPUTS -->
-                        <div id="container-inputs-colunas-custom" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 border-t border-gray-700/60 pt-3">
+                        <div class="flex flex-wrap items-center gap-3 mt-5">
+                            <button type="button" onclick="salvarLinhaCiclo()" class="btn-primary">Salvar</button>
+                            <button type="button" onclick="limparFormCiclo()" class="bg-gray-700 hover:bg-gray-600 text-gray-100 text-sm font-medium py-2 px-4 rounded-lg transition-colors">Limpar</button>
                         </div>
-
-                        <div class="flex items-center space-x-3 pt-2">
-                            <button onclick="salvarMateriaCiclo()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 px-5 rounded-lg shadow-md transition text-xs flex items-center space-x-2">
-                                <i data-lucide="check" class="w-4 h-4"></i>
-                                <span id="btn-salvar-materia-ciclo-label">Salvar Matéria no Ciclo</span>
-                            </button>
-                            <button onclick="limparFormMateriaCiclo()" class="bg-gray-700 hover:bg-gray-600 text-gray-300 font-medium py-2.5 px-4 rounded-lg transition text-xs">
-                                Cancelar / Limpar
-                            </button>
-                        </div>
+                        <details class="border-t border-gray-700 mt-5 pt-1">
+                            <summary class="cursor-pointer text-sm text-gray-400 hover:text-gray-200 py-3">Campos personalizados</summary>
+                            <div class="flex flex-wrap items-center gap-3 pt-2">
+                                <input type="text" id="input-nova-coluna-nome" aria-label="Nome do novo campo" placeholder="Caderno de exercícios" class="w-full sm:w-64 bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white">
+                                <button type="button" onclick="adicionarColunaPersonalizadaCiclo()" class="bg-gray-700 hover:bg-gray-600 text-gray-100 text-sm font-medium py-2 px-4 rounded-lg transition-colors">Adicionar campo</button>
+                            </div>
+                            <div id="container-colunas-custom-list" class="flex flex-wrap gap-2 pt-4"></div>
+                        </details>
                     </div>
-
-                    <!-- TABELA DE TODAS AS MATÉRIAS E REORDENAÇÃO DE PRIORIDADE -->
-                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4">
-                        <h3 class="text-[16px] leading-6 font-medium text-gray-100 flex items-center space-x-2">
-                            <i data-lucide="list" class="w-5 h-5 text-gray-400"></i>
-                            <span>Todas as Matérias Cadastradas & Reordenação de Prioridades</span>
-                        </h3>
-                        <div id="container-tabela-materias-ciclo" class="overflow-x-auto">
-                            <!-- Dynamic table rendering -->
-                        </div>
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
+                        <h3 class="text-[16px] leading-6 font-medium text-gray-100 mb-4">Cursos</h3>
+                        <div id="container-ciclo-cursos"></div>
                     </div>
+                    <details id="ciclo-antigas" class="bg-gray-800 border border-gray-700 rounded-xl px-5 sm:px-6 hidden">
+                        <summary class="cursor-pointer text-sm text-gray-400 hover:text-gray-200 py-5">Anotações das linhas antigas (<span id="ciclo-antigas-qtd">0</span>)</summary>
+                        <div id="container-ciclo-antigas" class="divide-y divide-gray-700 border-t border-gray-700"></div>
+                    </details>
                 </div>
             </section>
 
@@ -7053,6 +6989,13 @@ let db;
 
 
         // Data de hoje em ISO format YYYY-MM-DD (Fuso horário local corrigido)
+        // D9: dia local de uma data gravada como 2026-12-22 ou com hora em UTC (2026-12-23T01:10:00.000Z é dia 22 à noite)
+        const diaLocal = (v) => {
+            const t = String(v || '');
+            if (!t.includes('T')) return t.slice(0, 10);
+            const d = new Date(t);
+            return isNaN(d) ? t.slice(0, 10) : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        };
         const getTodayStr = () => {
             const d = new Date();
             const year = d.getFullYear();
@@ -7835,7 +7778,7 @@ const initDB = () => {
                         const filteredAttempts = attempts.filter(att => {
                             if (filtroTeste.assunto(indexAssunto[att.assunto_id])) return false;
                             if (!att.data) return true;
-                            const attDt = String(att.data).split('T')[0];
+                            const attDt = diaLocal(att.data);
                             if (startDateStr && attDt < startDateStr) return false;
                             if (endDateStr && attDt > endDateStr) return false;
                             return true;
@@ -8091,7 +8034,7 @@ const initDB = () => {
 
                         const buckets = {}; // chave -> { corretas, total }
                         tentativas.forEach(att => {
-                            const dataStr = String(att.data).split('T')[0];
+                            const dataStr = diaLocal(att.data);
                             const chave = modo === 'mes' ? dataStr.slice(0, 7) : _evolucaoChaveSemana(dataStr);
                             if (!buckets[chave]) buckets[chave] = { corretas: 0, total: 0 };
                             const isCorrect = tentativaCerta(att);
@@ -8457,7 +8400,10 @@ const initDB = () => {
             return !!t && (t.acertou === false || t.acertou === 0);
         };
         // F1: assunto cadastrado antes do estudo. Não gera prazo nem entra nas filas de revisão.
-        const assuntoAEstudar = (a) => !!a && a.status_estudo_teorico === 'aguardando_estudo';
+        const assuntoAEstudar = (a) => !!a && (a.status_estudo_teorico === 'aguardando_estudo' || a.status_estudo_teorico === 'em_fechamento');
+        const botaoPrimeiroEstudo = (a, classe) => a.status_estudo_teorico === 'em_fechamento'
+            ? `<button type="button" onclick="abrirFechamentoNoCiclo(${a.id})" class="${classe}"><i data-lucide="list-checks" class="w-4 h-4"></i><span>Fechar assunto</span></button>`
+            : `<button type="button" onclick="terminarAula(${a.id})" class="${classe}"><i data-lucide="check" class="w-4 h-4"></i><span>Terminei a aula</span></button>`;
         const statusQuestaoCerta = (q) => !!q && (q.status === 'Correta' || q.status === 'Certa');
         const rotuloStatusQuestao = (q) => statusQuestaoCerta(q) ? 'Correta' : (!q || !q.status || q.status === 'Nao Feita') ? 'Não feita' : q.status;
         window.tentativaCerta = tentativaCerta;
@@ -9899,7 +9845,7 @@ const initDB = () => {
                                     assunto_id: assId,
                                     acertou: isAcerto,
                                     resultado: isAcerto ? 'Correto' : 'Errado',
-                                    data: currentSimuladoState.data_conclusao || new Date().toISOString()
+                                    data: diaLocal(currentSimuladoState.data_conclusao || new Date().toISOString())
                                 });
                             });
 
@@ -11857,7 +11803,7 @@ const reabrirResultadoSimulado = (simId) => {
                             <span class="block text-xs text-gray-400 break-words">${escHtml(pathStr)}</span>
                             <span class="block text-sm text-gray-100 font-medium break-words mt-1">${escHtml(ass.subassunto_3 || ass.subassunto_2 || ass.subassunto_1 || ass.nome_assunto || "Excluído")}</span>
                         </button>
-                        <button type="button" onclick="concluirPrimeiroEstudo(${ass.id})" class="bg-gray-700 hover:bg-gray-600 text-gray-100 text-xs font-medium py-2 px-3 rounded-lg transition-colors inline-flex items-center gap-2"><i data-lucide="check" class="w-4 h-4"></i>Concluí o estudo</button>
+                        ${botaoPrimeiroEstudo(ass, 'bg-gray-700 hover:bg-gray-600 text-gray-100 text-xs font-medium py-2 px-3 rounded-lg transition-colors inline-flex items-center gap-2')}
                     </div>
                 `;
             });
@@ -14950,7 +14896,7 @@ const loadAllData = () => {
             tx.objectStore('historico_tentativas').getAll().onsuccess = (e) => {
                 const logs = e.target.result || [];
                 const diasEstudados = new Set();
-                logs.forEach(log => { if (log.data) diasEstudados.add(log.data); });
+                logs.forEach(log => { if (log.data) diasEstudados.add(diaLocal(log.data)); });
 
                 const afterHoras = () => {
                 const todayStr = getTodayStr();
@@ -15023,7 +14969,7 @@ const loadAllData = () => {
                 if (storesStreak.includes('horas_estudo')) {
                     tx.objectStore('horas_estudo').getAll().onsuccess = (eH) => {
                         const estudos = eH.target.result || [];
-                        estudos.forEach(h => { if (h.data) diasEstudados.add(h.data); });
+                        estudos.forEach(h => { if (h.data) diasEstudados.add(diaLocal(h.data)); });
                         afterHoras();
                     };
                 } else {
@@ -15087,10 +15033,10 @@ const loadAllData = () => {
 
                 if (ativaQ && storesNecessarias.includes('historico_tentativas')) {
                     tx.objectStore('historico_tentativas').getAll().onsuccess = (e) => {
-                        const logs = (e.target.result || []).filter(l => isDateInCurrentWeek(l.data));
+                        const logs = (e.target.result || []).filter(l => isDateInCurrentWeek(diaLocal(l.data)));
                         const porDia = [0, 0, 0, 0, 0, 0, 0];
                         logs.forEach(l => {
-                            const dParts = String(l.data).split('-');
+                            const dParts = diaLocal(l.data).split('-');
                             if (dParts.length === 3) {
                                 const dow = new Date(parseInt(dParts[0]), parseInt(dParts[1]) - 1, parseInt(dParts[2])).getDay();
                                 porDia[dow === 0 ? 6 : dow - 1]++;
@@ -16901,7 +16847,7 @@ const loadAllData = () => {
                 return;
             }
 
-            activeRevisaoAssunto = { id: targetRevId, assunto_id: targetAssId, materia_id: null, questoes: [] };
+            activeRevisaoAssunto = { id: targetRevId, assunto_id: targetAssId, materia_id: null, questoes: [], carregando: true };
             
             // Toggle sidebar active tab
             switchTab('revisao-dia');
@@ -17097,6 +17043,7 @@ const loadAllData = () => {
             const rolagemAntes = window.scrollY;
             container.innerHTML = "";
 
+            if (activeRevisaoAssunto) activeRevisaoAssunto.carregando = false;
             if (questoes.length === 0) {
                 container.innerHTML = `
                     <div class="text-center p-8 text-gray-500 border border-gray-700 rounded-lg border-dashed">
@@ -17470,6 +17417,7 @@ const loadAllData = () => {
 
         const concluirRevisaoAssunto = (isGoToTeoria = false) => {
             if (!activeRevisaoAssunto) return;
+            if (activeRevisaoAssunto.carregando) { showToast('As questões ainda estão carregando', 'warning'); return; }
             const targetAssuntoId = activeRevisaoAssunto.assunto_id;
 
             const qs = activeRevisaoAssunto.questoes || [];
@@ -17510,8 +17458,18 @@ const loadAllData = () => {
                 let diasProxima = getIntervaloComPeso(ass.materia_id, intervalsMap[nivelAtual]);
                 let msgPerformance = "";
                 let msgType = "success";
+                const primeiraSessao = assuntoAEstudar(ass);
 
-                if (!hasQuestions) {
+                if (primeiraSessao) {
+                    // I12: o prazo de revisão começa aqui, no nível 1, com qualquer resultado
+                    novoNivel = 1;
+                    diasProxima = getIntervaloComPeso(ass.materia_id, intervalsMap[1]);
+                    ass.status_estudo_teorico = 'em_ciclo';
+                    ass.data_primeiro_estudo = getTodayStr();
+                    ass.ultima_revisao_teorica = getTodayStr();
+                    ass.proxima_revisao_teorica_manual = null;
+                    msgPerformance = hasQuestions ? `Primeira sessão concluída com ${acertos} de ${total} acertos.` : 'Assunto concluído sem questões.';
+                } else if (!hasQuestions) {
                     // SE NÃO HOUVER QUESTÕES: Avança de nível diretamente
                     if (nivelAtual < 5) {
                         novoNivel = nivelAtual + 1;
@@ -17551,6 +17509,7 @@ const loadAllData = () => {
 
                 ass.nivel_revisao = novoNivel;
                 storeAss.put(ass).onsuccess = () => {
+                    if (primeiraSessao) { cicloPassarSeForDaMateria(ass.materia_id); concluirAulasDoAssunto(ass); }
                     // Schedule next review based on computed interval
                     const nextDateStr = addDaysToLocalStr(getTodayStr(), diasProxima);
                     const formattedNextDate = nextDateStr.split('-').reverse().join('/');
@@ -17563,7 +17522,7 @@ const loadAllData = () => {
                     };
 
                     storeRev.add(novaRevisao).onsuccess = () => {
-                        const fullToastMsg = `${msgPerformance} Próxima revisão agendada para daqui a ${diasProxima} dias (${formattedNextDate}).`;
+                        const fullToastMsg = `${msgPerformance} Próxima revisão agendada para daqui a ${diasProxima} ${plw(diasProxima, 'dia', 'dias')} (${formattedNextDate}).`;
                         showToast(fullToastMsg, msgType, 8000);
                         
                         // Save last completed materia ID to localStorage for Rotation (v59)
@@ -20951,18 +20910,14 @@ const loadAllData = () => {
                                                 <td class="p-3 font-semibold text-blue-400 align-middle" data-rot="Matéria">${item.mNome}</td>
                                                 <td class="p-3 text-white font-medium align-middle" data-rot="Assunto geral">${item.sub1}</td>
                                                 <td class="p-3 text-gray-400 align-middle" style="overflow-wrap: anywhere" data-rot="Hierarquia">${item.hierarchyStr}</td>
-                                                <td class="p-3 font-mono text-yellow-400 align-middle" data-rot="Ciclo">${assuntoAEstudar(item.ass) ? 'A estudar' : String(item.levelStr).replace(/^([^(<]+)\s\(([^)]+)\)$/, '<span class="whitespace-nowrap">$1</span> <span class="whitespace-nowrap">($2)</span>')}</td>
+                                                <td class="p-3 font-mono text-yellow-400 align-middle" data-rot="Ciclo">${item.ass.status_estudo_teorico === 'em_fechamento' ? 'Em fechamento' : assuntoAEstudar(item.ass) ? 'A estudar' : String(item.levelStr).replace(/^([^(<]+)\s\(([^)]+)\)$/, '<span class="whitespace-nowrap">$1</span> <span class="whitespace-nowrap">($2)</span>')}</td>
                                                 <td class="p-3 text-center font-medium text-blue-300 align-middle font-mono" data-rot="Questões">${displayQuestoes}</td>
                                                 <td class="p-3 text-center font-medium text-gray-200 align-middle font-mono" data-rot="Tentativas">${displayFeitas}</td>
                                                 <td class="p-3 text-center align-middle font-mono" data-rot="Acertos"><span class="${pctClass}">${displayPct}</span></td>
                                                 <td class="p-3 text-center text-gray-300 align-middle" data-rot="Resumo">${item.hasHtml}</td>
                                                 <td class="p-3 text-center align-middle">
                                                     <div class="flex flex-wrap items-center justify-center gap-2">
-                                                        ${assuntoAEstudar(item.ass) ? `
-                                                        <button onclick="concluirPrimeiroEstudo(${item.ass.id})" class="bg-gray-700 hover:bg-gray-600 text-gray-100 text-xs font-medium py-1.5 px-3 rounded-lg transition-colors flex items-center space-x-1" title="Concluí o estudo: os prazos de revisão começam hoje">
-                                                            <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                                                            <span>Concluí</span>
-                                                        </button>` : ''}
+                                                        ${assuntoAEstudar(item.ass) ? botaoPrimeiroEstudo(item.ass, 'bg-gray-700 hover:bg-gray-600 text-gray-100 text-xs font-medium py-1.5 px-3 rounded-lg transition-colors flex items-center space-x-1 whitespace-nowrap') : ''}
                                                         <button onclick="estudarAssuntoPelaGrade(${item.ass.id})" class="bg-gray-700 hover:bg-gray-600 text-gray-100 text-xs font-medium py-1.5 px-3 rounded-lg transition-colors flex items-center space-x-1" title="Visualizar Resumos/PDFs">
                                                             <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
                                                             <span>Estudar</span>
@@ -21062,7 +21017,7 @@ const loadAllData = () => {
             'config_intervals_errors', 'config_intervals_errors_v2', 'config_intervals_revision', 'config_intervals_teorica',
             'config_pct_acerto_evoluir', 'config_qtd_questoes_sessao',
             'gabaritei_cfg_manutencao_algoritmo_foco', 'gabaritei_cfg_manutencao_intervalo',
-            'gabaritei_ciclo_pointer', 'gabaritei_ciclo_tamanho_ativo', 'config_meta_erros_dia',
+            'gabaritei_ciclo_pointer', 'gabaritei_ciclo_tamanho_ativo', 'gabaritei_ciclo_atividade_cada', 'gabaritei_ciclo_vez', 'config_meta_erros_dia',
             'gabaritei_concursos_foco', 'gabaritei_vespera_banca_foco', 'gabaritei_vespera_concurso_foco',
             'gabaritei_visao_dashboard_mode', 'gabaritei_visao_diag_mode',
             'gabaritei_visao_simulado_mode', 'last_completed_materia_id', 'config_tempo_estudo_visao',
@@ -22908,7 +22863,7 @@ const loadAllData = () => {
                                 const rate = (hasQuestions && total > 0) ? (correct / total) * 100 : null;
 
                                 // Check if subject is awaiting 1st theoretical study (v86.71)
-                                if (ass.status_estudo_teorico === 'aguardando_estudo') {
+                                if (assuntoAEstudar(ass)) {
                                     if (!isMateriaHibernated(ass.materia_id, ass)) {
                                         listAguardando.push({
                                             assunto: ass,
@@ -23139,7 +23094,7 @@ const loadAllData = () => {
 
                 const bannerAguardando = document.getElementById('banner-aguardando-1st-estudo');
                 if (bannerAguardando) {
-                    if (ass.status_estudo_teorico === 'aguardando_estudo') {
+                    if (assuntoAEstudar(ass)) {
                         bannerAguardando.classList.remove('hidden');
                     } else {
                         bannerAguardando.classList.add('hidden');
@@ -23777,7 +23732,7 @@ const loadAllData = () => {
                 store.get(activeTeoriaAssunto.id).onsuccess = (e) => {
                     const ass = e.target.result;
                     if (ass) {
-                        if (assuntoAEstudar(ass)) { ass.data_primeiro_estudo = getTodayStr(); garantirPrimeiraRevisao(ass.id); }
+                        if (assuntoAEstudar(ass)) { activeTeoriaAssunto = null; terminarAula(ass.id); return; }
                         ass.ultima_revisao_teorica = getTodayStr();
                         ass.status_estudo_teorico = 'em_ciclo'; // Activate theoretical review cycle!
                         ass.proxima_revisao_teorica_manual = null; // clear manual reschedule
@@ -23820,7 +23775,7 @@ const loadAllData = () => {
                 store.get(targetAssuntoId).onsuccess = (e) => {
                     const ass = e.target.result;
                     if (ass) {
-                        if (assuntoAEstudar(ass)) { ass.data_primeiro_estudo = getTodayStr(); ass.status_estudo_teorico = 'em_ciclo'; garantirPrimeiraRevisao(ass.id); }
+                        if (assuntoAEstudar(ass)) { activeTeoriaAssunto = null; terminarAula(ass.id); return; }
                         ass.ultima_revisao_teorica = getTodayStr();
                         ass.proxima_revisao_teorica_manual = null; // clear manual reschedule
 
@@ -26038,66 +25993,11 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
 
 
-        // --- CICLO DE ESTUDOS ENGINE (v86.100) ---
-        let currentVisaoCiclo = 'esteira'; // 'esteira' or 'gestao'
-        let expandedMateriaAulasModalId = null;
-
-        const switchVisaoCiclo = (visao) => {
-            currentVisaoCiclo = visao;
-            const elEsteira = document.getElementById('visao-ciclo-esteira');
-            const elGestao = document.getElementById('visao-ciclo-gestao');
-            const btnEsteira = document.getElementById('btn-visao-esteira');
-            const btnGestao = document.getElementById('btn-visao-gestao');
-
-            if (visao === 'esteira') {
-                if (elEsteira) elEsteira.classList.remove('hidden');
-                if (elGestao) elGestao.classList.add('hidden');
-                if (btnEsteira) {
-                    btnEsteira.className = "px-4 py-2 text-xs font-medium rounded-lg transition flex items-center space-x-2 bg-indigo-600 text-white shadow-md";
-                }
-                if (btnGestao) {
-                    btnGestao.className = "px-4 py-2 text-xs font-medium rounded-lg transition flex items-center space-x-2 text-gray-400 hover:text-white";
-                }
-            } else {
-                if (elEsteira) elEsteira.classList.add('hidden');
-                if (elGestao) elGestao.classList.remove('hidden');
-                if (btnEsteira) {
-                    btnEsteira.className = "px-4 py-2 text-xs font-medium rounded-lg transition flex items-center space-x-2 text-gray-400 hover:text-white";
-                }
-                if (btnGestao) {
-                    btnGestao.className = "px-4 py-2 text-xs font-medium rounded-lg transition flex items-center space-x-2 bg-indigo-600 text-white shadow-md";
-                }
-            }
-            renderCicloEstudos();
-        };
-
+        // --- CICLO DE ESTUDOS: partes usadas pela tela nova (o resto está em "I6, I7 e I12") ---
         const getTamanhoCicloAtivo = () => {
             const saved = localStorage.getItem('gabaritei_ciclo_tamanho_ativo');
             const num = parseInt(saved);
             return (!isNaN(num) && num > 0) ? num : 3;
-        };
-
-        const salvarTamanhoCicloAtivo = () => {
-            const input = document.getElementById('input-ciclo-tamanho-ativo');
-            if (!input) return;
-            const val = parseInt(input.value);
-            if (isNaN(val) || val <= 0) {
-                showToast("Digite um número válido de matérias ativas no ciclo", "warning");
-                return;
-            }
-            localStorage.setItem('gabaritei_ciclo_tamanho_ativo', val);
-            showToast(`Tamanho do ciclo ativo ajustado para ${val} ${plw(val,'matéria','matérias')}`, "success");
-            renderCicloEstudos();
-        };
-
-        const getPointerCicloAtivo = () => {
-            const saved = localStorage.getItem('gabaritei_ciclo_pointer');
-            const num = parseInt(saved);
-            return (!isNaN(num) && num >= 0) ? num : 0;
-        };
-
-        const setPointerCicloAtivo = (ptr) => {
-            localStorage.setItem('gabaritei_ciclo_pointer', Math.max(0, ptr));
         };
 
         const adicionarColunaPersonalizadaCiclo = () => {
@@ -26105,7 +26005,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
             if (!input) return;
             const nome = (input.value || "").trim();
             if (!nome) {
-                showToast("Digite o nome da nova coluna personalizada", "warning");
+                showToast("Digite o nome do campo", "warning");
                 return;
             }
             if (!db) return;
@@ -26121,7 +26021,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     nome: nome
                 };
                 store.add(newCol).onsuccess = () => {
-                    showToast(`Coluna "${nome}" adicionada com sucesso`, "success");
+                    showToast(`Campo "${nome}" adicionado`, "success");
                     input.value = "";
                     renderCicloEstudos();
                 };
@@ -26130,64 +26030,11 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
         const removerColunaPersonalizadaCiclo = (colId) => {
             if (!db) return;
-            if (!confirm("Deseja realmente remover esta coluna personalizada?")) return;
+            if (!confirm("Remover este campo?")) return;
             const tx = db.transaction(['planejamento_colunas_config'], 'readwrite');
             tx.objectStore('planejamento_colunas_config').delete(colId).onsuccess = () => {
-                showToast("Coluna personalizada removida", "info");
+                showToast("Campo removido", "info");
                 renderCicloEstudos();
-            };
-        };
-
-        const renderCicloEstudos = () => {
-            if (!db) return;
-            // Ajuste (item 7): redesenhar a Esteira enquanto a usuária escreve nas anotações/observações
-            // tirava o foco do campo (e podia trocar o texto digitado pelo último salvo). Enquanto o
-            // campo estiver em uso, a tela do ciclo não é redesenhada.
-            const campoCicloAtivo = document.activeElement;
-            if (campoCicloAtivo && (campoCicloAtivo.id === 'ciclo-anotacoes-aula' || campoCicloAtivo.id === 'ciclo-observacoes-aula')) return;
-            const stores = ['planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'materias'];
-            const missing = stores.filter(s => !db.objectStoreNames.contains(s));
-            if (missing.length > 0) return;
-
-            const tx = db.transaction(stores, 'readonly');
-            const storeMatCiclo = tx.objectStore('planejamento_materias');
-            const storeAulasCiclo = tx.objectStore('planejamento_aulas');
-            const storeColsConfig = tx.objectStore('planejamento_colunas_config');
-            const storeMatOficiais = tx.objectStore('materias');
-
-            storeMatCiclo.getAll().onsuccess = (eMC) => {
-                const listMateriasCiclo = eMC.target.result || [];
-
-                storeAulasCiclo.getAll().onsuccess = (eAC) => {
-                    const listAulasCiclo = eAC.target.result || [];
-                    
-                    storeColsConfig.getAll().onsuccess = (eCC) => {
-                        const listColsConfig = eCC.target.result || [];
-                        
-                        storeMatOficiais.getAll().onsuccess = (eMO) => {
-                            const listMatOficiais = eMO.target.result || [];
-
-                            // Render Custom Column inputs in Form (Gestão)
-                            renderInputsColunasCustomForm(listColsConfig);
-                            renderBadgesColunasCustom(listColsConfig);
-                            renderSelectMatOficiaisCiclo(listMatOficiais);
-
-                            // Sync size input value
-                            const inputTamanho = document.getElementById('input-ciclo-tamanho-ativo');
-                            if (inputTamanho) inputTamanho.value = getTamanhoCicloAtivo();
-
-                            // Sort All Cycle Subjects by Priority
-                            listMateriasCiclo.sort((a, b) => (parseInt(a.prioridade) || 0) - (parseInt(b.prioridade) || 0));
-
-                            // Render Visão 2 (Gestão Table)
-                            renderTabelaMateriasCicloGestao(listMateriasCiclo, listAulasCiclo, listColsConfig, listMatOficiais);
-
-                            // Render Visão 1 (Esteira)
-                            renderEsteiraCicloVisao(listMateriasCiclo, listAulasCiclo, listColsConfig, listMatOficiais);
-                            lucide.createIcons();
-                        };
-                    };
-                };
             };
         };
 
@@ -26200,8 +26047,8 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
             }
             container.innerHTML = listCols.map(col => `
                 <div>
-                    <label class="block text-xs font-medium text-gray-400 mb-1">${col.nome}</label>
-                    <input type="text" id="input-custom-col-${col.key}" placeholder="Valor para ${col.nome}" class="input-custom-col-field w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-xs text-white focus:outline-none focus:border-indigo-500" data-col-key="${col.key}">
+                    <label for="input-custom-col-${col.key}" class="block text-xs text-gray-400 mb-2">${escHtml(col.nome)}</label>
+                    <input type="text" id="input-custom-col-${col.key}" class="input-custom-col-field w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white focus:outline-none focus:border-indigo-500" data-col-key="${col.key}">
                 </div>
             `).join('');
         };
@@ -26210,13 +26057,13 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
             const container = document.getElementById('container-colunas-custom-list');
             if (!container) return;
             if (!listCols || listCols.length === 0) {
-                container.innerHTML = `<span class="text-xs text-gray-500">Nenhuma coluna personalizada criada ainda.</span>`;
+                container.innerHTML = `<span class="text-xs text-gray-400">Nenhum campo criado</span>`;
                 return;
             }
             container.innerHTML = listCols.map(col => `
                 <span class="inline-flex items-center space-x-1.5 bg-gray-900 border border-gray-700 text-gray-300 px-2.5 py-1 rounded-full text-xs font-medium">
                     <span>${col.nome}</span>
-                    <button onclick="removerColunaPersonalizadaCiclo(${col.id})" class="text-red-400 hover:text-red-300 ml-1 font-medium" title="Remover coluna">&times;</button>
+                    <button onclick="removerColunaPersonalizadaCiclo(${col.id})" class="w-6 h-6 inline-flex items-center justify-center text-gray-400 hover:text-red-300 transition-colors" title="Remover campo" aria-label="Remover campo">&times;</button>
                 </span>
             `).join('');
         };
@@ -26262,370 +26109,6 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
             return optionsHtml;
         };
 
-        const isMateriaCicloZerada = (materia, listAulas) => {
-            if (materia && (materia.status === 'Concluida' || materia.zerada)) return true;
-            const total = parseInt(materia.aulas_total) || 0;
-            if (total === 0) return false; // Turno Livre is active unless explicitly marked Concluida
-            const aulasDaMat = listAulas.filter(a => parseInt(a.materia_id) === parseInt(materia.id) && a.status === 'Concluida');
-            const completedNums = new Set(aulasDaMat.map(a => parseInt(a.numero_aula)).filter(n => n >= 1 && n <= total));
-            return completedNums.size >= total;
-        };
-
-        const renderEsteiraCicloVisao = (listMateriasCiclo, listAulasCiclo, listColsConfig, listMatOficiais) => {
-            const containerCard = document.getElementById('card-aula-esteira-container');
-            const containerFila = document.getElementById('container-fila-ciclo');
-            if (!containerCard || !containerFila) return;
-
-            if (!listMateriasCiclo || listMateriasCiclo.length === 0) {
-                containerCard.innerHTML = `
-                    <div class="bg-gray-800 border border-gray-700 rounded-2xl p-8 text-center space-y-4">
-                        <i data-lucide="rotate-cw" class="w-12 h-12 text-indigo-400 mx-auto"></i>
-                        <h3 class="text-[16px] leading-6 font-medium text-gray-100">Nenhuma Matéria Cadastrada no Ciclo de Estudos</h3>
-                        <p class="text-gray-400 text-sm max-w-md mx-auto">Cadastre suas matérias e professores na aba <strong>Gestão & Prioridades</strong> para dar início ao seu ciclo de estudos intercalado</p>
-                        <button onclick="switchVisaoCiclo('gestao')" class="bg-blue-600 text-white font-medium py-2.5 px-5 rounded-lg transition text-xs inline-flex items-center space-x-2">
-                            <i data-lucide="plus" class="w-4 h-4"></i>
-                            <span>Ir para Gestão de Matérias</span>
-                        </button>
-                    </div>
-                `;
-                containerFila.innerHTML = `<p class="text-xs text-gray-500 p-3">Nenhuma matéria ativa na fila.</p>`;
-                return;
-            }
-
-            const tamanhoAtivo = getTamanhoCicloAtivo();
-            const rawPool = listMateriasCiclo.filter(m => !isMateriaCicloZerada(m, listAulasCiclo)).slice(0, tamanhoAtivo);
-
-            // Generate Interleaved & Smoothly Spaced Weighted Sequence (Equal Spacing Engine - v86.187)
-            const buildWeightedSequence = (pool) => {
-                if (!pool || pool.length === 0) return [];
-                const hasWeights = pool.some(m => parseInt(m.peso || 1, 10) > 1);
-                if (!hasWeights) return pool;
-
-                // Item 2: espaçamento regular. Cada matéria de peso N, num ciclo de T posições, aparece N vezes, cada
-                // aparição a cerca de T/N da anterior. A fase de cada matéria (onde ela começa) usa a razão áurea,
-                // para que matérias diferentes, inclusive as de peso 1, não caiam todas na mesma posição.
-                const totalSlots = pool.reduce((sum, m) => sum + Math.max(1, parseInt(m.peso || 1, 10)), 0);
-                const FASE = 0.6180339887498949;
-                const aparicoes = [];
-                pool.forEach((m, idxM) => {
-                    const w = Math.max(1, parseInt(m.peso || 1, 10));
-                    const fase = (idxM * FASE) % 1;
-                    for (let k = 0; k < w; k++) {
-                        aparicoes.push({ materia: m, pos: (k + fase) * (totalSlots / w), peso: w, ordem: idxM });
-                    }
-                });
-                aparicoes.sort((a, b) => (a.pos - b.pos) || (b.peso - a.peso) || (a.ordem - b.ordem));
-                const seq = aparicoes.map(a => a.materia);
-
-                // Separa a mesma matéria colada em duas posições seguidas, trocando com o próximo item diferente
-                for (let i = 1; i < seq.length; i++) {
-                    if (seq[i].id !== seq[i - 1].id) continue;
-                    for (let k = i + 1; k < seq.length; k++) {
-                        if (seq[k].id !== seq[i].id && (k + 1 >= seq.length || seq[k + 1].id !== seq[i].id) && seq[k].id !== seq[i - 1].id) {
-                            [seq[i], seq[k]] = [seq[k], seq[i]];
-                            break;
-                        }
-                    }
-                }
-
-                // Prevent wrap-around duplicate: the cycle repeats (pointer goes from the
-                // last position back to 0), so if the last item equals the first item, the
-                // same matéria is studied twice in a row across the cycle boundary. Try
-                // swapping a middle item into the last (then the first) position, keeping
-                // only a swap that introduces no new adjacent duplicate anywhere.
-                const hasAdjacentDup = (arr) => {
-                    for (let i = 1; i < arr.length; i++) if (arr[i].id === arr[i - 1].id) return true;
-                    return arr.length > 1 && arr[0].id === arr[arr.length - 1].id;
-                };
-
-                if (seq.length > 1 && seq[seq.length - 1].id === seq[0].id) {
-                    const n = seq.length;
-                    let fixed = false;
-                    for (let k = 1; k <= n - 2 && !fixed; k++) {
-                        if (seq[k].id === seq[n - 1].id) continue;
-                        const copy = seq.slice();
-                        [copy[k], copy[n - 1]] = [copy[n - 1], copy[k]];
-                        if (!hasAdjacentDup(copy)) { seq.splice(0, n, ...copy); fixed = true; }
-                    }
-                    if (!fixed) {
-                        for (let k = 1; k <= n - 2 && !fixed; k++) {
-                            if (seq[k].id === seq[0].id) continue;
-                            const copy = seq.slice();
-                            [copy[k], copy[0]] = [copy[0], copy[k]];
-                            if (!hasAdjacentDup(copy)) { seq.splice(0, n, ...copy); fixed = true; }
-                        }
-                    }
-                    // If no single swap resolves it, the weight skew makes a repeat
-                    // unavoidable somewhere in the cycle — left as-is.
-                }
-                return seq;
-            };
-
-            const weightedSequence = buildWeightedSequence(rawPool);
-            const activePool = weightedSequence.length > 0 ? weightedSequence : rawPool;
-
-            if (activePool.length === 0) {
-                containerCard.innerHTML = `
-                    <div class="bg-gray-800 border rounded-2xl p-8 text-center space-y-4" style="border-color: var(--line)">
-                        <i data-lucide="trophy" class="w-16 h-16 text-amber-400 mx-auto animate-bounce"></i>
-                        <h3 class="text-2xl font-medium text-white">PARABÉNS. TODAS AS MATÉRIAS DO CICLO FORAM ZERADAS</h3>
-                        <p class="text-gray-300 text-sm max-w-lg mx-auto">Você concluiu com sucesso todas as aulas cadastradas em suas matérias ativas. Adicione novas aulas ou matérias na gestão para continuar avançando</p>
-                        <button onclick="switchVisaoCiclo('gestao')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-2.5 px-6 rounded-lg shadow-md transition text-xs inline-flex items-center space-x-2">
-                            <i data-lucide="settings" class="w-4 h-4"></i>
-                            <span>Gerenciar Matérias e Aulas</span>
-                        </button>
-                    </div>
-                `;
-                containerFila.innerHTML = `<p class="text-xs text-emerald-400 font-medium p-3">Todas as matérias ativas do ciclo foram concluídas com sucesso</p>`;
-                return;
-            }
-
-            window._cicloActivePoolIds = activePool.map(m => m.id);
-            let pointer = getPointerCicloAtivo();
-            if (pointer >= activePool.length) {
-                pointer = 0;
-                setPointerCicloAtivo(0);
-            }
-
-            const currentMateria = activePool[pointer];
-            const totalAulas = parseInt(currentMateria.aulas_total) || 0;
-
-            let currentLesson = null;
-            let numeroAula = 1;
-
-            if (totalAulas > 0) {
-                const aulasDaMat = listAulasCiclo.filter(a => parseInt(a.materia_id) === parseInt(currentMateria.id));
-                const lessonMap = {};
-                aulasDaMat.forEach(a => {
-                    const num = parseInt(a.numero_aula);
-                    if (num) lessonMap[num] = a;
-                });
-
-                let foundNumber = null;
-                for (let i = 1; i <= totalAulas; i++) {
-                    const l = lessonMap[i];
-                    if (!l || l.status !== 'Concluida') {
-                        foundNumber = i;
-                        if (l) currentLesson = l;
-                        break;
-                    }
-                }
-
-                if (foundNumber !== null) {
-                    numeroAula = foundNumber;
-                } else {
-                    numeroAula = totalAulas;
-                    currentLesson = lessonMap[totalAulas] || null;
-                }
-            }
-
-            let prevLesson = null;
-            if (totalAulas > 0 && numeroAula > 1) {
-                const aulasDaMat = listAulasCiclo.filter(a => parseInt(a.materia_id) === parseInt(currentMateria.id));
-                const lessonMap = {};
-                aulasDaMat.forEach(a => {
-                    const num = parseInt(a.numero_aula);
-                    if (num) lessonMap[num] = a;
-                });
-                prevLesson = lessonMap[numeroAula - 1] || null;
-            }
-
-            const displayAnot = (currentLesson && currentLesson.anotacoes !== undefined && currentLesson.anotacoes !== "") 
-                ? currentLesson.anotacoes 
-                : (prevLesson && prevLesson.anotacoes ? prevLesson.anotacoes : (currentMateria.anotacoes || ''));
-
-            const displayObs = (currentLesson && currentLesson.observacoes !== undefined && currentLesson.observacoes !== "") 
-                ? currentLesson.observacoes 
-                : (prevLesson && prevLesson.observacoes ? prevLesson.observacoes : (currentMateria.observacoes || ''));
-
-            const isLastLesson = (totalAulas > 0 && numeroAula === totalAulas);
-
-            let customColsBadges = "";
-            if (listColsConfig && listColsConfig.length > 0 && currentMateria.colunas_custom) {
-                customColsBadges = listColsConfig.map(col => {
-                    const val = currentMateria.colunas_custom[col.key];
-                    if (!val) return "";
-                    const isUrl = val.startsWith("http://") || val.startsWith("https://");
-                    // Item 7: mesmo tamanho, altura, espaçamento e raio dos botões Drive/NotebookLM.
-                    if (isUrl) {
-                        return renderBotaoSecundario('external-link', col.nome, { href: val, rel: 'noopener noreferrer' });
-                    }
-                    return `<span class="inline-flex items-center space-x-1.5 bg-gray-800 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow text-xxs"><strong class="font-semibold text-indigo-300">${col.nome}:</strong><span>${val}</span></span>`;
-                }).join('');
-            }
-
-            const oficialSelectHtml = renderSelectOficialCardCiclo(listMatOficiais, currentMateria.categoria_oficial ? `custom:${currentMateria.categoria_oficial}` : (currentMateria.materia_oficial_id ? `materia:${currentMateria.materia_oficial_id}` : null));
-
-            containerCard.innerHTML = `
-                <div class="bg-gray-800 border-2 ${isLastLesson ? 'border-amber-500 shadow-amber-500/20' : 'border-indigo-600 shadow-indigo-600/20'} rounded-2xl p-6 relative overflow-hidden transition-colors">
-                    ${isLastLesson ? `
-                        <div class="bg-amber-500 text-gray-950 font-medium text-xs px-4 py-1.5 rounded-full inline-flex items-center space-x-2 mb-4 shadow-md">
-                            <i data-lucide="trophy" class="w-4 h-4"></i>
-                            <span>ÚLTIMA AULA DESTA MATÉRIA</span>
-                        </div>
-                    ` : ''}
-                    ${totalAulas === 0 ? `
-                        <div class="bg-blue-600 text-white font-medium text-xs px-3 py-1 rounded-full inline-flex items-center space-x-1 mb-4 shadow-md">
-                            <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
-                            <span>Turno Livre de Estudo</span>
-                        </div>
-                    ` : ''}
-
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-gray-700">
-                        <div>
-                            <span class="text-xs font-medium text-indigo-400">Matéria Atual do Ciclo</span>
-                            <h3 class="text-2xl font-medium text-white flex items-center space-x-2 mt-0.5">
-                                <span>${currentMateria.nome}</span>
-                            </h3>
-                            <p class="text-sm text-gray-300 font-semibold mt-1">
-                                ${totalAulas > 0 ? `Aula ${numeroAula} de ${totalAulas}` : 'Livre (Sem contagem de aulas)'}
-                            </p>
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-2">
-                            ${currentMateria.link_drive ? `
-                                ${renderBotaoDrive(currentMateria.link_drive, true)}
-                            ` : ''}
-                            ${currentMateria.link_notebooklm ? `
-                                ${renderBotaoNotebookLM(currentMateria.link_notebooklm)}
-                            ` : ''}
-                            ${customColsBadges}
-                        </div>
-                    </div>
-
-                    <!-- INTEGRATED STUDY HOURS LOGGING -->
-                    <div class="my-5 p-4 bg-gray-900/80 border border-gray-700/80 rounded-xl space-y-3">
-                        <h4 class="text-xs font-medium text-green-400 flex items-center space-x-1.5">
-                            <i data-lucide="clock" class="w-4 h-4 text-gray-400"></i>
-                            <span>Registro do Tempo de Estudo do Bloco (Opcional)</span>
-                        </h4>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <div>
-                                <label class="block text-xxs text-gray-400 mb-1">Matéria / Categoria do Sistema</label>
-                                <select id="ciclo-estudo-materia-oficial" class="w-full bg-gray-800 border border-gray-700 rounded-lg py-1.5 px-2.5 text-xs text-white focus:outline-none focus:border-green-500">
-                                    ${oficialSelectHtml}
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-xxs text-gray-400 mb-1">Data do Estudo</label>
-                                <input type="date" id="ciclo-estudo-data" value="${getTodayStr()}" class="w-full bg-gray-800 border border-gray-700 rounded-lg py-1.5 px-2.5 text-xs text-white focus:outline-none focus:border-green-500">
-                            </div>
-                            <div>
-                                <label class="block text-xxs text-gray-400 mb-1">Duração (Minutos)</label>
-                                <input type="number" id="ciclo-estudo-minutos" min="1" placeholder="Ex: 45, 60" class="w-full bg-gray-800 border border-gray-700 rounded-lg py-1.5 px-2.5 text-xs text-white font-medium text-green-400 focus:outline-none focus:border-green-500">
-                            </div>
-                        </div>
-                    </div>
-
-                    ${currentMateria.materia_oficial_id ? `
-                    <div class="flex items-center justify-between gap-4 mt-5">
-                        <span class="text-xs text-gray-400">O que estudar nesta vez</span>
-                        <div class="bg-gray-900 border border-gray-750 p-1 rounded-lg flex items-center gap-1 shrink-0">
-                            <button type="button" id="btn-ciclo-card-aula" onclick="setVisaoCardCiclo('aula')">Por aula</button>
-                            <button type="button" id="btn-ciclo-card-assunto" onclick="setVisaoCardCiclo('assunto')">Por assunto</button>
-                        </div>
-                    </div>
-                    <div id="ciclo-assuntos" data-materia="${currentMateria.materia_oficial_id}" class="hidden my-5"></div>` : ''}
-                    <!-- TWO TEXT FIELDS -->
-                    <!-- Item 2 (11/12/2026): autosave com debounce — antes só salvava ao clicar em
-                         Avançar/Concluir Ciclo, e o texto se perdia se a pessoa saísse da página sem isso. -->
-                    <div id="ciclo-campos-aula" class="grid grid-cols-1 lg:grid-cols-2 gap-4 my-5">
-                        <div>
-                            <label class="block text-xs font-medium text-indigo-300 mb-1 flex items-center justify-between">
-                                <span class="flex items-center space-x-1"><i data-lucide="file-text" class="w-4 h-4"></i><span>Anotações da Aula (Resumos / Conceitos)</span></span>
-                                <span id="ciclo-autosave-status" class="text-xxs font-normal text-gray-500"></span>
-                            </label>
-                            <textarea id="ciclo-anotacoes-aula" rows="4" placeholder="Anote macetes, resumos, artigos de lei ou tópicos teóricos desta aula..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2.5 px-3 text-xs text-gray-200 focus:outline-none focus:border-indigo-500 leading-relaxed custom-scrollbar" oninput="agendarAutosaveCiclo(${currentMateria.id}, ${currentLesson ? currentLesson.id : 'null'}, ${totalAulas}, ${numeroAula})">${displayAnot}</textarea>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-amber-300 mb-1 flex items-center space-x-1">
-                                <i data-lucide="bookmark" class="w-4 h-4"></i>
-                                <span>Observações (Ponto de Parada / Recados)</span>
-                            </label>
-                            <textarea id="ciclo-observacoes-aula" rows="4" placeholder="Ex: Parei no vídeo 2 aos 18:40. Falta ler os últimos 3 tópicos do PDF..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2.5 px-3 text-xs text-gray-200 focus:outline-none focus:border-amber-500 leading-relaxed custom-scrollbar" oninput="agendarAutosaveCiclo(${currentMateria.id}, ${currentLesson ? currentLesson.id : 'null'}, ${totalAulas}, ${numeroAula})">${displayObs}</textarea>
-                        </div>
-                    </div>
-
-                    <!-- ACTION BUTTONS -->
-                    <div class="flex flex-col sm:flex-row items-center justify-end gap-3 pt-3 border-t border-gray-700">
-                        <button onclick="avancarCicloSemConcluir(${currentMateria.id}, ${currentLesson ? currentLesson.id : 'null'}, ${totalAulas}, ${numeroAula})" class="w-full sm:w-auto bg-gray-700 hover:bg-gray-600 text-gray-200 font-medium py-3 px-5 rounded-xl shadow-md transition text-xs flex items-center justify-center space-x-2">
-                            <i data-lucide="skip-forward" class="w-4 h-4 text-amber-400"></i>
-                            <span>Avançar Ciclo (Apenas Salvar e Girar)</span>
-                        </button>
-                        ${totalAulas === 0 ? `
-                            <button onclick="concluirAulaEAvancarCiclo(${currentMateria.id}, null, 0, 1)" class="w-full sm:w-auto btn-primary !h-10 px-6 text-sm flex items-center justify-center space-x-2">
-                                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
-                                <span>Concluir Ciclo / Zerar Matéria</span>
-                            </button>
-                        ` : `
-                            <button onclick="concluirAulaEAvancarCiclo(${currentMateria.id}, ${currentLesson ? currentLesson.id : 'null'}, ${totalAulas}, ${numeroAula})" class="w-full sm:w-auto btn-primary !h-10 px-6 text-sm flex items-center justify-center space-x-2">
-                                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
-                                <span>Concluir Aula e Avançar Ciclo</span>
-                            </button>
-                        `}
-                    </div>
-                </div>
-            `;
-
-            aplicarVisaoCardCiclo();
-
-            // Render Queue Table
-            let queueHtml = `
-                <div class="sm:hidden flex items-center gap-1 text-xxs text-gray-500 mb-1.5"><i data-lucide="move-horizontal" class="w-3 h-3 shrink-0"></i><span>Deslize a tabela para o lado para ver mais colunas</span></div>
-<div class="overflow-x-auto"><table class="w-full text-left text-xs text-gray-300">
-                    <thead class="bg-gray-900 text-gray-400  font-mono text-xxs">
-                        <tr>
-                            <th class="p-3">Pos.</th>
-                            <th class="p-3">Matéria / Item do Ciclo</th>
-                            <th class="p-3">Próxima Aula</th>
-                            <th class="p-3">Status na Esteira</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-700/60">
-            `;
-
-            activePool.forEach((m, idx) => {
-                const tot = parseInt(m.aulas_total) || 0;
-                let numA = 1;
-                if (tot > 0) {
-                    const aulasM = listAulasCiclo.filter(a => parseInt(a.materia_id) === parseInt(m.id));
-                    const lMap = {};
-                    aulasM.forEach(a => {
-                        const n = parseInt(a.numero_aula);
-                        if (n) lMap[n] = a;
-                    });
-                    let foundN = null;
-                    for (let i = 1; i <= tot; i++) {
-                        const l = lMap[i];
-                        if (!l || l.status !== 'Concluida') {
-                            foundN = i;
-                            break;
-                        }
-                    }
-                    if (foundN !== null) {
-                        numA = foundN;
-                    } else {
-                        numA = tot;
-                    }
-                }
-
-                const isCurrent = (idx === pointer);
-                queueHtml += `
-                    <tr class="${isCurrent ? 'bg-indigo-900/40 border-l-4 border-indigo-500 font-medium text-white' : 'hover:bg-gray-700/40'}">
-                        <td class="p-3 font-mono">${idx + 1}</td>
-                        <td class="p-3">${escHtml(m.nome)}</td>
-                        <td class="p-3">${tot > 0 ? `Aula ${numA} de ${tot}` : 'Turno Livre'}</td>
-                        <td class="p-3">
-                            ${isCurrent ? '<span class="bg-indigo-600 text-white px-2 py-0.5 rounded text-xxs font-medium">EM ESTUDO AGORA</span>' : '<span class="text-gray-400">Aguardando Vez</span>'}
-                        </td>
-                    </tr>
-                `;
-            });
-
-            queueHtml += `</tbody></table></div>`;
-            containerFila.innerHTML = queueHtml;
-        };
-
         const registrarTempoEstudoCicloSeHouver = () => {
             const inputMin = document.getElementById('ciclo-estudo-minutos');
             const selectMat = document.getElementById('ciclo-estudo-materia-oficial');
@@ -26664,820 +26147,6 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 showToast(`${minutos}m de estudo registrados no seu histórico geral`, "success");
                 inputMin.value = "";
                 updateDashboardKPIs();
-            };
-        };
-
-        // Item 2 (11/12/2026): autosave das Anotações/Observações da Esteira do Ciclo, com
-        // debounce de 1s após parar de digitar — independente de avançar o ciclo. Guarda o id
-        // da aula recém-criada (quando ainda não existe) pra não duplicar registros a cada tecla.
-        window._cicloAutosaveTimer = null;
-        window._cicloAutosaveLessonIds = window._cicloAutosaveLessonIds || {};
-
-        function agendarAutosaveCiclo(materiaId, lessonId, totalAulas, numeroAula) {
-            clearTimeout(window._cicloAutosaveTimer);
-            const statusEl = document.getElementById('ciclo-autosave-status');
-            if (statusEl) statusEl.textContent = 'salvando…';
-            window._cicloAutosaveTimer = setTimeout(() => {
-                salvarAnotacoesObservacoesCicloSilencioso(materiaId, lessonId, totalAulas, numeroAula);
-            }, 1000);
-        }
-        window.agendarAutosaveCiclo = agendarAutosaveCiclo;
-
-        function salvarAnotacoesObservacoesCicloSilencioso(materiaId, lessonId, totalAulas, numeroAula) {
-            if (!db) return;
-            const textAnot = (document.getElementById('ciclo-anotacoes-aula')?.value || "").trim();
-            const textObs = (document.getElementById('ciclo-observacoes-aula')?.value || "").trim();
-
-            const chave = materiaId + '_' + numeroAula;
-            const lessonIdEfetivo = lessonId || window._cicloAutosaveLessonIds[chave] || null;
-
-            const tx = db.transaction(['planejamento_aulas', 'planejamento_materias'], 'readwrite');
-            const storeAulas = tx.objectStore('planejamento_aulas');
-            const storeMat = tx.objectStore('planejamento_materias');
-
-            const marcarSalvo = () => {
-                const statusEl = document.getElementById('ciclo-autosave-status');
-                if (statusEl) {
-                    const agora = new Date();
-                    const hh = String(agora.getHours()).padStart(2, '0');
-                    const mm = String(agora.getMinutes()).padStart(2, '0');
-                    statusEl.textContent = `salvo automaticamente às ${hh}:${mm}`;
-                }
-            };
-
-            storeMat.get(materiaId).onsuccess = (eM) => {
-                const matObj = eM.target.result;
-                if (matObj) {
-                    matObj.anotacoes = textAnot;
-                    matObj.observacoes = textObs;
-                    storeMat.put(matObj);
-                }
-
-                if (lessonIdEfetivo) {
-                    storeAulas.get(lessonIdEfetivo).onsuccess = (e) => {
-                        const lessonObj = e.target.result;
-                        if (lessonObj) {
-                            lessonObj.anotacoes = textAnot;
-                            lessonObj.observacoes = textObs;
-                            storeAulas.put(lessonObj);
-                        }
-                        marcarSalvo();
-                    };
-                } else if (totalAulas > 0 && numeroAula) {
-                    const newLesson = {
-                        materia_id: materiaId,
-                        numero_aula: numeroAula,
-                        status: 'Pendente',
-                        anotacoes: textAnot,
-                        observacoes: textObs,
-                        data_conclusao: null
-                    };
-                    storeAulas.add(newLesson).onsuccess = (e) => {
-                        window._cicloAutosaveLessonIds[chave] = e.target.result;
-                        marcarSalvo();
-                    };
-                } else {
-                    marcarSalvo();
-                }
-            };
-        }
-        window.salvarAnotacoesObservacoesCicloSilencioso = salvarAnotacoesObservacoesCicloSilencioso;
-
-        // Item 21: ao avançar, pula a repetição e vai para a próxima matéria diferente da atual
-        const proximoPonteiroCiclo = () => {
-            const ids = window._cicloActivePoolIds || [];
-            const p = getPointerCicloAtivo();
-            if (ids.length < 2 || p >= ids.length) return p + 1;
-            const atual = ids[p];
-            let q = p + 1;
-            for (let passos = 0; passos < ids.length && ids[q % ids.length] === atual; passos++) q++;
-            return q >= ids.length ? q % ids.length : q;
-        };
-
-        const avancarCicloSemConcluir = (materiaId, lessonId, totalAulas, numeroAula) => {
-            clearTimeout(window._cicloAutosaveTimer);
-            registrarTempoEstudoCicloSeHouver();
-
-            const textAnot = (document.getElementById('ciclo-anotacoes-aula')?.value || "").trim();
-            const textObs = (document.getElementById('ciclo-observacoes-aula')?.value || "").trim();
-
-            if (!db) return;
-            const tx = db.transaction(['planejamento_aulas', 'planejamento_materias'], 'readwrite');
-            const storeAulas = tx.objectStore('planejamento_aulas');
-            const storeMat = tx.objectStore('planejamento_materias');
-
-            const proceedNext = () => {
-                setPointerCicloAtivo(proximoPonteiroCiclo());
-                showToast("Ciclo avançado. Suas anotações foram salvas.", "info");
-                renderCicloEstudos();
-            };
-
-            storeMat.get(materiaId).onsuccess = (eM) => {
-                const matObj = eM.target.result;
-                if (matObj) {
-                    matObj.anotacoes = textAnot;
-                    matObj.observacoes = textObs;
-                    storeMat.put(matObj);
-                }
-
-                if (lessonId) {
-                    storeAulas.get(lessonId).onsuccess = (e) => {
-                        const lessonObj = e.target.result;
-                        if (lessonObj) {
-                            lessonObj.anotacoes = textAnot;
-                            lessonObj.observacoes = textObs;
-                            storeAulas.put(lessonObj).onsuccess = () => {
-                                proceedNext();
-                            };
-                        } else {
-                            proceedNext();
-                        }
-                    };
-                } else if (totalAulas > 0 && numeroAula) {
-                    const newLesson = {
-                        materia_id: materiaId,
-                        numero_aula: numeroAula,
-                        status: 'Pendente',
-                        anotacoes: textAnot,
-                        observacoes: textObs,
-                        data_conclusao: null
-                    };
-                    storeAulas.add(newLesson).onsuccess = () => {
-                        proceedNext();
-                    };
-                } else {
-                    proceedNext();
-                }
-            };
-        };
-
-        const concluirAulaEAvancarCiclo = (materiaId, lessonId, totalAulas, numeroAula) => {
-            clearTimeout(window._cicloAutosaveTimer);
-            registrarTempoEstudoCicloSeHouver();
-
-            const textAnot = (document.getElementById('ciclo-anotacoes-aula')?.value || "").trim();
-            const textObs = (document.getElementById('ciclo-observacoes-aula')?.value || "").trim();
-
-            if (!db) return;
-            const tx = db.transaction(['planejamento_aulas', 'planejamento_materias'], 'readwrite');
-            const storeAulas = tx.objectStore('planejamento_aulas');
-            const storeMat = tx.objectStore('planejamento_materias');
-
-            const proceedNext = (materiaName, isMateriaConcluded = false) => {
-                if (isMateriaConcluded || (totalAulas > 0 && numeroAula === totalAulas)) {
-                    showToast(`PARABÉNS. Você concluiu a matéria ${materiaName} no Ciclo de Estudos`, "success");
-                } else {
-                    showToast("Aula concluída com sucesso", "success");
-                }
-                const materiaSaiuDaFila = isMateriaConcluded || (totalAulas > 0 && numeroAula === totalAulas);
-                // matéria concluída sai da fila: o próximo item já ocupa a posição atual
-                setPointerCicloAtivo(materiaSaiuDaFila ? getPointerCicloAtivo() + 1 : proximoPonteiroCiclo());
-                if (isMateriaConcluded || (totalAulas > 0 && numeroAula === totalAulas)) {
-                    renumerarCicloAtivas(() => renderCicloEstudos());
-                } else {
-                    renderCicloEstudos();
-                }
-            };
-
-            storeMat.get(materiaId).onsuccess = (eM) => {
-                const matObj = eM.target.result;
-                const matName = matObj ? matObj.nome : "Matéria";
-
-                if (matObj) {
-                    matObj.anotacoes = textAnot;
-                    matObj.observacoes = textObs;
-                    if (totalAulas === 0 || (totalAulas > 0 && numeroAula === totalAulas)) {
-                        matObj.status = 'Concluida';
-                        matObj.data_conclusao = getTodayStr();
-                        matObj.zerada = true;
-                    }
-                    storeMat.put(matObj);
-                }
-
-                if (lessonId) {
-                    storeAulas.get(lessonId).onsuccess = (eA) => {
-                        const lessonObj = eA.target.result;
-                        if (lessonObj) {
-                            lessonObj.anotacoes = textAnot;
-                            lessonObj.observacoes = textObs;
-                            lessonObj.status = 'Concluida';
-                            lessonObj.data_conclusao = getTodayStr();
-                            storeAulas.put(lessonObj).onsuccess = () => {
-                                proceedNext(matName);
-                            };
-                        } else {
-                            proceedNext(matName);
-                        }
-                    };
-                } else if (totalAulas > 0 && numeroAula) {
-                    const newLesson = {
-                        materia_id: materiaId,
-                        numero_aula: numeroAula,
-                        status: 'Concluida',
-                        anotacoes: textAnot,
-                        observacoes: textObs,
-                        data_conclusao: getTodayStr()
-                    };
-                    storeAulas.add(newLesson).onsuccess = () => {
-                        proceedNext(matName);
-                    };
-                } else {
-                    // Turno livre sem aulas
-                    proceedNext(matName, true);
-                }
-            };
-        };
-
-        const reativarMateriaCiclo = (materiaId) => {
-            if (!db) return;
-            if (!confirm("Deseja realmente reativar esta matéria e colocá-la de volta na fila ativa do ciclo de estudos?")) return;
-
-            const tx = db.transaction(['planejamento_materias', 'planejamento_aulas'], 'readwrite');
-            const storeMat = tx.objectStore('planejamento_materias');
-            const storeAulas = tx.objectStore('planejamento_aulas');
-
-            storeMat.get(parseInt(materiaId)).onsuccess = (e) => {
-                const obj = e.target.result;
-                if (obj) {
-                    obj.status = 'Ativa';
-                    obj.zerada = false;
-                    obj.data_conclusao = null;
-                    obj.prioridade = 999999; // volta para o fim da fila; renumerada logo depois
-                    storeMat.put(obj);
-                }
-            };
-
-            storeAulas.getAll().onsuccess = (e) => {
-                const aulas = e.target.result || [];
-                const aulasDaMat = aulas.filter(a => parseInt(a.materia_id) === parseInt(materiaId));
-                aulasDaMat.forEach(a => {
-                    a.status = 'Pendente';
-                    a.data_conclusao = null;
-                    storeAulas.put(a);
-                });
-            };
-
-            tx.oncomplete = () => {
-                showToast("Matéria reativada com sucesso. Ela retornou para a fila do Ciclo de Estudos.", "success");
-                renumerarCicloAtivas(() => renderCicloEstudos());
-            };
-        };
-        window.reativarMateriaCiclo = reativarMateriaCiclo;
-
-        const toggleGerenciarAulasModal = (materiaId) => {
-            expandedMateriaAulasModalId = (expandedMateriaAulasModalId === materiaId) ? null : materiaId;
-            renderCicloEstudos();
-        };
-        window.toggleGerenciarAulasModal = toggleGerenciarAulasModal;
-
-        const toggleStatusAulaGestao = (materiaId, numeroAula, lessonId) => {
-            if (!db) return;
-            const tx = db.transaction(['planejamento_aulas'], 'readwrite');
-            const storeAulas = tx.objectStore('planejamento_aulas');
-
-            const finish = () => {
-                showToast("Status da aula atualizado", "success");
-                renderCicloEstudos();
-            };
-
-            if (lessonId) {
-                storeAulas.get(lessonId).onsuccess = (e) => {
-                    const obj = e.target.result;
-                    if (!obj) { finish(); return; }
-                    if (obj.status === 'Concluida') {
-                        obj.status = 'Pendente';
-                        obj.data_conclusao = null;
-                    } else {
-                        obj.status = 'Concluida';
-                        obj.data_conclusao = getTodayStr();
-                    }
-                    storeAulas.put(obj).onsuccess = finish;
-                };
-            } else {
-                const newLesson = {
-                    materia_id: materiaId,
-                    numero_aula: numeroAula,
-                    status: 'Concluida',
-                    anotacoes: '',
-                    observacoes: '',
-                    data_conclusao: getTodayStr()
-                };
-                storeAulas.add(newLesson).onsuccess = finish;
-            }
-        };
-        window.toggleStatusAulaGestao = toggleStatusAulaGestao;
-
-        const renderAulasMateriaSubTable = (m, listAulasCiclo) => {
-            const total = parseInt(m.aulas_total) || 0;
-
-            if (total === 0) {
-                return `<p class="text-xs text-gray-500 p-2">Esta matéria é de "Turno Livre" (sem total de aulas definido) e não possui aulas numeradas para gerenciar individualmente.</p>`;
-            }
-
-            const aulasM = listAulasCiclo.filter(a => parseInt(a.materia_id) === parseInt(m.id));
-            const lessonMap = {};
-            aulasM.forEach(a => {
-                const n = parseInt(a.numero_aula);
-                if (n) lessonMap[n] = a;
-            });
-
-            let html = `
-                <h5 class="text-xs font-medium text-indigo-300 mb-3 flex items-center space-x-1.5">
-                    <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
-                    <span>Aulas de "${escHtml(m.nome)}" — clique para marcar/desmarcar como concluída</span>
-                </h5>
-                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
-            `;
-
-            for (let i = 1; i <= total; i++) {
-                const lesson = lessonMap[i];
-                const isConcluida = lesson && lesson.status === 'Concluida';
-                html += `
-                    <button onclick="toggleStatusAulaGestao(${m.id}, ${i}, ${lesson ? lesson.id : 'null'})" class="flex items-center justify-between gap-2 text-xs font-semibold py-2 px-3 rounded-lg border transition ${isConcluida ? 'bg-emerald-900/50 border-emerald-600 text-emerald-300 hover:bg-emerald-900/30' : 'bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700'}" title="${isConcluida ? 'Clique para desmarcar' : 'Clique para marcar como concluída'}">
-                        <span>Aula ${i}</span>
-                        <i data-lucide="${isConcluida ? 'check-circle-2' : 'circle'}" class="w-3.5 h-3.5 shrink-0"></i>
-                    </button>
-                `;
-            }
-
-            html += `</div>`;
-            return html;
-        };
-
-        const renderTabelaMateriasCicloGestao = (listMateriasCiclo, listAulasCiclo, listColsConfig, listMatOficiais) => {
-            const container = document.getElementById('container-tabela-materias-ciclo');
-            if (!container) return;
-
-            if (!listMateriasCiclo || listMateriasCiclo.length === 0) {
-                container.innerHTML = `<p class="text-xs text-gray-500 p-3">Nenhuma matéria cadastrada no ciclo ainda.</p>`;
-                return;
-            }
-
-            const materiasAtivas = listMateriasCiclo.filter(m => !isMateriaCicloZerada(m, listAulasCiclo));
-            const materiasConcluidas = listMateriasCiclo.filter(m => isMateriaCicloZerada(m, listAulasCiclo));
-
-            // Item 3: conserta de uma vez buracos já existentes na numeração (uma vez por sessão)
-            if (!window.__cicloRenumeradoNaSessao) {
-                window.__cicloRenumeradoNaSessao = true;
-                const prAtivas = materiasAtivas.map(m => parseInt(m.prioridade) || 0).sort((x, y) => x - y);
-                if (prAtivas.some((v, i) => v !== i + 1)) renumerarCicloAtivas(() => renderCicloEstudos());
-            }
-
-            let html = `
-                <div class="space-y-6">
-                    <div class="space-y-2">
-                        <div class="flex items-center justify-between">
-                            <h4 class="text-[13px] font-medium text-gray-400 flex items-center space-x-1.5">
-                                <i data-lucide="play-circle" class="w-4 h-4 text-gray-400"></i>
-                                <span>Matérias Ativas no Ciclo & Reordenação de Prioridades (${materiasAtivas.length})</span>
-                            </h4>
-                        </div>
-            `;
-
-            if (materiasAtivas.length === 0) {
-                html += `<p class="text-xs text-gray-500 p-3 bg-gray-900/40 rounded-lg border border-gray-800">Nenhuma matéria ativa pendente no momento. Todas as matérias cadastradas estão concluídas</p>`;
-            } else {
-                html += `
-                    <div class="overflow-x-auto"><table class="cartoes-ciclo w-full text-left text-xs text-gray-300 border border-gray-700 rounded-lg overflow-hidden">
-                        <thead class="bg-gray-900 text-gray-400  font-mono text-xxs border-b border-gray-700">
-                            <tr>
-                                <th class="p-3 w-20 text-center">Prioridade</th>
-                                <th class="p-3 w-24 text-center">Peso (Blocos)</th>
-                                <th class="p-3">Matéria / Item</th>
-                                <th class="p-3">Matéria Oficial (Horas)</th>
-                                <th class="p-3 text-center">Total Aulas</th>
-                                <th class="p-3 text-center">Concluídas</th>
-                                <th class="p-3 text-center">Ações</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-700/60">
-                `;
-
-                materiasAtivas.forEach((m, idx) => {
-                    const total = parseInt(m.aulas_total) || 0;
-                    const aulasM = listAulasCiclo.filter(a => parseInt(a.materia_id) === parseInt(m.id));
-                    const concluidasCount = aulasM.filter(a => a.status === 'Concluida').length;
-
-                    let oficialName = "-- Nenhuma --";
-                    if (m.materia_oficial_id) {
-                        const matOf = listMatOficiais.find(mo => parseInt(mo.id) === parseInt(m.materia_oficial_id));
-                        if (matOf) oficialName = matOf.nome;
-                    }
-                    if (m.categoria_oficial) oficialName = m.categoria_oficial;
-
-                    const isExpanded = (expandedMateriaAulasModalId === m.id);
-
-                    html += `
-                        <tr class="hover:bg-gray-700/40 linha-ciclo">
-                            <td class="p-3 text-center" data-rot="Prioridade">
-                                <input type="number" min="1" value="${m.prioridade || idx + 1}" onchange="alterarPrioridadeMateriaDirectInput(${m.id}, this.value)" class="w-14 bg-gray-900 border border-gray-700 rounded py-1 px-1.5 text-center font-medium text-white text-xs focus:outline-none focus:border-indigo-500">
-                            </td>
-                            <td class="p-3 text-center" data-rot="Peso (blocos)">
-                                <input type="number" min="1" value="${m.peso || 1}" onchange="alterarPesoMateriaDirectInput(${m.id}, this.value)" class="w-14 bg-gray-900 border border-gray-700 rounded py-1 px-1.5 text-center font-medium text-amber-400 text-xs focus:outline-none focus:border-indigo-500" title="Peso da matéria (Blocos por rodada no ciclo)">
-                            </td>
-                            <td class="p-3 font-medium text-white celula-titulo">
-                                <div>${escHtml(m.nome)}</div>
-                                ${(m.link_drive || m.link_notebooklm) ? `<div class="flex flex-wrap items-center gap-1.5 mt-1">${m.link_drive ? renderBotaoDrive(m.link_drive, false) : ''}${m.link_notebooklm ? renderBotaoNotebookLM(m.link_notebooklm) : ''}</div>` : ''}
-                            </td>
-                            <td class="p-3 text-gray-400 celula-larga" data-rot="Matéria oficial">${oficialName}</td>
-                            <td class="p-3 text-center font-mono" data-rot="Total de aulas">${total > 0 ? total : 'Livre'}</td>
-                            <td class="p-3 text-center font-mono text-emerald-400 font-medium" data-rot="Concluídas">${total > 0 ? `${concluidasCount} / ${total}` : '-'}</td>
-                            <td class="p-3 text-center celula-larga">
-                                <div class="flex items-center justify-center space-x-1.5">
-                                    <button onclick="moverMateriaParaTopo(${m.id})" class="bg-gray-700 hover:bg-gray-600 text-gray-300 p-1.5 rounded transition" title="Mover para o Topo (Prioridade 1)">
-                                        <i data-lucide="arrow-up-to-line" class="w-3.5 h-3.5"></i>
-                                    </button>
-                                    <button onclick="alterarPrioridadeMateria(${m.id}, ${(m.prioridade || idx + 1) - 1})" class="bg-gray-700 hover:bg-gray-600 text-gray-300 p-1.5 rounded transition" title="Subir Prioridade">
-                                        <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
-                                    </button>
-                                    <button onclick="alterarPrioridadeMateria(${m.id}, ${(m.prioridade || idx + 1) + 1})" class="bg-gray-700 hover:bg-gray-600 text-gray-300 p-1.5 rounded transition" title="Descer Prioridade">
-                                        <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
-                                    </button>
-                                    <button onclick="toggleGerenciarAulasModal(${m.id})" class="bg-indigo-900/60 hover:bg-indigo-800 text-indigo-300 p-1.5 rounded transition" title="Ver / Gerenciar Aulas">
-                                        <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
-                                    </button>
-                                    <button onclick="editarMateriaCiclo(${m.id})" class="bg-blue-900/60 hover:bg-blue-800 text-blue-300 p-1.5 rounded transition" title="Editar Item">
-                                        <i data-lucide="edit" class="w-3.5 h-3.5"></i>
-                                    </button>
-                                    <button onclick="excluirMateriaCiclo(${m.id})" class="bg-red-900/60 hover:bg-red-800 text-red-300 p-1.5 rounded transition" title="Excluir Item">
-                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    `;
-
-                    if (isExpanded) {
-                        html += `
-                            <tr>
-                                <td colspan="7" class="p-3 bg-gray-950/80 border-t border-b border-indigo-900/40">
-                                    ${renderAulasMateriaSubTable(m, listAulasCiclo)}
-                                </td>
-                            </tr>
-                        `;
-                    }
-                });
-
-                html += `
-                        </tbody>
-                    </table></div>
-                `;
-            }
-
-            html += `</div>`;
-
-            if (materiasConcluidas.length > 0) {
-                html += `
-                    <div class="mt-6 pt-4 border-t border-gray-750 space-y-3">
-                        <h4 class="text-[13px] font-medium text-gray-400 flex items-center space-x-1.5">
-                            <i data-lucide="check-circle-2" class="w-4 h-4 text-gray-400"></i>
-                            <span>Histórico de Matérias Concluídas no Ciclo (${materiasConcluidas.length})</span>
-                        </h4>
-                        <div class="overflow-x-auto"><table class="cartoes-ciclo w-full text-left text-xs text-gray-300 border border-gray-700/80 rounded-lg overflow-hidden bg-gray-900/40">
-                            <thead class="bg-gray-950 text-gray-400  font-mono text-xxs border-b border-gray-800">
-                                <tr>
-                                    <th class="p-3">Matéria / Item</th>
-                                    <th class="p-3">Matéria Oficial</th>
-                                    <th class="p-3 text-center">Total Aulas</th>
-                                    <th class="p-3 text-center">Status</th>
-                                    <th class="p-3 text-center">Concluída em</th>
-                                    <th class="p-3 text-center">Ações</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-800/60">
-                `;
-
-                materiasConcluidas.forEach(m => {
-                    const total = parseInt(m.aulas_total) || 0;
-                    const aulasM = listAulasCiclo.filter(a => parseInt(a.materia_id) === parseInt(m.id));
-                    const concluidasCount = aulasM.filter(a => a.status === 'Concluida').length;
-
-                    let oficialName = "-- Nenhuma --";
-                    if (m.materia_oficial_id) {
-                        const matOf = listMatOficiais.find(mo => parseInt(mo.id) === parseInt(m.materia_oficial_id));
-                        if (matOf) oficialName = matOf.nome;
-                    }
-                    if (m.categoria_oficial) oficialName = m.categoria_oficial;
-
-                    const isExpanded = (expandedMateriaAulasModalId === m.id);
-
-                    html += `
-                        <tr class="hover:bg-gray-800/50 bg-emerald-950/10 linha-ciclo">
-                            <td class="p-3 font-medium text-gray-200 celula-titulo">
-                                <div class="flex items-center space-x-2">
-                                    <span class="text-emerald-400">✓</span>
-                                    <span>${escHtml(m.nome)}</span>
-                                </div>
-                                ${(m.link_drive || m.link_notebooklm) ? `<div class="flex flex-wrap items-center gap-1.5 mt-1">${m.link_drive ? renderBotaoDrive(m.link_drive, false) : ''}${m.link_notebooklm ? renderBotaoNotebookLM(m.link_notebooklm) : ''}</div>` : ''}
-                            </td>
-                            <td class="p-3 text-gray-400 celula-larga" data-rot="Matéria oficial">${oficialName}</td>
-                            <td class="p-3 text-center font-mono" data-rot="Aulas">${total > 0 ? `${concluidasCount} / ${total}` : 'Livre'}</td>
-                            <td class="p-3 text-center" data-rot="Status">
-                                <!-- Item 18 (10/12/2026): raio menor (badge, não mais "pílula" arredondada demais). -->
-                                <span class="bg-green-950 text-green-300 border border-green-800 px-2.5 py-1 rounded-md text-xxs font-mono font-semibold whitespace-nowrap inline-block">Concluída</span>
-                            </td>
-                            <td class="p-3 text-center font-mono text-gray-400 whitespace-nowrap" data-rot="Concluída em">${m.data_conclusao ? String(m.data_conclusao).split('T')[0].split('-').reverse().join('/') : '—'}</td>
-                            <td class="p-3 text-center celula-larga">
-                                <div class="flex items-center justify-center space-x-2">
-                                    <button onclick="reativarMateriaCiclo(${m.id})" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 py-1 px-2.5 rounded-lg transition text-xxs font-medium flex items-center space-x-1 shadow-sm" title="Reativar e Reiniciar Ciclo desta Matéria">
-                                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                                        <span>Reativar / Reiniciar</span>
-                                    </button>
-                                    <button onclick="toggleGerenciarAulasModal(${m.id})" class="bg-indigo-900/60 hover:bg-indigo-800 text-indigo-300 p-1.5 rounded transition" title="Ver / Gerenciar Aulas">
-                                        <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
-                                    </button>
-                                    <button onclick="excluirMateriaCiclo(${m.id})" class="bg-red-900/60 hover:bg-red-800 text-red-300 p-1.5 rounded transition" title="Excluir Item">
-                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    `;
-
-                    if (isExpanded) {
-                        html += `
-                            <tr>
-                                <td colspan="6" class="p-3 bg-gray-950/80 border-t border-b border-indigo-900/40">
-                                    ${renderAulasMateriaSubTable(m, listAulasCiclo)}
-                                </td>
-                            </tr>
-                        `;
-                    }
-                });
-
-                html += `
-                            </tbody>
-                        </table></div>
-                    </div>
-                `;
-            }
-
-            html += `</div>`;
-            container.innerHTML = html;
-        };
-
-        const salvarMateriaCiclo = () => {
-            const inputId = document.getElementById('input-ciclo-materia-id');
-            const inputNome = document.getElementById('input-ciclo-materia-nome');
-            const selectOficial = document.getElementById('select-ciclo-materia-oficial');
-            const inputAulas = document.getElementById('input-ciclo-materia-aulas');
-            const inputDrive = document.getElementById('input-ciclo-materia-drive');
-            const inputNotebooklm = document.getElementById('input-ciclo-materia-notebooklm');
-
-            if (!inputNome) return;
-            const nome = (inputNome.value || "").trim();
-            if (!nome) {
-                showToast("Digite o nome da matéria/professor para o ciclo", "warning");
-                return;
-            }
-
-            const valorOficial = selectOficial && selectOficial.value ? selectOficial.value : '';
-            const categoriaOficial = valorOficial.startsWith('custom:') ? valorOficial.slice(7) : null;
-            const oficialId = valorOficial && !categoriaOficial ? parseInt(valorOficial) : null;
-            const totalAulas = inputAulas && inputAulas.value ? Math.max(0, parseInt(inputAulas.value) || 0) : 0;
-            const linkDrive = inputDrive ? (inputDrive.value || "").trim() : "";
-            const linkNotebooklm = inputNotebooklm ? (inputNotebooklm.value || "").trim() : "";
-            const inputPesoEl = document.getElementById('input-ciclo-materia-peso');
-            const pesoVal = inputPesoEl && inputPesoEl.value ? Math.max(1, parseInt(inputPesoEl.value) || 1) : 1;
-            const txtAnotEl = document.getElementById('textarea-ciclo-materia-anotacoes');
-            const txtObsEl = document.getElementById('textarea-ciclo-materia-obs');
-            const anotVal = txtAnotEl ? txtAnotEl.value : "";
-            const obsVal = txtObsEl ? txtObsEl.value : "";
-
-            const customColValues = {};
-            const customInputs = document.querySelectorAll('.input-custom-col-field');
-            customInputs.forEach(inp => {
-                const colKey = inp.getAttribute('data-col-key');
-                if (colKey) {
-                    customColValues[colKey] = (inp.value || "").trim();
-                }
-            });
-
-            if (!db) return;
-            const tx = db.transaction(['planejamento_materias'], 'readwrite');
-            const store = tx.objectStore('planejamento_materias');
-
-            const idVal = inputId && inputId.value ? parseInt(inputId.value) : null;
-
-            if (idVal) {
-                store.get(idVal).onsuccess = (e) => {
-                    const obj = e.target.result;
-                    if (obj) {
-                        obj.nome = nome;
-                        obj.materia_oficial_id = oficialId;
-                        obj.categoria_oficial = categoriaOficial;
-                        obj.aulas_total = totalAulas;
-                        obj.link_drive = linkDrive;
-                        obj.link_notebooklm = linkNotebooklm;
-                        obj.colunas_custom = customColValues;
-                        obj.peso = pesoVal;
-                        if (anotVal) obj.anotacoes = anotVal;
-                        if (obsVal) obj.observacoes = obsVal;
-                        if (obj.status === 'Concluida') {
-                            obj.status = 'Ativa';
-                        }
-                        store.put(obj).onsuccess = () => {
-                            showToast("Matéria do ciclo atualizada com sucesso", "success");
-                            limparFormMateriaCiclo();
-                            renderCicloEstudos();
-                        };
-                    }
-                };
-            } else {
-                store.getAll().onsuccess = (e) => {
-                    const list = e.target.result || [];
-                    const maxPrioridade = list.reduce((max, item) => Math.max(max, parseInt(item.prioridade) || 0), 0);
-
-                    const newMateria = {
-                        nome: nome,
-                        materia_oficial_id: oficialId,
-                        categoria_oficial: categoriaOficial,
-                        prioridade: maxPrioridade + 1,
-                        peso: pesoVal,
-                        aulas_total: totalAulas,
-                        link_drive: linkDrive,
-                        link_notebooklm: linkNotebooklm,
-                        colunas_custom: customColValues,
-                        anotacoes: anotVal,
-                        observacoes: obsVal,
-                        created_at: new Date().toISOString()
-                    };
-
-                    store.add(newMateria).onsuccess = () => {
-                        showToast("Nova matéria adicionada ao Ciclo de Estudos", "success");
-                        limparFormMateriaCiclo();
-                        renderCicloEstudos();
-                    };
-                };
-            }
-        };
-
-        const editarMateriaCiclo = (materiaId) => {
-            if (!db) return;
-            const tx = db.transaction(['planejamento_materias'], 'readonly');
-            tx.objectStore('planejamento_materias').get(materiaId).onsuccess = (e) => {
-                const obj = e.target.result;
-                if (!obj) return;
-
-                document.getElementById('input-ciclo-materia-id').value = obj.id;
-                document.getElementById('input-ciclo-materia-nome').value = obj.nome || "";
-                document.getElementById('select-ciclo-materia-oficial').value = obj.categoria_oficial ? ('custom:' + obj.categoria_oficial) : (obj.materia_oficial_id ? obj.materia_oficial_id : "");
-                document.getElementById('input-ciclo-materia-aulas').value = obj.aulas_total !== undefined ? obj.aulas_total : 0;
-                document.getElementById('input-ciclo-materia-drive').value = obj.link_drive || "";
-                document.getElementById('input-ciclo-materia-notebooklm').value = obj.link_notebooklm || "";
-
-                const txtAnotEl = document.getElementById('textarea-ciclo-materia-anotacoes');
-                if (txtAnotEl) txtAnotEl.value = obj.anotacoes || "";
-                const txtObsEl = document.getElementById('textarea-ciclo-materia-obs');
-                if (txtObsEl) txtObsEl.value = obj.observacoes || "";
-                const inputPesoEl = document.getElementById('input-ciclo-materia-peso');
-                if (inputPesoEl) inputPesoEl.value = obj.peso || 1;
-
-                if (obj.colunas_custom) {
-                    Object.keys(obj.colunas_custom).forEach(colKey => {
-                        const inputCol = document.getElementById(`input-custom-col-${colKey}`);
-                        if (inputCol) inputCol.value = obj.colunas_custom[colKey];
-                    });
-                }
-
-                document.getElementById('form-ciclo-materia-title').innerText = "Editar Matéria do Ciclo";
-                document.getElementById('btn-salvar-materia-ciclo-label').innerText = "Atualizar Matéria";
-                window.scrollTo({ top: 300, behavior: 'smooth' });
-            };
-        };
-
-        const limparFormMateriaCiclo = () => {
-            document.getElementById('input-ciclo-materia-id').value = "";
-            document.getElementById('input-ciclo-materia-nome').value = "";
-            document.getElementById('select-ciclo-materia-oficial').value = "";
-            document.getElementById('input-ciclo-materia-aulas').value = "";
-            document.getElementById('input-ciclo-materia-drive').value = "";
-            document.getElementById('input-ciclo-materia-notebooklm').value = "";
-
-            const txtAnotEl = document.getElementById('textarea-ciclo-materia-anotacoes');
-            if (txtAnotEl) txtAnotEl.value = "";
-            const txtObsEl = document.getElementById('textarea-ciclo-materia-obs');
-            if (txtObsEl) txtObsEl.value = "";
-            const inputPesoEl = document.getElementById('input-ciclo-materia-peso');
-            if (inputPesoEl) inputPesoEl.value = 1;
-
-            const customInputs = document.querySelectorAll('.input-custom-col-field');
-            customInputs.forEach(inp => { inp.value = ""; });
-
-            document.getElementById('form-ciclo-materia-title').innerText = "Cadastrar Matéria / Professor no Ciclo";
-            document.getElementById('btn-salvar-materia-ciclo-label').innerText = "Salvar Matéria no Ciclo";
-        };
-
-        // Item 3: as ativas ficam numeradas de 1 a N sem buracos; as concluídas vão para o histórico, depois das ativas, sem aparecer com posição
-        const aplicarPrioridadesCiclo = (storeMat, list, aulas) => {
-            const ord = list.slice().sort((x, y) => ((parseInt(x.prioridade) || 0) - (parseInt(y.prioridade) || 0)) || ((x.id || 0) - (y.id || 0)));
-            const ativas = ord.filter(m => !isMateriaCicloZerada(m, aulas));
-            const concluidas = ord.filter(m => isMateriaCicloZerada(m, aulas));
-            ativas.concat(concluidas).forEach((m, idx) => {
-                if (parseInt(m.prioridade) !== idx + 1) { m.prioridade = idx + 1; storeMat.put(m); }
-            });
-            return ativas;
-        };
-
-        const renumerarCicloAtivas = (cb) => {
-            if (!db) { if (cb) cb(); return; }
-            const tx = db.transaction(['planejamento_materias', 'planejamento_aulas'], 'readwrite');
-            const sM = tx.objectStore('planejamento_materias');
-            const sA = tx.objectStore('planejamento_aulas');
-            sM.getAll().onsuccess = (eM) => {
-                const list = eM.target.result || [];
-                sA.getAll().onsuccess = (eA) => {
-                    aplicarPrioridadesCiclo(sM, list, eA.target.result || []);
-                    if (cb) cb();
-                };
-            };
-        };
-
-        const excluirMateriaCiclo = (materiaId) => {
-            if (!db) return;
-            if (!confirm("Deseja realmente excluir esta matéria do Ciclo de Estudos?")) return;
-
-            const tx = db.transaction(['planejamento_materias', 'planejamento_aulas'], 'readwrite');
-            const storeMat = tx.objectStore('planejamento_materias');
-            const storeAulas = tx.objectStore('planejamento_aulas');
-
-            storeMat.delete(materiaId).onsuccess = () => {
-                storeAulas.getAll().onsuccess = (eA) => {
-                    const aulas = eA.target.result || [];
-                    aulas.filter(a => parseInt(a.materia_id) === parseInt(materiaId)).forEach(a => {
-                        storeAulas.delete(a.id);
-                    });
-
-                    storeMat.getAll().onsuccess = (eM) => {
-                        const list = eM.target.result || [];
-                        const aulasRestantes = aulas.filter(a => parseInt(a.materia_id) !== parseInt(materiaId));
-                        aplicarPrioridadesCiclo(storeMat, list, aulasRestantes);
-                        showToast("Matéria removida do Ciclo", "info");
-                        renderCicloEstudos();
-                    };
-                };
-            };
-        };
-
-        const alterarPrioridadeMateriaDirectInput = (materiaId, newPriorityVal) => {
-            const pVal = parseInt(newPriorityVal);
-            if (isNaN(pVal) || pVal < 1) return;
-            alterarPrioridadeMateria(materiaId, pVal);
-        };
-
-        const alterarPesoMateriaDirectInput = (materiaId, newWeightVal) => {
-            const wVal = Math.max(1, parseInt(newWeightVal) || 1);
-            if (!db) return;
-            const tx = db.transaction(['planejamento_materias'], 'readwrite');
-            const storeMat = tx.objectStore('planejamento_materias');
-            storeMat.get(materiaId).onsuccess = (e) => {
-                const matObj = e.target.result;
-                if (matObj) {
-                    matObj.peso = wVal;
-                    storeMat.put(matObj).onsuccess = () => {
-                        if (typeof showToast === 'function') showToast(`Peso da matéria "${matObj.nome}" alterado para ${wVal} ${plw(wVal,'bloco','blocos')}`, "success");
-                        renderCicloEstudos();
-                    };
-                }
-            };
-        };
-        window.alterarPesoMateriaDirectInput = alterarPesoMateriaDirectInput;
-
-        const moverMateriaParaTopo = (materiaId) => {
-            alterarPrioridadeMateria(materiaId, 1);
-        };
-
-        const alterarPrioridadeMateria = (materiaId, novaPrioridadeTarget) => {
-            if (!db) return;
-            const targetP = Math.max(1, parseInt(novaPrioridadeTarget) || 1);
-
-            const tx = db.transaction(['planejamento_materias', 'planejamento_aulas'], 'readwrite');
-            const storeMat = tx.objectStore('planejamento_materias');
-            const storeAulasP = tx.objectStore('planejamento_aulas');
-
-            storeMat.getAll().onsuccess = (e) => {
-                const list = e.target.result || [];
-                if (list.length === 0) return;
-                storeAulasP.getAll().onsuccess = (eAu) => {
-                    const aulasP = eAu.target.result || [];
-
-                    // Item 3: a posição vale só entre as ativas (as concluídas ficam no histórico, sem posição)
-                    list.sort((a, b) => ((parseInt(a.prioridade) || 0) - (parseInt(b.prioridade) || 0)) || ((a.id || 0) - (b.id || 0)));
-                    const targetObj = list.find(m => parseInt(m.id) === parseInt(materiaId));
-                    if (!targetObj) return;
-
-                    const ativasSemAlvo = list.filter(m => parseInt(m.id) !== parseInt(materiaId) && !isMateriaCicloZerada(m, aulasP));
-                    const concluidas = list.filter(m => parseInt(m.id) !== parseInt(materiaId) && isMateriaCicloZerada(m, aulasP));
-                    const insertIdx = Math.min(ativasSemAlvo.length, targetP - 1);
-                    ativasSemAlvo.splice(insertIdx, 0, targetObj);
-
-                    ativasSemAlvo.concat(concluidas).forEach((m, idx) => {
-                        if (parseInt(m.prioridade) !== idx + 1) { m.prioridade = idx + 1; storeMat.put(m); }
-                    });
-
-                    showToast(`Prioridade de "${targetObj.nome}" atualizada para Posição ${insertIdx + 1}`, "success");
-                    renderCicloEstudos();
-                };
             };
         };
 
@@ -27858,7 +26527,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
             const mp = {};
             (hist || []).forEach(h => {
                 const k = Number(h.questao_id);
-                const dt = String(h.data || '').split('T')[0];
+                const dt = diaLocal(h.data);
                 if (dt && dt > (mp[k] || '')) mp[k] = dt;
             });
             return mp;
@@ -28390,7 +27059,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 ass.html_conteudo = novo;
                 st.put(ass);
             };
-            tx.oncomplete = () => { showToast('Resumo atualizado', 'success'); rmFecharEditorResumo(); };
+            tx.oncomplete = () => { showToast('Resumo atualizado', 'success'); rmFecharEditorResumo(); renderCicloEstudos(); };
         };
 
         // Itens 17 e 18: Insights Coletados na etapa de teoria, com cópia de todos de uma vez
@@ -29639,7 +28308,7 @@ function registrarRespostaVesperaAuto(qId, isAcerto, assuntoId) {
                 materia_id: q.materia_id || null,
                 acertou: isAcerto,
                 resultado: isAcerto ? 'Correto' : 'Errado',
-                data: new Date().toISOString(),
+                data: getTodayStr(),
                 origem: 'revisao_vespera'
             });
 
@@ -30104,7 +28773,7 @@ function responderQuestaoAleatoria(isAcerto) {
             materia_id: q.materia_id || null,
             acertou: isAcerto,
             resultado: isAcerto ? 'Correto' : 'Errado',
-            data: new Date().toISOString(),
+            data: getTodayStr(),
             origem: 'questoes_aleatorias'
         });
 
@@ -30781,26 +29450,6 @@ function initVesperaImagePasteListeners() {
         };
         window.garantirPrimeiraRevisao = garantirPrimeiraRevisao;
 
-        window.concluirPrimeiroEstudo = async (assuntoId) => {
-            const loja = () => db.transaction(['assuntos'], 'readwrite').objectStore('assuntos');
-            const a = await concluirPedido(loja().get(Number(assuntoId)));
-            if (!a || !assuntoAEstudar(a)) return;
-            if (!confirm(`Concluir o 1º estudo de "${nomeFolhaAssunto(a)}"? Os prazos de revisão começam hoje.`)) return;
-            a.status_estudo_teorico = 'em_ciclo';
-            a.data_primeiro_estudo = getTodayStr();
-            a.ultima_revisao_teorica = getTodayStr();
-            a.proxima_revisao_teorica_manual = null;
-            a.nivel_revisao = 1;
-            await concluirPedido(loja().put(a));
-            await garantirPrimeiraRevisao(a.id);
-            const dias = getRevisionIntervals()[1] || 1;
-            showToast(`1º estudo concluído. A primeira revisão é em ${dias} ${plw(dias, 'dia', 'dias')}`, 'success', 6000);
-            invalidateSimuladoCache();
-            loadAllData();
-            const ciclo = document.getElementById('tab-ciclo-estudos');
-            if (ciclo && !ciclo.classList.contains('hidden')) renderCicloEstudos();
-        };
-
         // ---------- F1 e F4: cadastrar assuntos a estudar, um a um ou pela lista de um edital ----------
         const chaveAssunto = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
             .replace(/^\s*\d+\s*[.)\-–]\s*/, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -30971,65 +29620,705 @@ function initVesperaImagePasteListeners() {
             renderAEstudar();
         };
 
-        // ---------- F3: Ciclo por assunto ----------
-        const getVisaoCardCiclo = () => localStorage.getItem('gabaritei_ciclo_visao_card') === 'assunto' ? 'assunto' : 'aula';
-        window.setVisaoCardCiclo = (v) => {
-            localStorage.setItem('gabaritei_ciclo_visao_card', v);
-            aplicarVisaoCardCiclo();
-        };
-        const aplicarVisaoCardCiclo = async () => {
-            const bloco = document.getElementById('ciclo-assuntos');
-            if (!bloco) return; // item sem matéria vinculada: só a visão por aula
-            const v = getVisaoCardCiclo();
-            ['aula', 'assunto'].forEach(n => {
-                const b = document.getElementById(`btn-ciclo-card-${n}`);
-                b.className = `px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${n === v ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-white'}`;
-                b.setAttribute('aria-pressed', n === v);
-            });
-            document.getElementById('ciclo-campos-aula').classList.toggle('hidden', v === 'assunto');
-            bloco.classList.toggle('hidden', v !== 'assunto');
-            if (v !== 'assunto') return;
+        // ---------- I6, I7 e I12: Ciclo de estudos com uma fila por matéria ----------
+        // Leitura das linhas de planejamento_materias:
+        //   tipo 'materia'  ficha da matéria: ordem, peso, pausa e anotações
+        //   com aulas       curso, sempre dentro de uma matéria (ou sozinho, se não tiver vínculo)
+        //   sem aulas       atividade do rodízio; se tiver matéria vinculada, é linha antiga que só guarda anotações
+        const CICLO_FASE_AULAS = 99, CICLO_FASE_SEM_EDITAL = 98, CICLO_MINIMO_MATERIAS = 5;
+        let cicloAbaAtual = 'esteira', cicloDados = null, cicloAbertos = new Set();
 
-            const materiaId = Number(bloco.dataset.materia);
-            const d = await lerColecoes(['assuntos', 'concursos', 'concurso_materia', 'concurso_pesos', 'materias']);
-            if (!document.getElementById('ciclo-assuntos')) return;
-            const pertence = criarLeitorDeConcursos(d.concurso_materia);
+        const cicloFaixa = (c) => {
+            const ini = Number.isInteger(c.aula_inicial) ? c.aula_inicial : 1;
+            const fim = Number.isInteger(c.aula_final) ? c.aula_final : (parseInt(c.aulas_total) || 0);
+            return { ini, fim, total: Math.max(0, fim - ini + 1) };
+        };
+        const cicloTipo = (l) => {
+            if (l.tipo) return l.tipo;
+            if ((parseInt(l.aulas_total) || 0) > 0) return 'curso';
+            return l.materia_oficial_id || l.zerada || l.status === 'Concluida' ? 'antiga' : 'atividade';
+        };
+        const cicloDois = (n) => String(n).padStart(2, '0');
+        const cicloNomeAula = (c, n) => `${(c.nomes_link && c.nomes_link[0]) || c.nome} Aula ${cicloDois(n)}`;
+        const cicloOrdemNatural = (a, b) => String(a).localeCompare(String(b), 'pt-BR', { numeric: true, sensitivity: 'base' });
+        const assuntoEmFechamento = (a) => !!a && a.status_estudo_teorico === 'em_fechamento';
+
+        // "RFB Dir. Constitucional Aula 08" aponta para a aula inteira; com texto depois do número, só para parte dela.
+        const cicloLerNomeLink = (nome) => {
+            const m = String(nome || '').match(/^(.+?)\s+Aula\s+(\d{1,2})(.*)$/i);
+            return m ? { curso: m[1].trim().toLowerCase(), n: parseInt(m[2], 10), inteira: !m[3].trim() } : null;
+        };
+        const cicloMapaDeLinks = (assuntos) => {
+            const mapa = new Map();
+            assuntos.forEach(a => linksDoAssunto(a).forEach(k => {
+                const r = cicloLerNomeLink(k.nome);
+                if (!r || !r.inteira) return;
+                const chave = `${r.curso}|${r.n}`;
+                if (!mapa.has(chave)) mapa.set(chave, []);
+                if (!mapa.get(chave).includes(a)) mapa.get(chave).push(a);
+            }));
+            return mapa;
+        };
+        const cicloAssuntosDaAula = (mapa, c, n) => (c.nomes_link || []).flatMap(x => mapa.get(`${String(x).toLowerCase()}|${n}`) || []);
+
+        const montarCiclo = (d) => {
+            const teste = criarFiltroMateriaTeste(d.materias);
+            const assuntos = d.assuntos.filter(a => !teste.assunto(a));
+            const porId = new Map(assuntos.map(a => [Number(a.id), a]));
+            const raizes = new Map(d.materias.filter(m => !m.parent_id).map(m => [Number(m.id), m]));
             const foco = new Set(getConcursosFocoIdsAtivos(d.concursos).map(Number));
             const concursos = d.concursos.filter(c => foco.has(Number(c.id))).sort(compararConcursosPorOrdem);
-            const linhas = d.assuntos.filter(a => Number(a.materia_id) === materiaId).map(a => {
-                const dele = concursos.map((c, i) => ({ nome: c.nome, i, ok: pertence(a, Number(c.id)) })).filter(x => x.ok);
-                return { a, editais: dele.map(x => x.nome), qtd: dele.length, primeiro: dele.length ? dele[0].i : 99 };
-            // Mais editais em foco primeiro; depois a ordem dos concursos; no empate, a ordem das aulas.
-            }).filter(l => l.qtd > 0 || foco.size === 0).sort((x, y) => y.qtd - x.qtd || x.primeiro - y.primeiro || nomeCompletoAssunto(x.a).localeCompare(nomeCompletoAssunto(y.a), 'pt-BR', { numeric: true, sensitivity: 'base' }));
-            const falta = linhas.filter(l => assuntoAEstudar(l.a));
-            const feitos = linhas.filter(l => !assuntoAEstudar(l.a));
-            const pct = linhas.length ? Math.round(feitos.length / linhas.length * 100) : 0;
-            const linha = (l, pendente) => `
-                <div class="py-4 flex flex-wrap items-start gap-x-4 gap-y-3">
-                    <div class="min-w-0 basis-full sm:basis-0 sm:flex-1">
-                        <p class="text-sm ${pendente ? 'text-gray-100 font-medium' : 'text-gray-300'} break-words">${escHtml(nomeCompletoAssunto(l.a))}</p>
-                        <p class="text-xs text-gray-400 mt-1">${l.editais.length ? escHtml(l.editais.join(' e ')) : 'Sem edital em foco'}</p>
+            const pertence = criarLeitorDeConcursos(d.concurso_materia);
+            const fases = [];
+            if (concursos.length > 1) fases.push({ id: 1, nome: concursos.length === 2 ? 'Nos dois editais' : 'Em mais de um edital' });
+            concursos.forEach((c, i) => fases.push({ id: 2 + i, nome: concursos.length > 1 ? `Só ${c.nome}` : c.nome }));
+            fases.push({ id: CICLO_FASE_SEM_EDITAL, nome: 'Fora dos editais em foco' }, { id: CICLO_FASE_AULAS, nome: 'Aulas que faltam' });
+            const faseDoAssunto = (a) => {
+                const dele = concursos.map((c, i) => pertence(a, Number(c.id)) ? i : -1).filter(i => i >= 0);
+                return dele.length > 1 ? 1 : dele.length ? 2 + dele[0] : CICLO_FASE_SEM_EDITAL;
+            };
+            const mapa = cicloMapaDeLinks(assuntos);
+            const linhas = d.planejamento_materias.slice().sort((a, b) => (parseInt(a.prioridade) || 0) - (parseInt(b.prioridade) || 0));
+            const situacao = new Map();
+            d.planejamento_aulas.forEach(r => {
+                const k = `${Number(r.materia_id)}|${parseInt(r.numero_aula)}`, atual = situacao.get(k);
+                if (!atual || (atual.status !== 'Concluida' && r.status === 'Concluida')) situacao.set(k, r);
+            });
+
+            const grupos = new Map();
+            const grupo = (chave, nome, materiaId) => {
+                if (!grupos.has(chave)) grupos.set(chave, { chave, nome, materiaId, ficha: null, cursos: [], assuntos: [], fila: [], dispensadas: [], linhas: [] });
+                return grupos.get(chave);
+            };
+            const grupoDaMateria = (id) => {
+                const m = raizes.get(Number(id));
+                return m ? grupo('m' + m.id, String(m.nome).trim().replace(/\.$/, ''), Number(m.id)) : null;
+            };
+            linhas.filter(l => cicloTipo(l) !== 'atividade').forEach(l => {
+                const tipo = cicloTipo(l);
+                const g = (l.materia_oficial_id && grupoDaMateria(l.materia_oficial_id)) || (tipo === 'curso' ? grupo('c' + l.id, l.nome, null) : l.curso_solto ? grupo('c' + l.curso_solto, l.nome, null) : null);
+                if (!g) return;
+                if (tipo === 'materia') g.ficha = l;
+                else if (tipo === 'curso') g.cursos.push(l);
+                if (tipo !== 'materia') g.linhas.push(l);
+            });
+            assuntos.forEach(a => { const g = grupoDaMateria(a.materia_id); if (g) g.assuntos.push(a); });
+
+            grupos.forEach(g => {
+                const topo = g.linhas[0];
+                g.peso = Math.max(1, parseInt((g.ficha || topo || {}).peso) || 1);
+                g.ordem = g.ficha ? (parseInt(g.ficha.prioridade) || 0) : 1000 + (topo ? (parseInt(topo.prioridade) || 0) : 900);
+                g.pausada = !!(g.ficha && g.ficha.pausada);
+                g.motivo = (g.ficha && g.ficha.motivo_pausa) || '';
+                const doEdital = g.assuntos.filter(a => foco.size === 0 || faseDoAssunto(a) !== CICLO_FASE_SEM_EDITAL || assuntoAEstudar(a));
+                g.totalAssuntos = doEdital.length;
+                g.estudados = doEdital.filter(a => !assuntoAEstudar(a));
+                const itens = [], tarde = [];
+                g.assuntos.filter(assuntoAEstudar).forEach(a => {
+                    const fecha = assuntoEmFechamento(a);
+                    itens.push({ tipo: 'assunto', a, fecha, fase: fecha ? 0 : faseDoAssunto(a), faseReal: faseDoAssunto(a), peso: fecha ? 0 : 2 });
+                });
+                g.aulas = [];
+                g.cursos.forEach(c => {
+                    const f = cicloFaixa(c), info = new Map((c.aulas_lista || []).map(x => [Number(x.n), x]));
+                    for (let n = f.ini; n <= f.fim; n++) {
+                        const reg = situacao.get(`${Number(c.id)}|${n}`), i = info.get(n) || {};
+                        const ligados = cicloAssuntosDaAula(mapa, c, n);
+                        const porVir = ligados.filter(a => a.status_estudo_teorico === 'aguardando_estudo');
+                        const base = i.a ? porId.get(Number(i.a)) : null;
+                        const visto = ligados.find(a => !assuntoAEstudar(a)) || (base && !assuntoAEstudar(base) ? base : null);
+                        const status = reg && (reg.status === 'Concluida' || reg.status === 'Dispensada') ? reg.status : 'Pendente';
+                        const aula = { tipo: 'aula', c, n, titulo: i.t || '', reg, status, porVir, visto, andamento: status === 'Pendente' && !!(reg && reg.em_andamento) };
+                        g.aulas.push(aula);
+                        if (status === 'Dispensada') g.dispensadas.push(aula);
+                        if (status !== 'Pendente') continue;
+                        if (aula.andamento) itens.push(Object.assign(aula, { fase: 0, peso: 1 }));
+                        else if (porVir.length) continue;
+                        else if (c.fase_ciclo) itens.push(Object.assign(aula, { fase: Number(c.fase_ciclo), peso: 3 }));
+                        else tarde.push(Object.assign(aula, { fase: CICLO_FASE_AULAS, peso: visto ? 5 : 4 }));
+                    }
+                });
+                itens.sort((x, y) => x.fase - y.fase || x.peso - y.peso || (x.a && y.a ? cicloOrdemNatural(nomeCompletoAssunto(x.a), nomeCompletoAssunto(y.a)) : 0));
+                tarde.sort((x, y) => x.peso - y.peso);
+                g.fila = itens.concat(tarde);
+            });
+
+            const todos = [...grupos.values()].sort((a, b) => a.ordem - b.ordem || cicloOrdemNatural(a.nome, b.nome));
+            const ativos = todos.filter(g => !g.pausada && g.fila.length);
+            const faseDe = (g) => (g.fila.find(i => i.fase > 0) || { fase: CICLO_FASE_AULAS }).fase;
+            const faseAtual = ativos.length ? Math.min(...ativos.map(faseDe)) : CICLO_FASE_AULAS;
+            const vagas = getTamanhoCicloAtivo();
+            const pool = ativos.filter(g => g.fila[0].fase === 0 || faseDe(g) === faseAtual)
+                .sort((a, b) => (a.fila[0].fase ? 1 : 0) - (b.fila[0].fase ? 1 : 0) || a.ordem - b.ordem).slice(0, vagas);
+            // Com poucas matérias na fase, entram as primeiras da fase seguinte para o rodízio não repetir sempre as mesmas.
+            ativos.filter(g => !pool.includes(g)).sort((a, b) => faseDe(a) - faseDe(b) || a.ordem - b.ordem)
+                .slice(0, Math.max(0, Math.min(CICLO_MINIMO_MATERIAS, vagas) - pool.length)).forEach(g => pool.push(g));
+            fases.forEach(f => {
+                f.assuntos = ativos.reduce((s, g) => s + g.fila.filter(i => i.tipo === 'assunto' && i.faseReal === f.id).length, 0);
+                f.aulas = ativos.reduce((s, g) => s + g.fila.filter(i => i.tipo === 'aula' && i.fase === f.id).length, 0);
+            });
+            const atividades = linhas.filter(l => cicloTipo(l) === 'atividade' && !l.zerada && l.status !== 'Concluida');
+            return {
+                grupos: todos, pool, fases: fases.filter(f => f.assuntos + f.aulas > 0 || f.id === faseAtual), faseAtual, faseDe, mapa,
+                atividades, rodizio: atividades.filter(l => !l.pausada), antigas: linhas.filter(l => cicloTipo(l) === 'antiga'), cursos: linhas.filter(l => cicloTipo(l) === 'curso')
+            };
+        };
+
+        // ----- Vez no rodízio: a cada turno cada matéria acumula o próprio peso e entra a que tiver mais acumulado -----
+        const getCicloIntervaloAtividade = () => { const n = parseInt(localStorage.getItem('gabaritei_ciclo_atividade_cada'), 10); return n >= 0 ? n : 3; };
+        const lerVezDoCiclo = () => {
+            try { return Object.assign({ cred: {}, atual: null, modo: 'm', c: 0, ai: 0 }, JSON.parse(localStorage.getItem('gabaritei_ciclo_vez') || '{}')); }
+            catch (e) { return { cred: {}, atual: null, modo: 'm', c: 0, ai: 0 }; }
+        };
+        const gravarVezDoCiclo = (v) => localStorage.setItem('gabaritei_ciclo_vez', JSON.stringify(v));
+        const cicloEscolherMateria = (v, pool) => {
+            if (!pool.length) { v.atual = null; return; }
+            const cred = {}, total = pool.reduce((s, g) => s + g.peso, 0);
+            pool.forEach(g => { cred[g.chave] = (v.cred[g.chave] || 0) + g.peso; });
+            const outras = pool.filter(g => g.chave !== v.atual);
+            const escolhida = (outras.length ? outras : pool).reduce((m, g) => cred[g.chave] > cred[m.chave] ? g : m);
+            cred[escolhida.chave] -= total;
+            v.cred = cred; v.atual = escolhida.chave;
+        };
+        const cicloProximaVez = (vez, dados, intervalo) => {
+            const v = JSON.parse(JSON.stringify(vez));
+            delete v.fixo; delete v.assunto;
+            const temAtividade = intervalo > 0 && dados.rodizio.length > 0;
+            if (v.modo === 'a') { v.ai = (v.ai + 1) % Math.max(1, dados.rodizio.length); v.modo = 'm'; v.c = 0; }
+            else if (++v.c >= intervalo && temAtividade) { v.modo = 'a'; v.c = 0; v.ai = v.ai % dados.rodizio.length; return v; }
+            cicloEscolherMateria(v, dados.pool);
+            if (!v.atual && temAtividade) { v.modo = 'a'; v.ai = v.ai % dados.rodizio.length; }
+            return v;
+        };
+        const cicloAcertarVez = (vez, dados) => {
+            const v = JSON.parse(JSON.stringify(vez));
+            if (v.modo === 'a' && !dados.rodizio.length) v.modo = 'm';
+            if (v.modo === 'a') { v.ai = v.ai % dados.rodizio.length; return v; }
+            const g = dados.grupos.find(x => x.chave === v.atual && x.fila.length);
+            if (!g || (!dados.pool.includes(g) && v.fixo !== v.atual)) { delete v.fixo; delete v.assunto; cicloEscolherMateria(v, dados.pool); }
+            if (!v.atual && dados.rodizio.length) v.modo = 'a';
+            return v;
+        };
+        const cicloItemDaVez = (v, dados) => {
+            if (v.modo === 'a') return { tipo: 'atividade', l: dados.rodizio[v.ai] };
+            const g = dados.grupos.find(x => x.chave === v.atual);
+            if (!g || !g.fila.length) return null;
+            return Object.assign({}, (v.assunto && g.fila.find(i => i.a && Number(i.a.id) === Number(v.assunto))) || g.fila[0], { g });
+        };
+
+        // ----- Gravação -----
+        const cicloLoja = (n) => db.transaction([n], 'readwrite').objectStore(n);
+        const gravarAulaCiclo = async (cursoId, n, campos) => {
+            const { planejamento_aulas } = await lerColecoes(['planejamento_aulas']);
+            const regs = planejamento_aulas.filter(r => Number(r.materia_id) === Number(cursoId) && parseInt(r.numero_aula) === Number(n));
+            const reg = regs.find(r => r.status === 'Concluida') || regs[0];
+            if (reg) await concluirPedido(cicloLoja('planejamento_aulas').put(Object.assign({}, reg, campos)));
+            else await concluirPedido(cicloLoja('planejamento_aulas').add(Object.assign({ materia_id: Number(cursoId), numero_aula: Number(n), status: 'Pendente', anotacoes: '', observacoes: '', data_conclusao: null }, campos)));
+        };
+        const gravarLinhaCiclo = async (id, campos) => {
+            const l = await concluirPedido(cicloLoja('planejamento_materias').get(Number(id)));
+            if (l) await concluirPedido(cicloLoja('planejamento_materias').put(Object.assign(l, campos)));
+        };
+        const cicloLer = () => lerColecoes(['planejamento_materias', 'planejamento_aulas', 'planejamento_colunas_config', 'materias', 'assuntos', 'concursos', 'concurso_materia']);
+        // A ficha guarda ordem, peso, pausa e anotações da matéria. Nasce na primeira vez que algo precisa ser gravado.
+        // Entra como concluída para a versão anterior do sistema, que não a conhece, não a colocar no rodízio.
+        const garantirFichasCiclo = async () => {
+            const dados = montarCiclo(await cicloLer());
+            for (const [i, g] of dados.grupos.filter(x => x.cursos.length || x.fila.length || x.ficha).entries()) {
+                if (g.ficha) { if (parseInt(g.ficha.prioridade) !== i + 1) await gravarLinhaCiclo(g.ficha.id, { prioridade: i + 1 }); continue; }
+                await concluirPedido(cicloLoja('planejamento_materias').add({
+                    tipo: 'materia', nome: g.nome, materia_oficial_id: g.materiaId, curso_solto: g.materiaId ? null : Number(g.chave.slice(1)),
+                    prioridade: i + 1, peso: g.peso, aulas_total: 0, anotacoes: '', observacoes: '', zerada: true, status: 'Concluida', created_at: new Date().toISOString()
+                }));
+            }
+            return montarCiclo(await cicloLer());
+        };
+
+        let cicloNotasTimer = null;
+        const salvarNotasCiclo = async () => {
+            clearTimeout(cicloNotasTimer); cicloNotasTimer = null;
+            const ta = document.getElementById('ciclo-anotacoes-aula'), to = document.getElementById('ciclo-observacoes-aula');
+            if (!ta || !to || (ta.value === ta.defaultValue && to.value === to.defaultValue)) return;
+            const campos = { anotacoes: ta.value.trim(), observacoes: to.value.trim() }, alvo = ta.dataset;
+            if (alvo.aula) await gravarAulaCiclo(alvo.linha, alvo.aula, campos);
+            let linha = alvo.linha;
+            if (!linha) {
+                const g = (await garantirFichasCiclo()).grupos.find(x => x.chave === alvo.grupo);
+                linha = g && g.ficha && g.ficha.id;
+            }
+            if (linha) await gravarLinhaCiclo(linha, campos);
+            ta.defaultValue = ta.value; to.defaultValue = to.value;
+            const s = document.getElementById('ciclo-autosave-status');
+            if (s) s.textContent = `Salvo às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+        };
+        window.agendarNotasCiclo = () => {
+            clearTimeout(cicloNotasTimer);
+            const s = document.getElementById('ciclo-autosave-status');
+            if (s) s.textContent = 'Salvando…';
+            cicloNotasTimer = setTimeout(salvarNotasCiclo, 1000);
+        };
+
+        // Aula lida pelo assunto: conclui a aula no curso quando nenhum outro assunto a estudar depende dela.
+        const concluirAulasDoAssunto = async (assunto) => {
+            const d = await lerColecoes(['planejamento_materias', 'planejamento_aulas', 'assuntos']);
+            const mapa = cicloMapaDeLinks(d.assuntos), feitas = [];
+            for (const k of linksDoAssunto(assunto)) {
+                const r = cicloLerNomeLink(k.nome);
+                if (!r || !r.inteira) continue;
+                const c = d.planejamento_materias.find(l => (l.nomes_link || []).some(x => String(x).toLowerCase() === r.curso) && r.n >= cicloFaixa(l).ini && r.n <= cicloFaixa(l).fim);
+                if (!c || cicloAssuntosDaAula(mapa, c, r.n).some(a => Number(a.id) !== Number(assunto.id) && a.status_estudo_teorico === 'aguardando_estudo')) continue;
+                if (d.planejamento_aulas.some(x => Number(x.materia_id) === Number(c.id) && parseInt(x.numero_aula) === r.n && x.status === 'Concluida')) continue;
+                await gravarAulaCiclo(c.id, r.n, { status: 'Concluida', em_andamento: false, data_conclusao: getTodayStr(), origem_conclusao: `assunto:${assunto.id}` });
+                feitas.push(cicloNomeAula(c, r.n));
+            }
+            return feitas;
+        };
+        window.concluirAulasDoAssunto = concluirAulasDoAssunto;
+
+        // ----- I12: da aula lida até a primeira sessão de questões -----
+        const gravarAssuntoCiclo = async (id, campos) => {
+            const loja = () => db.transaction(['assuntos'], 'readwrite').objectStore('assuntos');
+            const a = await concluirPedido(loja().get(Number(id)));
+            if (!a) return null;
+            Object.assign(a, campos);
+            await concluirPedido(loja().put(a));
+            return a;
+        };
+        window.terminarAula = async (id) => {
+            await salvarNotasCiclo();
+            const a = await gravarAssuntoCiclo(id, { status_estudo_teorico: 'em_fechamento', data_fim_aula: getTodayStr() });
+            if (!a) return;
+            const feitas = await concluirAulasDoAssunto(a);
+            showToast(`Aula terminada. ${feitas.length ? `${feitas.join(' e ')} ${plw(feitas.length, 'marcada como concluída', 'marcadas como concluídas')}. ` : ''}Agora falta resumo, questões e a primeira sessão`, 'success', 6000);
+            abrirFechamentoNoCiclo(id);
+        };
+        const abrirFechamentoNoCiclo = async (id) => {
+            const a = await concluirPedido(db.transaction(['assuntos'], 'readonly').objectStore('assuntos').get(Number(id)));
+            if (!a) return;
+            registrarTempoEstudoCicloSeHouver();
+            gravarVezDoCiclo(Object.assign(lerVezDoCiclo(), { modo: 'm', atual: 'm' + Number(a.materia_id), fixo: 'm' + Number(a.materia_id), assunto: Number(id) }));
+            invalidateSimuladoCache();
+            loadAllData();
+            cicloAbaAtual = 'esteira';
+            await switchTab('ciclo-estudos');
+            window.scrollTo({ top: 0 });
+        };
+        window.abrirFechamentoNoCiclo = abrirFechamentoNoCiclo;
+        window.voltarParaAEstudar = async (id) => {
+            const { planejamento_aulas } = await lerColecoes(['planejamento_aulas']);
+            for (const r of planejamento_aulas.filter(x => x.origem_conclusao === `assunto:${id}`)) await gravarAulaCiclo(r.materia_id, r.numero_aula, { status: 'Pendente', data_conclusao: null, origem_conclusao: null });
+            await gravarAssuntoCiclo(id, { status_estudo_teorico: 'aguardando_estudo', data_fim_aula: null });
+            showToast('O assunto voltou para a estudar', 'info');
+            loadAllData(); renderCicloEstudos();
+        };
+        window.concluirSemQuestoes = async (id) => {
+            const a = await gravarAssuntoCiclo(id, { status_estudo_teorico: 'em_ciclo', data_primeiro_estudo: getTodayStr(), ultima_revisao_teorica: getTodayStr(), proxima_revisao_teorica_manual: null, nivel_revisao: 1 });
+            if (!a) return;
+            await garantirPrimeiraRevisao(id);
+            showToast('Assunto concluído sem questões. O prazo de revisão começa hoje', 'success', 6000);
+            invalidateSimuladoCache();
+            cicloPassarSeForDaMateria(a.materia_id);
+            loadAllData(); renderCicloEstudos();
+        };
+        window.cadastrarQuestoesDoAssunto = async (id) => {
+            await salvarNotasCiclo();
+            await switchTab('cadastro');
+            window._cadastroGuiado = { ativo: true, passo: 3, assuntoId: Number(id) };
+            window.avancarCadastroGuiadoAposAssunto(Number(id));
+            window.scrollTo({ top: 0 });
+        };
+        // Primeira sessão concluída ou assunto fechado: o turno da matéria acabou.
+        window.cicloPassarSeForDaMateria = (materiaId) => {
+            const v = lerVezDoCiclo();
+            if (v.modo !== 'm' || v.atual !== 'm' + Number(materiaId)) return;
+            v.passar = true; delete v.fixo; delete v.assunto;
+            gravarVezDoCiclo(v);
+        };
+
+        // ----- Ações da esteira -----
+        const cicloPassarVez = () => gravarVezDoCiclo(cicloProximaVez(lerVezDoCiclo(), cicloDados, getCicloIntervaloAtividade()));
+        window.cicloGirar = async () => {
+            const to = document.getElementById('ciclo-observacoes-aula');
+            await salvarNotasCiclo();
+            registrarTempoEstudoCicloSeHouver();
+            if (to && to.dataset.aula && to.value.trim()) await gravarAulaCiclo(to.dataset.linha, to.dataset.aula, { em_andamento: true });
+            cicloPassarVez();
+            await renderCicloEstudos();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+        window.cicloConcluirAula = async (cursoId, n) => {
+            await salvarNotasCiclo();
+            registrarTempoEstudoCicloSeHouver();
+            await gravarAulaCiclo(cursoId, n, { status: 'Concluida', em_andamento: false, data_conclusao: getTodayStr() });
+            showToast(`Aula ${cicloDois(n)} concluída`, 'success');
+            cicloPassarVez();
+            await renderCicloEstudos();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+        window.cicloMarcarAula = async (cursoId, n, status) => {
+            await gravarAulaCiclo(cursoId, n, { status, em_andamento: false, data_conclusao: status === 'Concluida' ? getTodayStr() : null, origem_conclusao: null });
+            showToast(`Aula ${cicloDois(n)} ${{ Concluida: 'concluída', Dispensada: 'dispensada', Pendente: 'de volta à fila' }[status]}`, 'success');
+            await renderCicloEstudos();
+        };
+        window.cicloEstudarAula = async (cursoId, n, chave) => {
+            await gravarAulaCiclo(cursoId, n, { status: 'Pendente', em_andamento: true, data_conclusao: null });
+            cicloIrPara(chave);
+        };
+        window.cicloIrPara = async (chave) => {
+            await salvarNotasCiclo();
+            gravarVezDoCiclo(Object.assign(lerVezDoCiclo(), { modo: 'm', atual: chave, fixo: chave, assunto: null }));
+            cicloAba('esteira');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+        window.cicloAba = (aba) => { cicloAbaAtual = aba; return renderCicloEstudos(); };
+
+        // ----- Ações de Organizar -----
+        window.cicloMoverMateria = async (chave, passo) => {
+            const dados = await garantirFichasCiclo();
+            const lista = dados.grupos.filter(g => g.ficha), i = lista.findIndex(g => g.chave === chave), j = passo === 'topo' ? 0 : i + passo;
+            if (i < 0 || j < 0 || j >= lista.length) return;
+            lista.splice(j, 0, lista.splice(i, 1)[0]);
+            for (const [k, g] of lista.entries()) if (parseInt(g.ficha.prioridade) !== k + 1) await gravarLinhaCiclo(g.ficha.id, { prioridade: k + 1 });
+            renderCicloEstudos();
+        };
+        window.cicloAjustarMateria = async (chave, campos) => {
+            const g = (await garantirFichasCiclo()).grupos.find(x => x.chave === chave);
+            if (!g || !g.ficha) return;
+            if ('peso' in campos) campos.peso = Math.min(10, Math.max(1, parseInt(campos.peso) || 1));
+            await gravarLinhaCiclo(g.ficha.id, campos);
+            showToast('peso' in campos ? `${g.nome}: ${campos.peso} ${plw(campos.peso, 'turno', 'turnos')} por volta` : campos.pausada ? `${g.nome} saiu do rodízio` : `${g.nome} voltou ao rodízio`, 'success');
+            renderCicloEstudos();
+        };
+        window.cicloMoverAtividade = async (id, passo) => {
+            const l = cicloDados.atividades, i = l.findIndex(x => Number(x.id) === Number(id)), j = i + passo;
+            if (i < 0 || j < 0 || j >= l.length) return;
+            const pi = l[i].prioridade, pj = l[j].prioridade;
+            await gravarLinhaCiclo(l[i].id, { prioridade: pj }); await gravarLinhaCiclo(l[j].id, { prioridade: pi });
+            renderCicloEstudos();
+        };
+        window.cicloPausarAtividade = async (id, pausada) => { await gravarLinhaCiclo(id, { pausada }); renderCicloEstudos(); };
+        window.excluirLinhaCiclo = async (id) => {
+            const l = await concluirPedido(db.transaction(['planejamento_materias'], 'readonly').objectStore('planejamento_materias').get(Number(id)));
+            if (!l || !confirm(`Excluir "${l.nome}" do Ciclo?${cicloTipo(l) === 'curso' ? ' As aulas marcadas e as anotações deste curso também serão excluídas.' : ''}`)) return;
+            const { planejamento_aulas } = await lerColecoes(['planejamento_aulas']);
+            for (const r of planejamento_aulas.filter(x => Number(x.materia_id) === Number(id))) await concluirPedido(cicloLoja('planejamento_aulas').delete(r.id));
+            const { planejamento_materias } = await lerColecoes(['planejamento_materias']);
+            for (const r of planejamento_materias.filter(x => Number(x.id) === Number(id) || Number(x.curso_solto) === Number(id))) await concluirPedido(cicloLoja('planejamento_materias').delete(r.id));
+            showToast('Excluído do Ciclo', 'info');
+            renderCicloEstudos();
+        };
+        window.salvarConfigCiclo = () => {
+            const v = parseInt(document.getElementById('input-ciclo-tamanho-ativo').value, 10), n = parseInt(document.getElementById('input-ciclo-atividade-cada').value, 10);
+            if (!(v > 0) || !(n >= 0)) { showToast('Preencha os dois campos com números', 'warning'); return; }
+            localStorage.setItem('gabaritei_ciclo_tamanho_ativo', v);
+            localStorage.setItem('gabaritei_ciclo_atividade_cada', n);
+            showToast('Rodízio ajustado', 'success');
+            renderCicloEstudos();
+        };
+
+        const cicloCampo = (id) => document.getElementById(id);
+        window.ajustarFormCiclo = () => {
+            const curso = cicloCampo('ciclo-form-tipo').value === 'curso';
+            document.querySelectorAll('[data-so-curso]').forEach(e => e.classList.toggle('hidden', !curso));
+        };
+        window.limparFormCiclo = () => {
+            ['input-ciclo-materia-id', 'input-ciclo-materia-nome', 'select-ciclo-materia-oficial', 'ciclo-form-ini', 'ciclo-form-fim', 'ciclo-form-apelidos', 'input-ciclo-materia-drive', 'input-ciclo-materia-notebooklm'].forEach(id => { cicloCampo(id).value = ''; });
+            document.querySelectorAll('.input-custom-col-field').forEach(i => { i.value = ''; });
+            cicloCampo('ciclo-form-tipo').value = 'curso';
+            cicloCampo('form-ciclo-materia-title').textContent = 'Adicionar curso ou atividade';
+            ajustarFormCiclo();
+        };
+        window.editarLinhaCiclo = async (id) => {
+            const l = await concluirPedido(db.transaction(['planejamento_materias'], 'readonly').objectStore('planejamento_materias').get(Number(id)));
+            if (!l) return;
+            limparFormCiclo();
+            const f = cicloFaixa(l), curso = cicloTipo(l) === 'curso';
+            cicloCampo('input-ciclo-materia-id').value = l.id;
+            cicloCampo('ciclo-form-tipo').value = curso ? 'curso' : 'atividade';
+            cicloCampo('input-ciclo-materia-nome').value = l.nome || '';
+            cicloCampo('select-ciclo-materia-oficial').value = l.categoria_oficial ? 'custom:' + l.categoria_oficial : (l.materia_oficial_id || '');
+            if (curso) { cicloCampo('ciclo-form-ini').value = f.ini; cicloCampo('ciclo-form-fim').value = f.fim; }
+            cicloCampo('ciclo-form-apelidos').value = (l.nomes_link || []).join(', ');
+            cicloCampo('input-ciclo-materia-drive').value = l.link_drive || '';
+            cicloCampo('input-ciclo-materia-notebooklm').value = l.link_notebooklm || '';
+            Object.keys(l.colunas_custom || {}).forEach(k => { const i = cicloCampo('input-custom-col-' + k); if (i) i.value = l.colunas_custom[k]; });
+            cicloCampo('form-ciclo-materia-title').textContent = `Editar ${l.nome}`;
+            ajustarFormCiclo();
+            cicloCampo('ciclo-form').scrollIntoView({ block: 'center' });
+        };
+        window.salvarLinhaCiclo = async () => {
+            const nome = cicloCampo('input-ciclo-materia-nome').value.trim(), curso = cicloCampo('ciclo-form-tipo').value === 'curso';
+            const oficial = cicloCampo('select-ciclo-materia-oficial').value, ini = parseInt(cicloCampo('ciclo-form-ini').value, 10), fim = parseInt(cicloCampo('ciclo-form-fim').value, 10);
+            if (!nome) { showToast('Digite o nome', 'warning'); return; }
+            if (curso && !(ini >= 0 && fim >= ini && fim < 200)) { showToast('Confira a primeira e a última aula', 'warning'); return; }
+            const campos = {
+                tipo: curso ? 'curso' : 'atividade', nome,
+                materia_oficial_id: oficial && !oficial.startsWith('custom:') ? parseInt(oficial, 10) : null, categoria_oficial: oficial.startsWith('custom:') ? oficial.slice(7) : null,
+                aulas_total: curso ? fim : 0, aula_inicial: curso ? ini : null, aula_final: curso ? fim : null,
+                nomes_link: curso ? cicloCampo('ciclo-form-apelidos').value.split(',').map(x => x.trim()).filter(Boolean) : [],
+                link_drive: cicloCampo('input-ciclo-materia-drive').value.trim(), link_notebooklm: cicloCampo('input-ciclo-materia-notebooklm').value.trim(),
+                colunas_custom: Object.fromEntries([...document.querySelectorAll('.input-custom-col-field')].map(i => [i.dataset.colKey, i.value.trim()]))
+            };
+            const id = cicloCampo('input-ciclo-materia-id').value;
+            if (id) await gravarLinhaCiclo(id, campos);
+            else {
+                const { planejamento_materias } = await lerColecoes(['planejamento_materias']);
+                await concluirPedido(cicloLoja('planejamento_materias').add(Object.assign(campos, {
+                    prioridade: planejamento_materias.reduce((m, l) => Math.max(m, parseInt(l.prioridade) || 0), 0) + 1, peso: 1, anotacoes: '', observacoes: '', created_at: new Date().toISOString()
+                })));
+            }
+            showToast(id ? 'Alterações salvas' : 'Adicionado ao Ciclo', 'success');
+            limparFormCiclo();
+            renderCicloEstudos();
+        };
+
+        // ----- Desenho -----
+        const cicloFaseNome = (id) => id === 0 ? 'Em andamento' : ((cicloDados.fases.find(f => f.id === id) || {}).nome || 'Aulas que faltam');
+        const cicloTituloItem = (i) => i.tipo === 'assunto' ? nomeCompletoAssunto(i.a) : i.tipo === 'aula' ? (i.titulo || `Aula ${cicloDois(i.n)}`) : i.l.nome;
+        const cicloOrigemItem = (i) => i.tipo === 'aula' ? `${cicloNomeAula(i.c, i.n)}${i.andamento ? ' · começada' : ''}` : i.fecha ? 'Em fechamento' : cicloFaseNome(i.fase);
+        const cicloAvisoVisto = (i) => {
+            if (!i.visto || i.andamento) return '';
+            // Aulas seguidas do mesmo curso saem juntas: "RFB Leg. Tributária Aula 03, 04 e 05"
+            const porCurso = new Map();
+            linksDoAssunto(i.visto).filter(k => k.nome !== 'Abrir aula').forEach(k => {
+                const m = k.nome.match(/^(.+? Aula) (.+)$/), c = m ? m[1] : k.nome;
+                porCurso.set(c, (porCurso.get(c) || []).concat(m ? m[2] : []));
+            });
+            const onde = [...porCurso].map(([c, l]) => l.length > 1 ? `${c} ${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}` : `${c} ${l[0] || ''}`.trim());
+            return `Tema já estudado em ${nomeCompletoAssunto(i.visto)}${onde.length ? ` (${onde.join('; ')})` : ''}`;
+        };
+        const cicloLinkSeguro = (u) => /^https?:\/\//i.test(String(u || '')) ? escHtml(u) : '';
+        const cicloBotoesDaLinha = (l, colunas) => [
+            cicloLinkSeguro(l.link_drive) ? renderBotaoDrive(cicloLinkSeguro(l.link_drive), false) : '',
+            cicloLinkSeguro(l.link_notebooklm) ? renderBotaoNotebookLM(cicloLinkSeguro(l.link_notebooklm)) : '',
+            ...(colunas || []).map(c => { const v = (l.colunas_custom || {})[c.key]; return cicloLinkSeguro(v) ? renderBotaoSecundario('external-link', escHtml(c.nome), { href: cicloLinkSeguro(v), rel: 'noopener noreferrer' }) : ''; })
+        ].filter(Boolean).join('');
+        const cicloBotaoIcone = (icone, titulo, acao, extra) => `<button type="button" onclick="${acao}" title="${titulo}" aria-label="${titulo}" ${extra || ''} class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-100 hover:bg-gray-700 transition-colors shrink-0 disabled:opacity-30 disabled:pointer-events-none"><i data-lucide="${icone}" class="w-4 h-4"></i></button>`;
+
+        const cicloHtmlFases = () => `
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 border-b border-gray-700 pb-5 mb-5">
+                ${cicloDados.fases.map(f => {
+                    const agora = f.id === cicloDados.faseAtual, partes = [];
+                    if (f.assuntos) partes.push(`${f.assuntos} ${plw(f.assuntos, 'assunto', 'assuntos')}`);
+                    if (f.aulas) partes.push(`${f.aulas} ${plw(f.aulas, 'aula', 'aulas')}`);
+                    return `<div class="min-w-0 border-l-2 pl-3" style="border-color:${agora ? 'var(--gold)' : 'var(--line-strong)'}">
+                        <p class="text-xs ${agora ? 'text-gray-100' : 'text-gray-400'}">${escHtml(f.nome)}</p>
+                        <p class="text-sm mt-1 ${agora ? 'text-gray-100 font-medium' : 'text-gray-400'}">${partes.join(' e ') || 'Concluída'}</p>
+                    </div>`;
+                }).join('')}
+            </div>`;
+
+        const cicloHtmlFechamento = (a, questoes) => {
+            const temResumo = !!String(a.html_conteudo || '').trim();
+            const passo = (ok, nome, detalhe, botao) => `
+                <li class="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
+                    <span class="w-5 h-5 rounded-full shrink-0 inline-flex items-center justify-center" style="${ok ? 'background:var(--gold);color:#0e1117' : 'border:1.5px solid var(--text-3)'}">${ok ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}</span>
+                    <div class="min-w-0 flex-1"><p class="text-sm text-gray-100">${nome}</p><p class="text-xs text-gray-400 mt-1">${detalhe}</p></div>
+                    <div class="basis-full sm:basis-auto pl-9 sm:pl-0">${botao}</div>
+                </li>`;
+            const b = (acao, icone, texto) => `<button type="button" onclick="${acao}" class="${classeBotao}"><i data-lucide="${icone}" class="w-4 h-4"></i>${texto}</button>`;
+            return `<ol class="divide-y divide-gray-700 border-y border-gray-700 my-5">
+                ${passo(temResumo, 'Resumo', temResumo ? 'Cadastrado' : 'Falta cadastrar', b(`rmEditarResumo(${a.id})`, 'file-text', temResumo ? 'Editar resumo' : 'Cadastrar resumo'))}
+                ${passo(questoes > 0, 'Questões', questoes ? `${questoes} ${plw(questoes, 'cadastrada', 'cadastradas')}` : 'Falta cadastrar', b(`cadastrarQuestoesDoAssunto(${a.id})`, 'list-plus', questoes ? 'Cadastrar mais' : 'Cadastrar questões'))}
+                ${passo(false, 'Primeira sessão', 'O prazo de revisão começa quando ela terminar', questoes ? `<button type="button" onclick="gerarRevisaoDiretaGrade(${a.id})" class="btn-primary inline-flex items-center gap-2"><i data-lucide="play" class="w-4 h-4"></i>Fazer questões</button>` : b(`concluirSemQuestoes(${a.id})`, 'check', 'Concluir sem questões'))}
+            </ol>`;
+        };
+
+        const cicloHtmlFilaDaMateria = (g, atual) => {
+            const resto = g.fila.filter(i => !(i.tipo === atual.tipo && (i.tipo === 'assunto' ? i.a === atual.a : i.c === atual.c && i.n === atual.n)));
+            const pct = g.totalAssuntos ? Math.round(g.estudados.length / g.totalAssuntos * 100) : 0;
+            const linha = (i) => `<li class="py-3 flex flex-col sm:flex-row sm:items-baseline gap-x-4 gap-y-1"><span class="text-sm text-gray-200 break-words min-w-0 sm:flex-1">${escHtml(cicloTituloItem(i))}</span><span class="text-xs text-gray-400 sm:text-right sm:max-w-[45%] break-words">${escHtml(cicloOrigemItem(i))}</span></li>`;
+            return `<div class="border-t border-gray-700 pt-5 mt-5">
+                <div class="flex items-baseline justify-between gap-4"><h4 class="text-sm font-medium text-gray-100">Depois, nesta matéria</h4>
+                    ${g.totalAssuntos ? `<span class="text-xs text-gray-400 text-right">${g.estudados.length} de ${g.totalAssuntos} assuntos estudados</span>` : ''}</div>
+                ${g.totalAssuntos ? `<div class="bar-track mt-3"><div class="bar-fill" style="width:${pct}%"></div></div>` : ''}
+                ${resto.length ? `<ol class="divide-y divide-gray-700 mt-2">${resto.slice(0, 3).map(linha).join('')}</ol>` : '<p class="text-sm text-gray-400 mt-3">Este é o último item da fila</p>'}
+                ${resto.length > 3 ? `<details class="border-t border-gray-700"><summary class="cursor-pointer text-sm text-gray-400 hover:text-gray-200 py-3">Ver a fila toda (mais ${resto.length - 3})</summary><ol class="divide-y divide-gray-700 max-h-96 overflow-y-auto custom-scrollbar pr-2">${resto.slice(3).map(linha).join('')}</ol></details>` : ''}
+                ${g.cursos.length ? `<details class="border-t border-gray-700"><summary class="cursor-pointer text-sm text-gray-400 hover:text-gray-200 py-3">Cursos desta matéria (${g.cursos.length})</summary><ul class="divide-y divide-gray-700">${g.cursos.map(c => {
+                    const l = g.aulas.filter(x => x.c === c), f = l.filter(x => x.status === 'Concluida').length;
+                    return `<li class="py-3 flex flex-wrap items-center gap-x-4 gap-y-2"><div class="min-w-0 basis-full sm:basis-0 sm:flex-1"><p class="text-sm text-gray-200 break-words">${escHtml(c.nome)}</p><p class="text-xs text-gray-400 mt-1">${f} de ${l.length} aulas concluídas</p></div><div class="flex flex-wrap gap-2">${cicloBotoesDaLinha(c, cicloDados.colunas)}</div></li>`;
+                }).join('')}</ul></details>` : ''}
+            </div>`;
+        };
+
+        const cicloHtmlCartao = (item, vez, questoes) => {
+            if (!item) return `<div class="bg-gray-800 border border-gray-700 rounded-xl p-6"><h3 class="text-[16px] leading-6 font-medium text-gray-100">Nada na fila do Ciclo</h3><p class="text-sm text-gray-400 mt-2">Cadastre assuntos a estudar ou adicione um curso em Organizar</p><button type="button" onclick="cicloAba('organizar')" class="${classeBotao} mt-4">Abrir Organizar</button></div>`;
+            const g = item.g, atividade = item.tipo === 'atividade', aula = item.tipo === 'aula';
+            const linha = atividade ? item.l : aula ? item.c : g.ficha;
+            const notas = aula && item.reg && (item.reg.anotacoes || item.reg.observacoes) ? item.reg : (linha || {});
+            const links = aula ? cicloBotoesDaLinha(item.c, cicloDados.colunas) : atividade ? cicloBotoesDaLinha(item.l, cicloDados.colunas)
+                : linksDoAssunto(item.a).map(k => renderBotaoSecundario('external-link', escHtml(k.nome), { href: escHtml(k.url), rel: 'noopener noreferrer' })).join('') || '<span class="text-xs text-gray-400">Sem aula cadastrada</span>';
+            const nb = !atividade && !aula ? g.linhas.map(l => cicloLinkSeguro(l.link_notebooklm)).find(Boolean) : '';
+            const alvo = `data-linha="${linha ? linha.id : ''}" data-aula="${aula ? item.n : ''}" data-grupo="${g ? g.chave : ''}"`;
+            const selecionada = atividade ? (item.l.categoria_oficial ? `custom:${item.l.categoria_oficial}` : null) : g.materiaId ? `materia:${g.materiaId}` : null;
+            const campo = (id, rotulo, texto, dica) => `<div><label for="${id}" class="flex items-center justify-between gap-2 text-xs text-gray-400 mb-2"><span>${rotulo}</span>${id === 'ciclo-anotacoes-aula' ? '<span id="ciclo-autosave-status" class="text-gray-500"></span>' : ''}</label>
+                <textarea id="${id}" rows="4" ${alvo} oninput="agendarNotasCiclo()" placeholder="${dica}" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-gray-200 leading-relaxed custom-scrollbar">${escHtml(texto || '')}</textarea></div>`;
+            const aviso = aula ? cicloAvisoVisto(item) : '';
+            const principal = item.fecha ? '' : `<button type="button" onclick="${atividade ? 'cicloGirar()' : aula ? `cicloConcluirAula(${item.c.id}, ${item.n})` : `terminarAula(${item.a.id})`}" class="btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2"><i data-lucide="check" class="w-4 h-4"></i>${atividade ? 'Feito, próxima' : aula ? 'Concluir aula' : 'Terminei a aula'}</button>`;
+            return `<div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
+                ${cicloHtmlFases()}
+                <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                    <div class="min-w-0">
+                        <p class="text-sm text-gray-400">${atividade ? 'Atividade do rodízio' : escHtml(g.nome)}</p>
+                        <h3 class="text-xl sm:text-2xl leading-8 font-medium text-gray-100 mt-1 break-words">${escHtml(cicloTituloItem(item))}</h3>
+                        ${atividade ? '' : `<p class="text-sm text-gray-400 mt-1">${escHtml(cicloOrigemItem(item))}</p>`}
                     </div>
-                    ${pendente ? `<button type="button" onclick="concluirPrimeiroEstudo(${l.a.id})" class="${classeBotao} order-last sm:order-none shrink-0"><i data-lucide="check" class="w-4 h-4"></i>Concluí o estudo</button>` : ''}
-                    <div class="flex flex-wrap items-center gap-2 basis-full min-w-0 [&_a]:max-w-full [&_a]:whitespace-normal">
-                        ${linksDoAssunto(l.a).map(k => renderBotaoSecundario('external-link', escHtml(k.nome), { href: escHtml(k.url), rel: 'noopener noreferrer' })).join('') || (pendente ? '<span class="text-xs text-gray-500">Sem aula</span>' : '')}
-                    </div>
-                </div>`;
-            bloco.innerHTML = linhas.length === 0
-                ? '<p class="text-sm text-gray-400 py-4">Nenhum assunto desta matéria está ligado aos concursos em foco</p>'
-                : `<div class="flex items-baseline justify-between gap-4">
-                        <p class="text-sm text-gray-100"><span class="font-medium">${feitos.length} de ${linhas.length}</span> estudados</p>
-                        <span class="font-mono text-xs text-gray-400">${pct}%</span>
-                    </div>
-                    <div class="bar-track mt-2"><div class="bar-fill" style="width:${pct}%"></div></div>
-                    ${falta.length ? `<div class="divide-y divide-gray-700 mt-2">${falta.map(l => linha(l, true)).join('')}</div>` : '<p class="text-sm text-gray-400 py-4">Todos os assuntos cadastrados desta matéria já foram estudados</p>'}
-                    ${feitos.length ? `<details class="border-t border-gray-700 pt-3">
-                        <summary class="cursor-pointer text-sm text-gray-400 hover:text-gray-200 py-1">Já estudados (${feitos.length})</summary>
-                        <div class="divide-y divide-gray-700">${feitos.map(l => linha(l, false)).join('')}</div>
-                    </details>` : ''}`;
+                    <div class="flex flex-wrap items-center gap-2 md:justify-end md:max-w-[45%] min-w-0 [&_a]:max-w-full [&_a]:whitespace-normal">${links}${nb ? renderBotaoNotebookLM(nb) : ''}</div>
+                </div>
+                ${aviso ? `<div class="mt-5 bg-gray-900 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"><p class="text-sm text-gray-300 min-w-0 break-words">${escHtml(aviso)}</p><button type="button" onclick="cicloMarcarAula(${item.c.id}, ${item.n}, 'Dispensada')" class="${classeBotao} shrink-0 self-start">Dispensar aula</button></div>` : ''}
+                ${item.fecha ? cicloHtmlFechamento(item.a, questoes) : ''}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
+                    ${campo('ciclo-observacoes-aula', 'Onde parei', notas.observacoes, 'Página, vídeo ou tópico')}
+                    ${campo('ciclo-anotacoes-aula', 'Anotações', notas.anotacoes, 'O que não esquecer')}
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+                    <div><label for="ciclo-estudo-minutos" class="block text-xs text-gray-400 mb-2">Tempo de estudo (minutos)</label><input type="number" id="ciclo-estudo-minutos" min="1" placeholder="Opcional" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></div>
+                    <div><label for="ciclo-estudo-data" class="block text-xs text-gray-400 mb-2">Data</label><input type="date" id="ciclo-estudo-data" value="${getTodayStr()}" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></div>
+                    <div><label for="ciclo-estudo-materia-oficial" class="block text-xs text-gray-400 mb-2">Gravar o tempo em</label><select id="ciclo-estudo-materia-oficial" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white">${renderSelectOficialCardCiclo(cicloDados.materias, selecionada)}</select></div>
+                </div>
+                <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 mt-5">
+                    ${item.fecha ? `<button type="button" onclick="voltarParaAEstudar(${item.a.id})" class="text-sm text-gray-400 hover:text-gray-200 px-3 py-2 sm:mr-auto transition-colors">Ainda não terminei a aula</button>` : ''}
+                    ${atividade ? '' : `<button type="button" onclick="cicloGirar()" class="${classeBotao} justify-center !text-sm"><i data-lucide="skip-forward" class="w-4 h-4"></i>Continuar depois</button>`}
+                    ${principal}
+                </div>
+                ${atividade ? '' : cicloHtmlFilaDaMateria(g, item)}
+            </div>`;
+        };
+
+        const cicloHtmlProximos = (vez) => {
+            const lista = []; let v = vez;
+            for (let k = 0; k < 12; k++) { v = cicloProximaVez(v, cicloDados, getCicloIntervaloAtividade()); const i = cicloItemDaVez(v, cicloDados); if (!i) break; lista.push(i); }
+            if (!lista.length) return '<p class="text-sm text-gray-400">Nenhum outro turno na fila</p>';
+            return `<ol class="divide-y divide-gray-700">${lista.map((i, k) => `
+                <li class="py-3 flex items-center gap-4">
+                    <span class="w-6 text-right font-mono text-xs text-gray-500 shrink-0">${k + 1}</span>
+                    <div class="min-w-0 flex-1"><p class="text-sm text-gray-100 break-words">${escHtml(i.tipo === 'atividade' ? i.l.nome : i.g.nome)}</p>
+                        <p class="text-xs text-gray-400 mt-1 break-words">${i.tipo === 'atividade' ? 'Atividade' : escHtml(`${cicloTituloItem(i)} · ${cicloOrigemItem(i)}`)}</p></div>
+                    ${i.tipo === 'atividade' ? '' : cicloBotaoIcone('play', `Estudar ${escHtml(i.g.nome)} agora`, `cicloIrPara('${i.g.chave}')`)}
+                </li>`).join('')}</ol>`;
+        };
+
+        const cicloHtmlLinhaAula = (g, i) => {
+            const bt = (acao, texto) => `<button type="button" onclick="${acao}" class="text-xs text-gray-300 hover:text-white bg-gray-700 hover:bg-gray-600 rounded-lg px-3 py-2 transition-colors whitespace-nowrap">${texto}</button>`;
+            const detalhe = i.status === 'Pendente' ? (i.andamento ? 'Começada' : i.porVir.length ? `Entra com o assunto ${i.porVir.map(nomeCompletoAssunto).join(' e ')}` : cicloAvisoVisto(i)) : '';
+            const acoes = i.status === 'Pendente'
+                ? `${i.porVir.length || i.andamento ? '' : bt(`cicloEstudarAula(${i.c.id}, ${i.n}, '${g.chave}')`, 'Estudar')}${bt(`cicloMarcarAula(${i.c.id}, ${i.n}, 'Concluida')`, 'Já estudei')}${i.porVir.length ? '' : bt(`cicloMarcarAula(${i.c.id}, ${i.n}, 'Dispensada')`, 'Dispensar')}`
+                : bt(`cicloMarcarAula(${i.c.id}, ${i.n}, 'Pendente')`, i.status === 'Dispensada' ? 'Voltar para a fila' : 'Desmarcar');
+            return `<li class="py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <span class="w-6 font-mono text-xs text-gray-400 shrink-0">${cicloDois(i.n)}</span>
+                <div class="min-w-0 flex-1"><p class="text-sm text-gray-200 break-words">${escHtml(i.titulo || `Aula ${cicloDois(i.n)}`)}</p>${detalhe ? `<p class="text-xs text-gray-400 mt-1 break-words">${escHtml(detalhe)}</p>` : ''}</div>
+                <div class="flex flex-wrap gap-2 basis-full sm:basis-auto pl-10 sm:pl-0">${acoes}</div>
+            </li>`;
+        };
+        const cicloHtmlAulasDoCurso = (g, c) => {
+            const l = g.aulas.filter(x => x.c === c), falta = l.filter(x => x.status === 'Pendente'), feitas = l.filter(x => x.status === 'Concluida'), fora = l.filter(x => x.status === 'Dispensada');
+            const novas = falta.filter(x => !x.visto || x.andamento || x.porVir.length), vistas = falta.filter(x => !novas.includes(x));
+            const lista = (x) => `<ul class="divide-y divide-gray-700">${x.map(i => cicloHtmlLinhaAula(g, i)).join('')}</ul>`;
+            const dobra = (id, nome, x) => x.length ? `<details data-ciclo-aberto="${id}" ${cicloAbertos.has(id) ? 'open' : ''} class="border-t border-gray-700"><summary class="cursor-pointer text-sm text-gray-400 hover:text-gray-200 py-3">${nome} (${x.length})</summary>${lista(x)}</details>` : '';
+            return `<div class="pt-5"><div class="flex flex-wrap items-center gap-x-4 gap-y-2"><div class="min-w-0 basis-full sm:basis-0 sm:flex-1"><h4 class="text-sm font-medium text-gray-100 break-words">${escHtml(c.nome)}</h4><p class="text-xs text-gray-400 mt-1">${falta.length ? `${plw(falta.length, 'Falta', 'Faltam')} ${falta.length} de ${l.length}` : 'Todas concluídas'}</p></div><div class="flex flex-wrap gap-2">${cicloBotoesDaLinha(c, cicloDados.colunas)}</div></div>
+                ${novas.length ? `<div class="mt-2">${lista(novas)}</div>` : ''}
+                ${dobra(`v${c.id}`, 'Tema já estudado em outro curso', vistas)}${dobra(`d${c.id}`, 'Dispensadas', fora)}${dobra(`f${c.id}`, 'Concluídas', feitas)}</div>`;
+        };
+        const cicloHtmlFaltam = () => {
+            const gs = cicloDados.grupos.filter(g => g.cursos.length).map(g => ({ g, falta: g.aulas.filter(x => x.status === 'Pendente') }));
+            const total = gs.reduce((s, x) => s + x.falta.length, 0), novas = gs.reduce((s, x) => s + x.falta.filter(i => !i.visto && !i.porVir.length).length, 0), com = gs.reduce((s, x) => s + x.falta.filter(i => i.porVir.length).length, 0);
+            return `<div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
+                <h3 class="text-[16px] leading-6 font-medium text-gray-100">${total} ${plw(total, 'aula falta', 'aulas faltam')}</h3>
+                <p class="text-sm text-gray-400 mt-1">${com} entram junto com um assunto a estudar, ${novas} são de tema novo e ${total - com - novas} de tema já estudado em outro curso</p>
+                <div class="divide-y divide-gray-700 border-t border-gray-700 mt-5">${gs.map(({ g, falta }) => `
+                    <details data-ciclo-aberto="${g.chave}" ${cicloAbertos.has(g.chave) ? 'open' : ''}>
+                        <summary class="cursor-pointer py-4 flex items-center gap-4 list-none [&::-webkit-details-marker]:hidden">
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400 shrink-0 ciclo-seta"></i>
+                            <span class="min-w-0 flex-1"><span class="block text-sm text-gray-100 break-words">${escHtml(g.nome)}</span>${g.pausada ? `<span class="block text-xs text-gray-400 mt-1">Fora do rodízio${g.motivo ? `: ${escHtml(g.motivo)}` : ''}</span>` : ''}</span>
+                            <span class="text-xs text-gray-400 whitespace-nowrap">${falta.length ? `${plw(falta.length, 'falta', 'faltam')} ${falta.length}` : 'completa'}</span>
+                        </summary>
+                        <div class="pb-5 sm:pl-8" data-ciclo-corpo="${g.chave}">${cicloAbertos.has(g.chave) ? g.cursos.map(c => cicloHtmlAulasDoCurso(g, c)).join('') : ''}</div>
+                    </details>`).join('')}</div>
+            </div>`;
+        };
+
+        const cicloHtmlOrganizar = () => {
+            const mats = cicloDados.grupos.filter(g => g.ficha || g.cursos.length || g.fila.length);
+            const th = (t, x) => `<th class="p-3 font-normal ${x || ''}">${t}</th>`;
+            const tabela = (cab, corpo) => `<div class="overflow-x-auto"><table class="cartoes-ciclo ciclo-tres w-full text-left text-sm text-gray-300"><thead class="text-gray-400 text-xs border-b border-gray-700"><tr>${cab}</tr></thead><tbody class="divide-y divide-gray-700">${corpo}</tbody></table></div>`;
+            return {
+                materias: tabela(th('Matéria') + th('Peso') + th('Assuntos a estudar') + th('Aulas na fila') + th('', 'text-right'), mats.map((g, i) => {
+                    const ass = g.fila.filter(x => x.tipo === 'assunto').length, au = g.fila.length - ass;
+                    return `<tr class="linha-ciclo ${g.pausada ? 'opacity-60' : ''}"><td class="p-3 celula-titulo text-gray-100"><span class="break-words">${escHtml(g.nome)}</span><span class="block text-xs text-gray-400 mt-1">${g.pausada ? `Fora do rodízio${g.motivo ? `: ${escHtml(g.motivo)}` : ''}` : cicloDados.pool.includes(g) ? 'No rodízio agora' : g.fila.length ? escHtml(cicloFaseNome(cicloDados.faseDe(g))) : 'Fila vazia'}</span></td>
+                        <td class="p-3" data-rot="Peso"><input type="number" min="1" max="10" value="${g.peso}" aria-label="Peso de ${escHtml(g.nome)}" onchange="cicloAjustarMateria('${g.chave}', { peso: this.value })" class="w-16 bg-gray-900 border border-gray-700 rounded-lg py-2 px-2 text-center text-sm text-white"></td>
+                        <td class="p-3 tabular-nums" data-rot="Assuntos a estudar">${ass}</td><td class="p-3 tabular-nums" data-rot="Aulas na fila">${au}</td>
+                        <td class="p-3 celula-larga"><div class="flex justify-end">${cicloBotaoIcone('arrow-up-to-line', 'Levar para o topo', `cicloMoverMateria('${g.chave}', 'topo')`, i ? '' : 'disabled')}${cicloBotaoIcone('arrow-up', 'Subir', `cicloMoverMateria('${g.chave}', -1)`, i ? '' : 'disabled')}${cicloBotaoIcone('arrow-down', 'Descer', `cicloMoverMateria('${g.chave}', 1)`, i < mats.length - 1 ? '' : 'disabled')}${g.pausada ? cicloBotaoIcone('play', 'Voltar ao rodízio', `cicloAjustarMateria('${g.chave}', { pausada: false, motivo_pausa: '' })`) : cicloBotaoIcone('pause', 'Tirar do rodízio', `cicloAjustarMateria('${g.chave}', { pausada: true })`)}</div></td></tr>`;
+                }).join('')),
+                atividades: cicloDados.atividades.length ? tabela(th('Atividade') + th('', 'text-right'), cicloDados.atividades.map((l, i, t) => `<tr class="linha-ciclo ${l.pausada ? 'opacity-60' : ''}"><td class="p-3 celula-titulo text-gray-100">${escHtml(l.nome)}${l.pausada ? '<span class="block text-xs text-gray-400 mt-1">Fora do rodízio</span>' : ''}</td>
+                    <td class="p-3 celula-larga"><div class="flex justify-end">${cicloBotaoIcone('arrow-up', 'Subir', `cicloMoverAtividade(${l.id}, -1)`, i ? '' : 'disabled')}${cicloBotaoIcone('arrow-down', 'Descer', `cicloMoverAtividade(${l.id}, 1)`, i < t.length - 1 ? '' : 'disabled')}${l.pausada ? cicloBotaoIcone('play', 'Voltar ao rodízio', `cicloPausarAtividade(${l.id}, false)`) : cicloBotaoIcone('pause', 'Tirar do rodízio', `cicloPausarAtividade(${l.id}, true)`)}${cicloBotaoIcone('pencil', 'Editar', `editarLinhaCiclo(${l.id})`)}${cicloBotaoIcone('trash-2', 'Excluir', `excluirLinhaCiclo(${l.id})`)}</div></td></tr>`).join('')) : '<p class="text-sm text-gray-400">Nenhuma atividade cadastrada</p>',
+                cursos: tabela(th('Curso') + th('Aulas') + th('Concluídas') + th('', 'text-right'), cicloDados.grupos.flatMap(g => g.cursos.map(c => {
+                    const f = cicloFaixa(c), l = g.aulas.filter(x => x.c === c);
+                    return `<tr class="linha-ciclo"><td class="p-3 celula-titulo text-gray-100"><span class="break-words">${escHtml(c.nome)}</span><span class="block text-xs text-gray-400 mt-1">${g.materiaId ? escHtml(g.nome) : 'Sem matéria vinculada'}</span></td><td class="p-3 tabular-nums whitespace-nowrap" data-rot="Aulas">${cicloDois(f.ini)} a ${cicloDois(f.fim)}</td><td class="p-3 tabular-nums whitespace-nowrap" data-rot="Concluídas">${l.filter(x => x.status === 'Concluida').length} de ${l.length}</td>
+                        <td class="p-3 celula-larga"><div class="flex justify-end">${cicloBotaoIcone('pencil', 'Editar', `editarLinhaCiclo(${c.id})`)}${cicloBotaoIcone('trash-2', 'Excluir', `excluirLinhaCiclo(${c.id})`)}</div></td></tr>`;
+                })).join('')),
+                antigas: cicloDados.antigas.map(l => `<div class="py-4 flex items-start gap-4"><div class="min-w-0 flex-1"><p class="text-sm text-gray-100 break-words">${escHtml(l.nome)}</p>${[l.observacoes, l.anotacoes].filter(t => String(t || '').trim()).map(t => `<p class="text-sm text-gray-400 mt-2 whitespace-pre-line break-words">${escHtml(t)}</p>`).join('') || '<p class="text-xs text-gray-400 mt-1">Sem anotações</p>'}</div>${cicloBotaoIcone('trash-2', 'Excluir', `excluirLinhaCiclo(${l.id})`)}</div>`).join('')
+            };
+        };
+
+        let cicloRodada = 0;
+        const renderCicloEstudos = async () => {
+            const secao = document.getElementById('tab-ciclo-estudos');
+            if (!db || !secao || secao.classList.contains('hidden')) return;
+            // Enquanto um campo do Ciclo está em uso, a tela não é redesenhada por baixo da digitação.
+            const ativo = document.activeElement;
+            if (ativo && secao.contains(ativo) && /^(TEXTAREA|INPUT|SELECT)$/.test(ativo.tagName) && !ativo.hasAttribute('onchange')) { if (cicloNotasTimer || ativo.value !== ativo.defaultValue) return; }
+            const rodada = ++cicloRodada;
+            const d = await cicloLer();
+            const dados = montarCiclo(d);
+            dados.colunas = d.planejamento_colunas_config; dados.materias = d.materias;
+            cicloDados = dados;
+            let vez = lerVezDoCiclo();
+            if (vez.passar) { delete vez.passar; vez = cicloProximaVez(vez, dados, getCicloIntervaloAtividade()); }
+            vez = cicloAcertarVez(vez, dados);
+            if (JSON.stringify(vez) !== localStorage.getItem('gabaritei_ciclo_vez')) gravarVezDoCiclo(vez);
+            const item = cicloItemDaVez(vez, dados);
+            const questoes = item && item.fecha ? (await lerColecoes(['questoes'])).questoes.filter(q => Number(q.assunto_id) === Number(item.a.id)).length : 0;
+            if (rodada !== cicloRodada) return;
+
+            ['esteira', 'faltam', 'organizar'].forEach(a => {
+                const on = a === cicloAbaAtual, b = document.getElementById(`btn-ciclo-${a}`);
+                b.classList.toggle('seg-on', on); b.setAttribute('aria-pressed', on);
+                document.getElementById(`ciclo-aba-${a}`).classList.toggle('hidden', !on);
+            });
+            if (cicloAbaAtual === 'esteira') {
+                document.getElementById('card-aula-esteira-container').innerHTML = cicloHtmlCartao(item, vez, questoes);
+                document.getElementById('container-fila-ciclo').innerHTML = cicloHtmlProximos(vez);
+            } else if (cicloAbaAtual === 'faltam') {
+                const caixa = document.getElementById('ciclo-aba-faltam');
+                caixa.innerHTML = cicloHtmlFaltam();
+                caixa.querySelectorAll('details[data-ciclo-aberto]').forEach(ligarDobraCiclo);
+            } else {
+                const h = cicloHtmlOrganizar();
+                document.getElementById('container-ciclo-materias').innerHTML = h.materias;
+                document.getElementById('container-ciclo-atividades').innerHTML = h.atividades;
+                document.getElementById('container-ciclo-cursos').innerHTML = h.cursos;
+                document.getElementById('container-ciclo-antigas').innerHTML = h.antigas;
+                document.getElementById('ciclo-antigas').classList.toggle('hidden', !dados.antigas.length);
+                document.getElementById('ciclo-antigas-qtd').textContent = dados.antigas.length;
+                document.getElementById('input-ciclo-tamanho-ativo').value = getTamanhoCicloAtivo();
+                document.getElementById('input-ciclo-atividade-cada').value = getCicloIntervaloAtividade();
+                if (!document.getElementById('input-ciclo-materia-id').value) renderInputsColunasCustomForm(dados.colunas);
+                renderBadgesColunasCustom(dados.colunas);
+                renderSelectMatOficiaisCiclo(d.materias);
+            }
             redesenharIcones();
         };
-        window.aplicarVisaoCardCiclo = aplicarVisaoCardCiclo;
+        // As aulas de cada matéria só são desenhadas quando ela é aberta, e o que estava aberto continua aberto.
+        const ligarDobraCiclo = (el) => el.addEventListener('toggle', () => {
+            const id = el.dataset.cicloAberto;
+            if (el.open) cicloAbertos.add(id); else cicloAbertos.delete(id);
+            const corpo = el.querySelector(`[data-ciclo-corpo="${id}"]`), g = cicloDados.grupos.find(x => x.chave === id);
+            if (!el.open || !corpo || corpo.childElementCount || !g) return;
+            corpo.innerHTML = g.cursos.map(c => cicloHtmlAulasDoCurso(g, c)).join('');
+            corpo.querySelectorAll('details[data-ciclo-aberto]').forEach(ligarDobraCiclo);
+            redesenharIcones();
+        });
+        window.renderCicloEstudos = renderCicloEstudos;
 
         // ---------- E1 e E4: ordem, meta diária e erros da semana ----------
         const getMetaErrosDia = () => { const n = parseInt(localStorage.getItem('config_meta_erros_dia'), 10); return n > 0 ? n : 10; };
