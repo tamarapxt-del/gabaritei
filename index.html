@@ -4737,22 +4737,13 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div class="bg-gray-800 border border-gray-700 p-4 rounded-xl space-y-1 shadow-md">
                         <span class="text-xxs font-medium text-gray-400 block">Nota Estimada</span>
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <div id="diag-nota-estimada" class="stat-figure is-key">0,0</div>
-                                <span class="text-xxs text-gray-400 block mt-1">Se a prova fosse hoje</span>
-                            </div>
-                            <div>
-                                <div id="diag-nota-ritmo" class="stat-figure">0,0</div>
-                                <span class="text-xxs text-gray-400 block mt-1">No ritmo atual</span>
-                            </div>
-                        </div>
+                        <div id="diag-nota-estimada" class="stat-figure is-key">0,0</div>
                         <span id="diag-nota-maxima" class="text-xxs text-gray-500 block pt-1"></span>
                     </div>
                     <div class="bg-gray-800 border border-gray-700 p-4 rounded-xl space-y-1 shadow-md">
                         <span class="text-xxs font-medium text-gray-400 block">Aproveitamento Geral</span>
                         <div id="diag-pct-geral" class="stat-figure">0%</div>
-                        <span class="text-xxs text-gray-500 block">Índice de acerto global nas matérias deste edital</span>
+                        <span class="text-xxs text-gray-500 block">Parte dos pontos deste edital que você faria hoje</span>
                     </div>
                     <div class="bg-gray-800 border border-gray-700 p-4 rounded-xl space-y-1 shadow-md relative">
                         <span class="text-xxs font-medium text-gray-400 flex items-center space-x-1.5">
@@ -24102,11 +24093,12 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     yieldRate = totalExecuted > 0 ? (totalCorrectLatest / totalExecuted) : 0;
                 }
                 const maxScoreMat = qtdConfig;
-                const estimatedScoreMat = yieldRate * maxScoreMat;
+                // I18: uma nota só. Assunto não estudado vale zero; dentro da matéria, os assuntos pesam igual
+                const assuntosEstudados = mAssuntos.filter(a => !assuntoAEstudar(a)).length;
+                const estimatedScoreMat = mAssuntos.length > 0 ? yieldRate * maxScoreMat * (assuntosEstudados / mAssuntos.length) : 0;
 
                 grandTotalMaxScore += maxScoreMat;
                 grandTotalScoreEstimated += estimatedScoreMat;
-                const assuntosEstudados = mAssuntos.filter(a => !assuntoAEstudar(a)).length;
 
                 matDiagnostics.push({
                     mId: l1Id,
@@ -24119,9 +24111,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     totalIncorrectLatest: totalIncorrectLatest,
                     yieldRate: yieldRate,
                     estimatedScoreMat: estimatedScoreMat,
-                    // F2: assunto não estudado vale zero; dentro da matéria, os assuntos pesam igual
                     assuntosEstudados: assuntosEstudados,
-                    scoreHojeMat: mAssuntos.length > 0 ? estimatedScoreMat * (assuntosEstudados / mAssuntos.length) : 0,
                     mAssuntos: mAssuntos
                 });
             });
@@ -24424,12 +24414,9 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                                         const notaEl = document.getElementById('diag-nota-estimada');
                                         const fmtNota = (n) => n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-                                        const notaHoje = matDiagnostics.reduce((t, m) => t + m.scoreHojeMat, 0);
-                                        if (notaEl) notaEl.textContent = fmtNota(notaHoje);
-                                        const ritmoEl = document.getElementById('diag-nota-ritmo');
-                                        if (ritmoEl) ritmoEl.textContent = fmtNota(grandTotalScoreEstimated);
+                                        if (notaEl) notaEl.textContent = fmtNota(grandTotalScoreEstimated);
                                         const maxEl = document.getElementById('diag-nota-maxima');
-                                        if (maxEl) maxEl.textContent = `De ${fmtNota(grandTotalMaxScore)} pontos. Hoje, assunto não estudado vale zero`;
+                                        if (maxEl) maxEl.textContent = `De ${fmtNota(grandTotalMaxScore)} pontos. Assunto não estudado vale zero`;
                                         renderAssuntosParaReforcar(matDiagnostics, questByAssunto, latestAttemptByQuestaoId, grandTotalMaxScore);
 
                                         const pctEl = document.getElementById('diag-pct-geral');
@@ -24699,18 +24686,22 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                     };
                                                     const mAssuntos = mAssuntosAll.filter(ass => isAssuntoInConcursoLocal(ass));
 
+                                                    const repEstudado = mAssuntos.length ? repPct * mAssuntos.filter(a => !assuntoAEstudar(a)).length / mAssuntos.length : 0;
+
                                                     if (!consolidatedMap[l1Id]) {
                                                         const mName = indexMateria[l1Id] || ("Matéria #" + l1Id);
                                                         consolidatedMap[l1Id] = {
                                                             mId: l1Id,
                                                             mName: mName,
                                                             totalRepPctSum: repPct,
+                                                            repEstudadoSum: repEstudado,
                                                             fcCount: 1,
                                                             qtdConfigSum: qtdConfig,
                                                             mAssuntos: [...mAssuntos]
                                                         };
                                                     } else {
                                                         consolidatedMap[l1Id].totalRepPctSum += repPct;
+                                                        consolidatedMap[l1Id].repEstudadoSum += repEstudado;
                                                         consolidatedMap[l1Id].qtdConfigSum += qtdConfig;
                                                         consolidatedMap[l1Id].fcCount += 1;
                                                         mAssuntos.forEach(ass => {
@@ -24781,7 +24772,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                                                     const avgRepPct = item.fcCount > 0 ? (item.totalRepPctSum / focusConcursos.length) : 0;
                                                     const yieldPct = Math.round(item.yieldRate * 100);
-                                                    const weightedScoreMat = item.yieldRate * avgRepPct;
+                                                    const weightedScoreMat = item.yieldRate * item.repEstudadoSum / focusConcursos.length;
 
                                                     pontosScatter2.push({
                                                         label: item.mName,
@@ -24949,7 +24940,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                             const consOverallRate = consOverallMaxPct > 0 ? Math.round((consOverallScoreEstimated / consOverallMaxPct) * 100) : 0;
 
                                             if (consPctGeralEl) consPctGeralEl.innerText = `${consOverallRate}%`;
-                                            if (consDetalheEl) consDetalheEl.innerText = `Média ponderada por representatividade % nos concursos foco (${consCorrectSum} ${plw(consCorrectSum,'acerto','acertos')} em ${consExecutedSum} ${plw(consExecutedSum,'questão','questões')})`;
+                                            if (consDetalheEl) consDetalheEl.innerText = `Média ponderada por representatividade % nos concursos foco (${consCorrectSum} ${plw(consCorrectSum,'acerto','acertos')} em ${consExecutedSum} ${plw(consExecutedSum,'questão','questões')}). Assunto não estudado vale zero`;
 
                                             const consImpactBoxEl = document.getElementById('diag-cons-impacto-box');
                                             if (consImpactBoxEl) {
