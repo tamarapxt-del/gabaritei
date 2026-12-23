@@ -247,7 +247,11 @@ Check your Browserslist config to be sure that your targets are set up correctly
         /* Item 12: no celular a coluna fixa da matéria fica estreita para deixar ver os concursos ao rolar */
         @media (max-width: 640px) {
             .col-sticky-materia { min-width: 130px !important; width: 130px !important; max-width: 130px !important; white-space: normal !important; word-break: break-word; font-size: 11px; }
-            .col-sticky-materia .truncate { white-space: normal !important; max-width: none !important; overflow: visible; text-overflow: clip; }
+            .col-sticky-materia.pl-8 { padding-left: 12px !important; }
+            #organizador-hierarquia-tree svg { display: none; }
+            #organizador-hierarquia-tree li > div > span:first-child > * { margin-left: 0 !important; margin-right: 8px !important; }
+            #organizador-hierarquia-tree ul ul { padding-left: 8px; }
+            .painel-arvore { padding: 12px !important; }
         }
 
 
@@ -365,7 +369,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
             background-color: var(--text) !important; color: var(--bg) !important;
             box-shadow: inset 0 1px 0 rgba(255,255,255,0.4) !important; font-weight: 500 !important;
         }
-        :is(button, a, label).bg-blue-600:hover { background-color: #ffffff !important; }
+        :is(button, a, label).bg-blue-600:not(:is(#teoria-html-container, #bib-html-container, #modal-html-content) *):hover { background-color: #ffffff !important; }
         :is(button, a, label).bg-blue-600 :is(span, i, svg, p) { color: inherit !important; }
         :is(button, a, label).bg-blue-600:disabled { opacity: 0.4; }
         button:not(:disabled):active { transform: scale(0.98); }
@@ -2682,7 +2686,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
                         <!-- Tree Panel (col-span-7) -->
-                        <div class="lg:col-span-7 bg-gray-900/50 rounded-xl border border-gray-750 p-5 flex flex-col min-h-[450px]">
+                        <div class="painel-arvore lg:col-span-7 bg-gray-900/50 rounded-xl border border-gray-750 p-5 flex flex-col min-h-[450px]">
                             <h4 class="text-[13px] font-medium text-gray-400 mb-3">Árvore de Matérias Ativa</h4>
                             <div id="organizador-hierarquia-tree" class="flex-1 overflow-y-auto max-h-[500px] text-left text-xs text-gray-300 space-y-2 select-none custom-scrollbar">
                                 <!-- Dynamic tree goes here -->
@@ -6800,7 +6804,7 @@ let db;
                         
                         container.innerHTML += `
                             <div class="flex items-center justify-between bg-gray-900/60 p-2.5 rounded-lg border border-gray-750/50 hover:border-gray-700 transition gap-4">
-                                <span class="text-xs font-medium text-gray-200 text-left truncate max-w-[220px]" title="${escHtml(m.nome)}">${escHtml(m.nome)}</span>
+                                <span class="text-xs font-medium text-gray-200 text-left break-words min-w-0" title="${escHtml(m.nome)}">${escHtml(m.nome)}</span>
                                 <div class="flex items-center space-x-2 shrink-0">
                                     <input type="number" step="any" min="0" data-materia-id="${m.id}" value="${pesoVal}" oninput="calcularSomaPesosBruta()" class="cfg-peso-materia-input w-20 bg-gray-950 border border-gray-700 rounded py-1 px-2 text-center text-xs font-mono font-medium text-white focus:outline-none focus:border-blue-500" placeholder="0 / OFF">
                                     <span class="text-[11px] text-gray-500 font-medium  font-mono">questões</span>
@@ -7902,7 +7906,7 @@ const initDB = () => {
                             let blockHTML = `
                                 <div class="py-3 border-b last:border-b-0" style="border-color: var(--line)">
                                     <div class="flex justify-between items-baseline gap-3">
-                                        <span class="text-[14px] font-medium text-gray-100 truncate min-w-0">${mObj.nome}</span>
+                                        <span class="text-[14px] font-medium text-gray-100 break-words min-w-0">${mObj.nome}</span>
                                         <span class="shrink-0 whitespace-nowrap flex items-baseline gap-2">
                                             <span class="meta">${mCountsText}</span>
                                             <span class="font-mono text-[13px] w-11 text-right ${classePct(mPct)}">${mPct}%</span>
@@ -7945,7 +7949,7 @@ const initDB = () => {
 
                                 blockHTML += `
                                     <div class="flex justify-between items-baseline gap-3">
-                                        <span class="text-[13px] leading-5 text-gray-400 truncate min-w-0">${escHtml(assFullName)}</span>
+                                        <span class="text-[13px] leading-5 text-gray-400 break-words min-w-0">${escHtml(assFullName)}</span>
                                         <span class="shrink-0 whitespace-nowrap flex items-baseline gap-2">
                                             <span class="meta">${assCountsText}</span>
                                             <span class="font-mono text-[12px] w-11 text-right ${classePct(assPct)}">${assPct}%</span>
@@ -9996,7 +10000,7 @@ const initDB = () => {
                                     htmlTable += `
                                         <tr class="sim-corr-sub-row-${rootId} hidden bg-gray-950/80 text-xs border-b border-gray-850">
                                             <td class="p-2 pl-9 text-gray-400 font-medium">
-                                                <div class="truncate max-w-[280px]" title="${pathStr}">↳ ${pathStr}</div>
+                                                <div class="break-words max-w-[480px]" title="${pathStr}">↳ ${pathStr}</div>
                                             </td>
                                             <td class="p-2 text-center font-mono text-gray-300">${s.total}</td>
                                             <td class="p-2 text-center font-mono text-green-400">${s.acertos}</td>
@@ -12197,8 +12201,8 @@ const reabrirResultadoSimulado = (simId) => {
                                         <span id="matriz-icon-${m.id}">▶</span>
                                     </button>
                                 ` : `<span class="w-5"></span>`}
-                                <span class="text-xs font-medium text-white truncate max-w-[240px]" title="${escHtml(m.nome)}">${escHtml(m.nome)}</span>
-                                ${hasSub ? `<span class="text-xxs text-gray-500 font-mono">(${unifiedSubItems.length})</span>` : ''}
+                                <span class="text-xs font-medium text-white break-words min-w-0 max-w-[420px]" title="${escHtml(m.nome)}">${escHtml(m.nome)}</span>
+                                ${hasSub ? `<span class="hidden sm:inline shrink-0 text-xxs text-gray-500 font-mono">(${unifiedSubItems.length})</span>` : ''}
                             </div>
                         </td>
                 `;
@@ -12233,7 +12237,7 @@ const reabrirResultadoSimulado = (simId) => {
                         html += `
                             <tr class="matriz-acc-panel-${m.id} hidden hover:bg-gray-850/60 bg-gray-950/40 text-gray-300 transition border-b border-gray-850" data-materia-id="${m.id}">
                                 <td class="col-sticky-materia p-2 pl-8 bg-gray-950 sticky left-0 z-20 border-r border-b border-gray-700 shadow-md">
-                                    <div class="text-xxs font-medium text-gray-300 leading-tight truncate max-w-[260px]" title="${pathStr}">
+                                    <div class="text-xxs font-medium text-gray-300 leading-snug break-words max-w-[480px]" title="${pathStr}">
                                         <span class="text-gray-600 mr-1">└</span><span>${pathStr}</span>
                                     </div>
                                 </td>
@@ -14163,10 +14167,10 @@ tbodyHtml += `
                         <div class="flex items-center justify-between p-1.5 bg-gray-900/60 rounded-lg border border-gray-750/30 hover:bg-gray-800/40 transition ${isSelected ? 'bg-blue-900/20 border border-blue-800/50 border-dashed' : ''}">
                             <span class="flex items-center space-x-2 min-w-0">
                                 <i data-lucide="folder" class="w-4 h-4 shrink-0 text-blue-400"></i>
-                                <span class="font-mono text-3xs px-1 rounded bg-blue-900/50 text-blue-300 border border-blue-800 font-medium select-none">N1</span>
-                                <span class="truncate font-medium text-white" title="${escHtml(r.nome)}">${escHtml(r.nome)}</span>
+                                <span class="font-mono shrink-0 text-3xs px-1 rounded bg-blue-900/50 text-blue-300 border border-blue-800 font-medium select-none">N1</span>
+                                <span class="break-words min-w-0 font-medium text-white" title="${escHtml(r.nome)}">${escHtml(r.nome)}</span>
                             </span>
-                            <button onclick="selecionarNoOrganizador(${r.id})" class="bg-gray-800 hover:bg-blue-600 text-gray-300 hover:text-white px-2 py-0.5 rounded text-3xs font-medium transition font-mono">
+                            <button onclick="selecionarNoOrganizador(${r.id})" class="shrink-0 bg-gray-800 hover:bg-blue-600 text-gray-300 hover:text-white px-2 py-0.5 rounded text-3xs font-medium transition font-mono">
                                 ${isSelected ? 'Selecionado' : 'Selecionar'}
                             </button>
                         </div>
@@ -14200,10 +14204,10 @@ tbodyHtml += `
                         <div class="flex items-center justify-between p-1.5 rounded-lg transition hover:bg-gray-800/40 ${isSelected ? 'bg-blue-900/20 border border-blue-800/50 border-dashed' : ''}">
                             <span class="flex items-center space-x-2 min-w-0">
                                 <i data-lucide="${c.nivel === 1 ? 'folder' : c.nivel === 2 ? 'folder-open' : c.nivel === 3 ? 'hash' : 'help-circle'}" class="w-3.5 h-3.5 shrink-0 ${c.nivel === 1 ? 'text-blue-400' : c.nivel === 2 ? 'text-purple-400' : 'text-gray-400'}"></i>
-                                <span class="font-mono text-3xs px-1 rounded border ${levelColor} font-medium select-none">N${c.nivel}</span>
-                                <span class="truncate font-medium text-white" title="${escHtml(c.nome)}">${escHtml(c.nome)}</span>
+                                <span class="font-mono shrink-0 text-3xs px-1 rounded border ${levelColor} font-medium select-none">N${c.nivel}</span>
+                                <span class="break-words min-w-0 font-medium text-white" title="${escHtml(c.nome)}">${escHtml(c.nome)}</span>
                             </span>
-                            <button onclick="selecionarNoOrganizador(${c.id})" class="bg-gray-800 hover:bg-blue-600 text-gray-300 hover:text-white px-2 py-0.5 rounded text-3xs font-medium transition font-mono">
+                            <button onclick="selecionarNoOrganizador(${c.id})" class="shrink-0 bg-gray-800 hover:bg-blue-600 text-gray-300 hover:text-white px-2 py-0.5 rounded text-3xs font-medium transition font-mono">
                                 ${isSelected ? 'Selecionado' : 'Selecionar'}
                             </button>
                         </div>
@@ -14825,7 +14829,7 @@ const loadAllData = () => {
                             return `
                                 <div class="min-w-0">
                                     <div class="flex justify-between items-baseline gap-3">
-                                        <span class="text-[14px] text-gray-100 truncate min-w-0">${escHtml(r.nome)}</span>
+                                        <span class="text-[14px] text-gray-100 break-words min-w-0">${escHtml(r.nome)}</span>
                                         <span class="shrink-0 flex items-baseline gap-2">
                                             <span class="meta">${r.feitas}/${r.total}</span>
                                             <span class="font-mono text-[13px] text-gray-300 w-11 text-right">${pct}%</span>
@@ -15253,7 +15257,7 @@ const loadAllData = () => {
                                 rankingContainer.innerHTML += `
                                     <div class="min-w-0">
                                         <div class="flex justify-between items-baseline gap-3">
-                                            <span class="text-[14px] text-gray-100 truncate min-w-0">${mName}</span>
+                                            <span class="text-[14px] text-gray-100 break-words min-w-0">${mName}</span>
                                             <span class="shrink-0 flex items-baseline gap-2">
                                                 <span class="font-mono text-[13px] text-gray-100">${fmtMinutos(mins)}</span>
                                                 <span class="meta w-9 text-right">${pct}%</span>
@@ -23884,8 +23888,8 @@ const loadAllData = () => {
                 listContainer.innerHTML += `
                     <div onclick="carregarSessaoTeoria(${ass.id})" class="p-3 border rounded-lg cursor-pointer transition flex justify-between items-center ${activeClass}">
                         <div class="min-w-0 flex-1 pr-2">
-                            <h4 class="text-xs font-medium text-white truncate">${escHtml(ass.nome_assunto)}</h4>
-                            <p class="text-[11px] text-gray-400 mt-0.5 truncate">${escHtml(mNome)} ➔ ${ass.subassunto_1 || "N/A"}</p>
+                            <h4 class="text-xs font-medium text-white break-words">${escHtml(ass.nome_assunto)}</h4>
+                            <p class="text-[11px] text-gray-400 mt-0.5 break-words">${escHtml(mNome)} ➔ ${ass.subassunto_1 || "N/A"}</p>
                         </div>
                         <div class="flex items-center space-x-1.5 shrink-0">
                             <span class="${zoneClass} font-mono text-[9px] font-medium px-1.5 py-0.5 rounded">${pctStr}</span>
@@ -24577,7 +24581,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                                                         subRowsHtml += `
                                                             <div class="flex items-center justify-between text-xs py-1.5 px-2.5 hover:bg-gray-800/80 rounded-lg transition border border-transparent hover:border-gray-750">
-                                                                <span class="text-gray-300 font-medium truncate max-w-[420px]" title="${subName}">↳ ${subName}</span>
+                                                                <span class="text-gray-300 font-medium break-words min-w-0" title="${subName}">↳ ${subName}</span>
                                                                 <div class="flex items-center space-x-2 shrink-0 ml-2">
                                                                     <span class="font-mono text-xs">Desempenho: ${subTag}</span>
                                                                     ${actionsToolbar}
@@ -24628,7 +24632,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                 });
                                                 const champ = impactCandidatesSel[0];
                                                 impactBoxSel.innerHTML = `
-                                                    <p class="text-xs font-medium text-amber-300 line-clamp-2 font-mono" title="${champ.mName} ➔ ${champ.subName}">${champ.mName} ➔ ${champ.subName}</p>
+                                                    <p class="text-xs font-medium text-amber-300 break-words font-mono" title="${champ.mName} ➔ ${champ.subName}">${champ.mName} ➔ ${champ.subName}</p>
                                                     <p class="text-xxs text-gray-400 mt-1">Potencial: <span class="font-mono text-green-400">+${champ.potentialGain.toFixed(1)} pts na Nota Final (${champ.errPct}% de erros)</span></p>
                                                     <div class="flex items-center flex-wrap gap-1.5 mt-2">
                                                         ${renderBotaoSecundario('pencil', 'Fazer Questões', { onclick: `gerarRevisaoDiretaGrade(${champ.assId})`, title: 'Fazer Questões deste assunto' })}
@@ -24879,7 +24883,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                                                             subRowsConsHtml += `
                                                                 <div class="flex items-center justify-between text-xs py-1.5 px-2.5 hover:bg-gray-800/80 rounded-lg transition border border-transparent hover:border-gray-750">
-                                                                    <span class="text-gray-300 font-medium truncate max-w-[450px]" title="${subName}">↳ ${subName}</span>
+                                                                    <span class="text-gray-300 font-medium break-words min-w-0" title="${subName}">↳ ${subName}</span>
                                                                     <div class="flex items-center space-x-3 shrink-0 ml-2">
                                                                         <span class="font-mono text-xs">Desempenho: ${subTag}</span>
                                                                         ${actionsToolbarCons}
@@ -24958,7 +24962,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                     });
                                                     const champC = impactCandidatesCons[0];
                                                     consImpactBoxEl.innerHTML = `
-                                                        <p class="text-xs font-medium text-amber-300 line-clamp-2 font-mono" title="${champC.mName} ➔ ${champC.subName}">${champC.mName} ➔ ${champC.subName}</p>
+                                                        <p class="text-xs font-medium text-amber-300 break-words font-mono" title="${champC.mName} ➔ ${champC.subName}">${champC.mName} ➔ ${champC.subName}</p>
                                                         <p class="text-xxs text-gray-400 mt-1">Potencial: <span class="font-mono text-green-400">+${champC.potentialGain.toFixed(1)}% no Aproveitamento Consolidado (${champC.errPct}% de erros)</span></p>
                                                         <div class="flex items-center flex-wrap gap-1.5 mt-2">
                                                             ${renderBotaoSecundario('pencil', 'Fazer Questões', { onclick: `gerarRevisaoDiretaGrade(${champC.assId})`, title: 'Fazer Questões deste assunto' })}
@@ -25459,7 +25463,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                         <input type="checkbox" class="chk-estoque-q w-4 h-4 rounded bg-gray-800 border-gray-700 text-purple-600 cursor-pointer" value="${q.id}" onchange="updateEstoqueSelectedCount()">
                                     </td>
                                     <td class="p-2.5 font-mono text-gray-400">#${q.id}</td>
-                                    <td class="p-2.5 max-w-[180px] truncate text-purple-300 font-semibold" title="${pathStr}">${pathStr}</td>
+                                    <td class="p-2.5 min-w-[180px] max-w-[280px] break-words text-purple-300 font-semibold" title="${pathStr}">${pathStr}</td>
                                     <td class="p-2.5 text-blue-400 font-semibold max-w-[110px] truncate" title="${q.banca || ''}">${q.banca || '<span class="text-gray-600">N/A</span>'}</td>
                                     <td class="p-2.5 text-gray-300 max-w-[140px] truncate" title="${q.cargo || ''}">${q.cargo || '<span class="text-gray-600">N/A</span>'}</td>
                                     <td class="p-2.5 text-yellow-500 font-mono font-medium">${q.ano || '<span class="text-gray-600">N/A</span>'}</td>
@@ -27027,7 +27031,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 ov.id = 'rm-html-edit-overlay';
                 ov.className = 'fixed inset-0 z-[70] bg-[#0e1117] p-4 flex flex-col gap-2';
                 ov.innerHTML = `
-                    <div class="text-xs text-gray-400 truncate">Editar resumo · ${rmEsc(ass.nome_assunto)}</div>
+                    <div class="text-xs text-gray-400 break-words">Editar resumo · ${rmEsc(ass.nome_assunto)}</div>
                     <textarea id="rm-html-edit-ta" spellcheck="false" class="flex-1 w-full min-h-0 bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg border border-gray-700 focus:outline-none focus:border-blue-500 custom-scrollbar"></textarea>
                     <div class="flex justify-end gap-2">
                         <button type="button" onclick="rmFecharEditorResumo()" class="bg-gray-700 hover:bg-gray-600 text-white text-xxs font-medium py-1.5 px-3 rounded-lg transition-colors">Cancelar</button>
@@ -27969,7 +27973,7 @@ function processVesperaRender(assuntos, materias, concursos, cmList, questoes, c
             <div class="bg-gray-900/90 border-l-4 border-amber-500 p-3.5 rounded-xl shadow-md my-4 flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-[15px] font-medium text-gray-100 flex items-center space-x-2 min-w-0">
                     <i data-lucide="book-open" class="w-4.5 h-4.5 text-gray-400 shrink-0"></i>
-                    <span class="truncate">Matéria: ${escHtml(mNome)}</span>
+                    <span class="break-words min-w-0">Matéria: ${escHtml(mNome)}</span>
                 </h2>
                 <span class="text-xxs font-mono bg-amber-950/80 text-amber-300 border border-amber-800/80 px-2.5 py-1 rounded-lg font-medium shrink-0 whitespace-nowrap">
                     Peso no Edital: ${mWeight.toFixed(1)} questões
