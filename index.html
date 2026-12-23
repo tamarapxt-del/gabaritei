@@ -93,7 +93,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
   https://github.com/postcss/autoprefixer#readme
   https://github.com/browserslist/browserslist#readme
 
-`))}gv.exports=Dr;function Dr(...r){let e;if(r.length===1&&V5(r[0])?(e=r[0],r=void 0):r.length===0||r.length===1&&!r[0]?r=void 0:r.length<=2&&(Array.isArray(r[0])||!r[0])?(e=r[1],r=r[0]):typeof r[r.length-1]=="object"&&(e=r.pop()),e||(e={}),e.browser)throw new Error("Change `browser` option to `overrideBrowserslist` in Autoprefixer");if(e.browserslist)throw new Error("Change `browserslist` option to `overrideBrowserslist` in Autoprefixer");e.overrideBrowserslist?r=e.overrideBrowserslist:e.browsers&&(typeof console!="undefined"&&console.warn&&(of.red?console.warn(of.red(mv.replace(/`[^`]+`/g,n=>of.yellow(n.slice(1,-1))))):console.warn(mv)),r=e.browsers);let t={ignoreUnknownVersions:e.ignoreUnknownVersions,stats:e.stats,env:e.env};function i(n){let s=hv,a=new F5(s.browsers,r,n,t),o=a.selected.join(", ")+JSON.stringify(e);return lf.has(o)||lf.set(o,new j5(s.prefixes,a,e)),lf.get(o)}return{postcssPlugin:"autoprefixer",prepare(n){let s=i({from:n.opts.from,env:e.env});return{OnceExit(a){H5(n,s),e.remove!==!1&&s.processor.remove(a,n),e.add!==!1&&s.processor.add(a,n)}}},info(n){return n=n||{},n.from=n.from||m.cwd(),U5(i(n))},options:e,browsers:r}}Dr.postcss=!0;Dr.data=hv;Dr.defaults=N5.defaults;Dr.info=()=>Dr().info()});var bv={};Ge(bv,{default:()=>W5});var W5,wv=P(()=>{u();W5=[]});var xv={};Ge(xv,{default:()=>G5});var vv,G5,kv=P(()=>{u();Xi();vv=pe(rn()),G5=St(vv.default.theme)});var Av={};Ge(Av,{default:()=>Q5});var Sv,Q5,Cv=P(()=>{u();Xi();Sv=pe(rn()),Q5=St(Sv.default)});u();"use strict";var Y5=vt(_y()),K5=vt($e()),X5=vt(yv()),Z5=vt((wv(),bv)),J5=vt((kv(),xv)),eP=vt((Cv(),Av)),tP=vt((Vs(),_f)),rP=vt((al(),sl)),iP=vt((sa(),sc));function vt(r){return r&&r.__esModule?r:{default:r}}console.warn("cdn.tailwindcss.com should not be used in production. To use Tailwind CSS in production, install it as a PostCSS plugin or use the Tailwind CLI: https://tailwindcss.com/docs/installation");var Ns="tailwind",uf="text/tailwindcss",_v="/template.html",Yt,Ev=!0,Ov=0,ff=new Set,cf,Tv="",Rv=(r=!1)=>({get(e,t){return(!r||t==="config")&&typeof e[t]=="object"&&e[t]!==null?new Proxy(e[t],Rv()):e[t]},set(e,t,i){return e[t]=i,(!r||t==="config")&&pf(!0),!0}});window[Ns]=new Proxy({config:{},defaultTheme:J5.default,defaultConfig:eP.default,colors:tP.default,plugin:rP.default,resolveConfig:iP.default},Rv(!0));function Pv(r){cf.observe(r,{attributes:!0,attributeFilter:["type"],characterData:!0,subtree:!0,childList:!0})}new MutationObserver(async r=>{let e=!1;if(!cf){cf=new MutationObserver(async()=>await pf(!0));for(let t of document.querySelectorAll(`style[type="${uf}"]`))Pv(t)}for(let t of r)for(let i of t.addedNodes)i.nodeType===1&&i.tagName==="STYLE"&&i.getAttribute("type")===uf&&(Pv(i),e=!0);await pf(e)}).observe(document.documentElement,{attributes:!0,attributeFilter:["class"],childList:!0,subtree:!0});async function pf(r=!1){r&&(Ov++,ff.clear());let e="";for(let i of document.querySelectorAll(`style[type="${uf}"]`))e+=i.textContent;let t=new Set;for(let i of document.querySelectorAll("[class]"))for(let n of i.classList)ff.has(n)||t.add(n);if(document.body&&(Ev||t.size>0||e!==Tv||!Yt||!Yt.isConnected)){for(let n of t)ff.add(n);Ev=!1,Tv=e,self[_v]=Array.from(t).join(" ");let{css:i}=await(0,K5.default)([(0,Y5.default)({...window[Ns].config,_hash:Ov,content:{files:[_v],extract:{html:n=>n.split(" ")}},plugins:[...Z5.default,...Array.isArray(window[Ns].config.plugins)?window[Ns].config.plugins:[]]}),(0,X5.default)({remove:!1})]).process(`@tailwind base;@tailwind components;@tailwind utilities;${e}`);(!Yt||!Yt.isConnected)&&(Yt=document.createElement("style"),document.head.append(Yt)),Yt.textContent=i}}})();
+`))}gv.exports=Dr;function Dr(...r){let e;if(r.length===1&&V5(r[0])?(e=r[0],r=void 0):r.length===0||r.length===1&&!r[0]?r=void 0:r.length<=2&&(Array.isArray(r[0])||!r[0])?(e=r[1],r=r[0]):typeof r[r.length-1]=="object"&&(e=r.pop()),e||(e={}),e.browser)throw new Error("Change `browser` option to `overrideBrowserslist` in Autoprefixer");if(e.browserslist)throw new Error("Change `browserslist` option to `overrideBrowserslist` in Autoprefixer");e.overrideBrowserslist?r=e.overrideBrowserslist:e.browsers&&(typeof console!="undefined"&&console.warn&&(of.red?console.warn(of.red(mv.replace(/`[^`]+`/g,n=>of.yellow(n.slice(1,-1))))):console.warn(mv)),r=e.browsers);let t={ignoreUnknownVersions:e.ignoreUnknownVersions,stats:e.stats,env:e.env};function i(n){let s=hv,a=new F5(s.browsers,r,n,t),o=a.selected.join(", ")+JSON.stringify(e);return lf.has(o)||lf.set(o,new j5(s.prefixes,a,e)),lf.get(o)}return{postcssPlugin:"autoprefixer",prepare(n){let s=i({from:n.opts.from,env:e.env});return{OnceExit(a){H5(n,s),e.remove!==!1&&s.processor.remove(a,n),e.add!==!1&&s.processor.add(a,n)}}},info(n){return n=n||{},n.from=n.from||m.cwd(),U5(i(n))},options:e,browsers:r}}Dr.postcss=!0;Dr.data=hv;Dr.defaults=N5.defaults;Dr.info=()=>Dr().info()});var bv={};Ge(bv,{default:()=>W5});var W5,wv=P(()=>{u();W5=[]});var xv={};Ge(xv,{default:()=>G5});var vv,G5,kv=P(()=>{u();Xi();vv=pe(rn()),G5=St(vv.default.theme)});var Av={};Ge(Av,{default:()=>Q5});var Sv,Q5,Cv=P(()=>{u();Xi();Sv=pe(rn()),Q5=St(Sv.default)});u();"use strict";var Y5=vt(_y()),K5=vt($e()),X5=vt(yv()),Z5=vt((wv(),bv)),J5=vt((kv(),xv)),eP=vt((Cv(),Av)),tP=vt((Vs(),_f)),rP=vt((al(),sl)),iP=vt((sa(),sc));function vt(r){return r&&r.__esModule?r:{default:r}}console.warn("cdn.tailwindcss.com should not be used in production. To use Tailwind CSS in production, install it as a PostCSS plugin or use the Tailwind CLI: https://tailwindcss.com/docs/installation");var Ns="tailwind",uf="text/tailwindcss",_v="/template.html",Yt,Ev=!0,Ov=0,ff=new Set,cf,Tv="",Rv=(r=!1)=>({get(e,t){return(!r||t==="config")&&typeof e[t]=="object"&&e[t]!==null?new Proxy(e[t],Rv()):e[t]},set(e,t,i){return e[t]=i,(!r||t==="config")&&pf(!0),!0}});window[Ns]=new Proxy({config:{},defaultTheme:J5.default,defaultConfig:eP.default,colors:tP.default,plugin:rP.default,resolveConfig:iP.default},Rv(!0));function Pv(r){cf.observe(r,{attributes:!0,attributeFilter:["type"],characterData:!0,subtree:!0,childList:!0})}new MutationObserver(async r=>{let e=!1;if(!cf){cf=new MutationObserver(async()=>await pf(!0));for(let t of document.querySelectorAll(`style[type="${uf}"]`))Pv(t)}for(let t of r)for(let i of t.addedNodes)i.nodeType===1&&i.tagName==="STYLE"&&i.getAttribute("type")===uf&&(Pv(i),e=!0);await pf(e)}).observe(document.documentElement,{attributes:!0,attributeFilter:["class"],childList:!0,subtree:!0});function pf(r=!1){pf.r=pf.r||r;if(pf.p)return pf.p;let q=(pf.q||Promise.resolve()).then(()=>{let e=pf.r;pf.p=null;pf.r=!1;return pfUm(e)}).catch(e=>console.error(e));return pf.q=pf.p=q}async function pfUm(r=!1){r&&(Ov++,ff.clear());let e="";for(let i of document.querySelectorAll(`style[type="${uf}"]`))e+=i.textContent;let t=new Set;for(let i of document.querySelectorAll("[class]"))for(let n of i.classList)ff.has(n)||t.add(n);if(document.body&&(Ev||t.size>0||e!==Tv||!Yt||!Yt.isConnected)){for(let n of t)ff.add(n);Ev=!1,Tv=e,self[_v]=Array.from(t).join(" ");let{css:i}=await(0,K5.default)([(0,Y5.default)({...window[Ns].config,_hash:Ov,content:{files:[_v],extract:{html:n=>n.split(" ")}},plugins:[...Z5.default,...Array.isArray(window[Ns].config.plugins)?window[Ns].config.plugins:[]]}),(0,X5.default)({remove:!1})]).process(`@tailwind base;@tailwind components;@tailwind utilities;${e}`);(!Yt||!Yt.isConnected)&&(Yt=document.createElement("style"),document.head.append(Yt)),Yt.textContent=i}}})();
 /*!
  * fill-range <https://github.com/jonschlinkert/fill-range>
  *
@@ -248,6 +248,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
         @media (max-width: 640px) {
             .col-sticky-materia { min-width: 130px !important; width: 130px !important; max-width: 130px !important; white-space: normal !important; word-break: break-word; font-size: 11px; }
             .col-sticky-materia.pl-8 { padding-left: 12px !important; }
+            /* I28: Teoria e Caderno com o rótulo em cima, para a data caber inteira */
+            #table-matriz-pesos .col-sticky-materia div:has(> input) { display: block; }
+            #table-matriz-pesos .col-sticky-materia div:has(> input) > * { margin-left: 0; }
+            #table-matriz-pesos .col-sticky-materia div > input { display: block; width: 100%; padding-left: 4px; padding-right: 4px; }
             #organizador-hierarquia-tree svg { display: none; }
             #organizador-hierarquia-tree li > div > span:first-child > * { margin-left: 0 !important; margin-right: 8px !important; }
             #organizador-hierarquia-tree ul ul { padding-left: 8px; }
@@ -288,6 +292,25 @@ Check your Browserslist config to be sure that your targets are set up correctly
         }
         .field:focus { outline: none; border-color: rgba(212, 175, 55, 0.6); }
         .field-sm { height: 32px; font-size: 13px; padding: 0 10px; width: auto; }
+        /* I28 (23/12/2026): todas as listas de seleção com o mesmo desenho em qualquer navegador */
+        select:not([multiple]):not([size]) {
+            -webkit-appearance: none; appearance: none; padding-right: 32px !important; text-overflow: ellipsis;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b93a1' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+            background-repeat: no-repeat !important; background-position: right 8px center !important; background-size: 16px 16px !important;
+        }
+        /* I28: em tela de toque, letra de 16px nos campos (abaixo disso o Safari do iPhone aproxima a
+           tela ao tocar) e área de toque maior nos botões pequenos */
+        @media (pointer: coarse) {
+            input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea { font-size: 16px !important; }
+            input::placeholder, textarea::placeholder { font-size: 14px; }
+            .flex > input:not([type=checkbox]):not([type=radio]) { min-width: 0; }
+            :is(button[onclick^="toggleStatusTarefa"], button[onclick^="abrirEditarTarefaModal"], button[onclick^="excluirTarefa"],
+                button[onclick^="removerCategoriaEstudoConfig"], button[onclick^="excluirTipoErro"], button[onclick*="excluirAnotacaoGeral"],
+                button[onclick^="abrirModalGerenciarTempo"], button[onclick^="setVisaoDiagTabela"], button[onclick^="limparFormularioTemaDiscursiva"],
+                button[onclick^="abrirModalAtalho"], button[onclick^="excluirAtalho"], #btn-teor-edit-html):not(.hidden) {
+                min-width: 36px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center;
+            }
+        }
         .btn-primary {
             height: 36px; padding: 0 16px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
             background: var(--text); color: var(--bg); font-size: 14px; font-weight: 500;
@@ -534,6 +557,7 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
             border: 1px solid #374151; border-radius: 0.5rem; padding: 0.5rem 0.75rem; min-height: 2.75rem; font-size: 0.875rem;
         }
         .seletor-abas-wrap.abas-em-lista > .flex.space-x-2 { display: none !important; }
+        .seletor-abas-wrap.abas-em-lista > .bg-gradient-to-l { display: none; }
         /* Item 13 (12/12/2026): no celular os botões de ação da revisão ficam empilhados, com a mesma
            largura e altura, em vez de quebrar em 2 + 1. */
         @media (max-width: 767px) {
@@ -664,7 +688,8 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
             #rm-tabela-body > tr.rm-linha > td:last-child > div { flex-wrap: wrap; }
             #rm-tabela-body > tr.rm-linha > td:last-child button { flex: 1 1 0; min-width: 0; height: 36px; justify-content: center; white-space: nowrap; }
             #rm-tabela-body > tr.rm-linha input[type=date] { max-width: 100%; }
-            #rm-tabela-body > tr.rm-linha > td[data-rot="Status"] > * { max-width: 100%; white-space: normal; }
+            #rm-tabela-body > tr.rm-linha > td[data-rot="Status"] { grid-column: 1 / -1; }
+            #rm-tabela-body > tr.rm-linha > td[data-rot="Status"] > * { max-width: 100%; }
         }
 
         /* Diagnóstico no celular: cada linha das três tabelas vira um cartão (nome, desempenho e
@@ -678,6 +703,7 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
             }
             .tabela-cartoes tbody tr.linha-cartao > td { display: block; padding: 0 !important; text-align: left !important; border: 0; }
             .tabela-cartoes tbody tr.linha-cartao > td:first-child { grid-column: 1 / -1; }
+            .tabela-cartoes tbody tr.linha-cartao > td[data-rot="Status"] { grid-column: 1 / -1; }
             .tabela-cartoes tbody tr.linha-cartao > td[data-rot]::before {
                 content: attr(data-rot); display: block; margin-bottom: 2px;
                 font-size: 11px; line-height: 16px; color: #8b93a1;
@@ -3448,8 +3474,8 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 </div>
 
                 <!-- SEARCH TOOLBAR -->
-                <div class="flex items-center space-x-3 bg-gray-900/60 p-3 rounded-xl border border-gray-750">
-                    <div class="relative flex-1">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 bg-gray-900/60 p-3 rounded-xl border border-gray-750">
+                    <div class="relative sm:flex-1">
                         <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-2.5"></i>
                         <input type="text" id="matriz-search-input" onkeyup="filtrarMatrizEditais()" placeholder="Buscar matéria, assunto ou subassunto na matriz..." class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 pl-9 pr-3 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500">
                     </div>
@@ -5402,7 +5428,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 <span>Tema aleatório</span>
                             </button>
                         </div>
-                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                             <select id="disc-filtro-banca" onchange="renderDiscursivasListaEscolher()" class="bg-gray-900 border border-gray-700 rounded-lg py-2 px-2 text-white text-xs"><option value="">Banca (todas)</option></select>
                             <select id="disc-filtro-concurso" onchange="renderDiscursivasListaEscolher()" class="bg-gray-900 border border-gray-700 rounded-lg py-2 px-2 text-white text-xs"><option value="">Concurso (todos)</option></select>
                             <select id="disc-filtro-ano" onchange="renderDiscursivasListaEscolher()" class="bg-gray-900 border border-gray-700 rounded-lg py-2 px-2 text-white text-xs">
@@ -5467,7 +5493,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <textarea id="disc-tentativa-analise-ia" rows="4" placeholder="Cole aqui a devolutiva da IA sobre esta tentativa" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-white text-sm custom-scrollbar"></textarea>
                         </div>
 
-                        <button onclick="salvarTentativaDiscursiva()" class="w-full bg-purple-700 hover:bg-purple-600 text-white font-medium py-2.5 rounded-lg">Salvar tentativa</button>
+                        <button onclick="salvarTentativaDiscursiva()" class="btn-primary w-full">Salvar tentativa</button>
 
                         <div id="disc-tentativa-gabaritos" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-gray-700">
                             <div class="bg-gray-900/60 border border-gray-700 rounded-lg p-3">
@@ -5530,7 +5556,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <label class="block text-xs text-gray-400 mb-1">Padrão de resposta da IA (opcional, pode preencher depois)</label>
                             <textarea id="disc-tema-padrao-ia" rows="3" placeholder="Opcional" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-white text-sm custom-scrollbar"></textarea>
                         </div>
-                        <button onclick="salvarTemaDiscursiva()" class="w-full bg-purple-700 hover:bg-purple-600 text-white font-medium py-2.5 rounded-lg">Salvar tema</button>
+                        <button onclick="salvarTemaDiscursiva()" class="btn-primary w-full">Salvar tema</button>
                     </div>
 
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5">
@@ -5542,7 +5568,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 <!-- SUB TAB: VISÃO GERAL -->
                 <div id="sub-tab-disc-visao" class="hidden space-y-4">
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-4">
-                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <select id="disc-vg-filtro-banca" onchange="renderDiscursivasVisaoGeral()" class="bg-gray-900 border border-gray-700 rounded-lg py-2 px-2 text-white text-xs"><option value="">Banca (todas)</option></select>
                             <select id="disc-vg-filtro-concurso" onchange="renderDiscursivasVisaoGeral()" class="bg-gray-900 border border-gray-700 rounded-lg py-2 px-2 text-white text-xs"><option value="">Concurso (todos)</option></select>
                             <div class="flex items-center space-x-2 flex-wrap gap-2">
@@ -12747,7 +12773,7 @@ const reabrirResultadoSimulado = (simId) => {
                         // Build the header
                         let theadHtml = `<thead class="bg-gray-750 text-gray-300  font-mono border-b border-gray-700"><tr>`;
                         theadHtml += `<th class="col-sticky-materia p-3 sticky top-0 left-0 z-50 bg-gray-800 text-gray-200 font-medium border-b border-r border-gray-700 min-w-[290px] shadow-md">`;
-                        theadHtml += `<div class="flex items-center justify-between"><span>Matérias / Editais</span><span class="text-xxs text-gray-400 font-normal">(${concursos.length} editais)</span></div></th>`;
+                        theadHtml += `<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between"><span>Matérias / Editais</span><span class="text-xxs text-gray-400 font-normal whitespace-nowrap">(${concursos.length} editais)</span></div></th>`;
 
                         let colTotals = {};
 
@@ -13281,12 +13307,12 @@ tbodyHtml += `
                 const resumo = resumirEnunciadoDiscursiva(t.enunciado);
                 const linhaBancaConcurso = construirLinhaBancaConcursoDiscursiva(t);
                 return `
-                <div class="flex items-center justify-between bg-gray-900/50 rounded-lg px-3 py-2 gap-2">
-                    <div class="min-w-0 flex-1">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between bg-gray-900/50 rounded-lg px-3 py-2 gap-2">
+                    <div class="min-w-0 sm:flex-1">
                         <p class="text-sm text-gray-200 break-words">${resumo}${t.ano ? ' <span class="text-gray-500">(' + t.ano + ')</span>' : ''}</p>
                         <p class="text-xxs text-gray-500">${linhaBancaConcurso}</p>
                     </div>
-                    <div class="flex items-center gap-2 shrink-0">
+                    <div class="flex items-center justify-between gap-2 shrink-0">
                         <span class="text-xxs px-2 py-0.5 rounded-full border ${praticado ? 'bg-green-950 text-green-300 border-green-800' : 'bg-gray-800 text-gray-500 border-gray-700'}">${praticado ? qtd + ' tentativa' + (qtd > 1 ? 's' : '') : 'não praticado'}</span>
                         <button onclick="abrirTentativaDiscursiva(${t.id})" class="text-xs bg-gray-700 hover:bg-gray-600 text-gray-100 font-medium px-3 py-1.5 rounded-lg transition-colors">Praticar</button>
                     </div>
@@ -22557,7 +22583,7 @@ const loadAllData = () => {
                                         <td class="p-3 align-middle text-gray-400 break-words max-w-[200px] text-left">${obsCompacta(t.observacoes)}</td>
                                         <td class="p-3 text-center align-middle w-24">
                                             <div class="flex items-center justify-center space-x-1.5">
-                                                <button onclick="abrirEditarTarefaModal(${t.id})" class="text-yellow-600/50 hover:text-yellow-500 p-1.5 rounded transition" title="Editar">
+                                                <button onclick="abrirEditarTarefaModal(${t.id})" class="text-yellow-500 hover:text-yellow-500 p-1.5 rounded transition" title="Editar">
                                                     <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
                                                 </button>
                                                 <button onclick="excluirTarefa(${t.id})" class="text-red-400 hover:text-red-300 p-1.5 rounded transition" title="Excluir">
@@ -24393,7 +24419,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     matStore.getAll().onsuccess = (eM) => {
                         eM.target.result.forEach(m => {
                             matMap[m.id] = m;
-                            indexMateria[m.id] = m.nome;
+                            indexMateria[m.id] = String(m.nome || '').trim().replace(/\.$/, ''); // I27: sem o ponto final, só na tela
                         });
 
                         histStore.getAll().onsuccess = (eH) => {
