@@ -5317,20 +5317,22 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     </div>
                 </div>
 
+                <div id="ciclo-aba-lista" class="hidden"></div>
                 <div id="ciclo-aba-faltam" class="hidden"></div>
 
                 <div id="ciclo-aba-organizar" class="space-y-6 hidden">
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
                         <h3 class="text-[16px] leading-6 font-medium text-gray-100">Rodízio</h3>
                         <div class="flex flex-wrap items-end gap-4 mt-4">
-                            <div><label for="input-ciclo-tamanho-ativo" class="block text-xs text-gray-400 mb-2">Matérias por vez, no máximo</label><input type="number" id="input-ciclo-tamanho-ativo" min="1" class="w-32 bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></div>
-                            <div><label for="input-ciclo-atividade-cada" class="block text-xs text-gray-400 mb-2">Uma atividade a cada (turnos)</label><input type="number" id="input-ciclo-atividade-cada" min="0" class="w-32 bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></div>
+                            <div><label for="input-ciclo-tamanho-ativo" class="block text-xs text-gray-400 mb-2">Quantas matérias se revezam</label><input type="number" id="input-ciclo-tamanho-ativo" min="1" oninput="explicarRodizio()" class="w-32 bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></div>
+                            <div><label for="input-ciclo-atividade-cada" class="block text-xs text-gray-400 mb-2">Quantos turnos de matéria antes de cada atividade</label><input type="number" id="input-ciclo-atividade-cada" min="0" oninput="explicarRodizio()" class="w-32 bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></div>
                             <button type="button" onclick="salvarConfigCiclo()" class="btn-primary">Salvar</button>
                         </div>
+                        <div id="ciclo-rodizio-ajuda" class="text-sm text-gray-400 mt-4 space-y-1"></div>
                     </div>
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
                         <h3 class="text-[16px] leading-6 font-medium text-gray-100">Matérias</h3>
-                        <p class="text-sm text-gray-400 mt-1 mb-4">O peso é quantas vezes a matéria aparece em cada volta. A ordem desempata dentro da mesma fase</p>
+                        <p class="text-sm text-gray-400 mt-1 mb-4">O peso é quantas vezes a matéria aparece em cada volta. A ordem decide quem entra primeiro quando a prioridade é a mesma. Adiantar mantém a matéria no rodízio até acabarem os assuntos do edital</p>
                         <div id="container-ciclo-materias"></div>
                     </div>
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
@@ -25997,7 +25999,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
         const getTamanhoCicloAtivo = () => {
             const saved = localStorage.getItem('gabaritei_ciclo_tamanho_ativo');
             const num = parseInt(saved);
-            return (!isNaN(num) && num > 0) ? num : 3;
+            return (!isNaN(num) && num > 0) ? num : 6;
         };
 
         const adicionarColunaPersonalizadaCiclo = () => {
@@ -29625,8 +29627,8 @@ function initVesperaImagePasteListeners() {
         //   tipo 'materia'  ficha da matéria: ordem, peso, pausa e anotações
         //   com aulas       curso, sempre dentro de uma matéria (ou sozinho, se não tiver vínculo)
         //   sem aulas       atividade do rodízio; se tiver matéria vinculada, é linha antiga que só guarda anotações
-        const CICLO_FASE_AULAS = 99, CICLO_FASE_SEM_EDITAL = 98, CICLO_MINIMO_MATERIAS = 5;
-        let cicloAbaAtual = 'esteira', cicloDados = null, cicloAbertos = new Set();
+        const CICLO_FASE_AULAS = 99, CICLO_FASE_SEM_EDITAL = 98;
+        let cicloAbaAtual = 'esteira', cicloDados = null, cicloAbertos = new Set(), cicloFaseLista = null;
 
         const cicloFaixa = (c) => {
             const ini = Number.isInteger(c.aula_inicial) ? c.aula_inicial : 1;
@@ -29661,6 +29663,8 @@ function initVesperaImagePasteListeners() {
         };
         const cicloAssuntosDaAula = (mapa, c, n) => (c.nomes_link || []).flatMap(x => mapa.get(`${String(x).toLowerCase()}|${n}`) || []);
 
+        // Aula que falta e não entra junto com um assunto a estudar.
+        const cicloAulaAvulsa = (i) => i.status === 'Pendente' && !i.porVir.length;
         const montarCiclo = (d) => {
             const teste = criarFiltroMateriaTeste(d.materias);
             const assuntos = d.assuntos.filter(a => !teste.assunto(a));
@@ -29746,20 +29750,17 @@ function initVesperaImagePasteListeners() {
             const todos = [...grupos.values()].sort((a, b) => a.ordem - b.ordem || cicloOrdemNatural(a.nome, b.nome));
             const ativos = todos.filter(g => !g.pausada && g.fila.length);
             const faseDe = (g) => (g.fila.find(i => i.fase > 0) || { fase: CICLO_FASE_AULAS }).fase;
-            const faseAtual = ativos.length ? Math.min(...ativos.map(faseDe)) : CICLO_FASE_AULAS;
-            const vagas = getTamanhoCicloAtivo();
-            const pool = ativos.filter(g => g.fila[0].fase === 0 || faseDe(g) === faseAtual)
-                .sort((a, b) => (a.fila[0].fase ? 1 : 0) - (b.fila[0].fase ? 1 : 0) || a.ordem - b.ordem).slice(0, vagas);
-            // Com poucas matérias na fase, entram as primeiras da fase seguinte para o rodízio não repetir sempre as mesmas.
-            ativos.filter(g => !pool.includes(g)).sort((a, b) => faseDe(a) - faseDe(b) || a.ordem - b.ordem)
-                .slice(0, Math.max(0, Math.min(CICLO_MINIMO_MATERIAS, vagas) - pool.length)).forEach(g => pool.push(g));
+            ativos.forEach(g => { g.adiantada = !!(g.ficha && g.ficha.adiantada) && faseDe(g) < CICLO_FASE_SEM_EDITAL; });
+            // O número escolhido é sempre preenchido: adiantadas, começadas e depois a próxima prioridade, na ordem das matérias.
+            const vezDeEntrar = (g) => g.adiantada ? -1 : g.fila[0].fase === 0 ? 0 : faseDe(g);
+            const pool = ativos.slice().sort((a, b) => vezDeEntrar(a) - vezDeEntrar(b) || a.ordem - b.ordem).slice(0, getTamanhoCicloAtivo());
             fases.forEach(f => {
                 f.assuntos = ativos.reduce((s, g) => s + g.fila.filter(i => i.tipo === 'assunto' && i.faseReal === f.id).length, 0);
-                f.aulas = ativos.reduce((s, g) => s + g.fila.filter(i => i.tipo === 'aula' && i.fase === f.id).length, 0);
+                f.aulas = f.id === CICLO_FASE_AULAS ? ativos.reduce((s, g) => s + g.aulas.filter(cicloAulaAvulsa).length, 0) : 0;
             });
             const atividades = linhas.filter(l => cicloTipo(l) === 'atividade' && !l.zerada && l.status !== 'Concluida');
             return {
-                grupos: todos, pool, fases: fases.filter(f => f.assuntos + f.aulas > 0 || f.id === faseAtual), faseAtual, faseDe, mapa,
+                grupos: todos, pool, fases, faseDe, mapa,
                 atividades, rodizio: atividades.filter(l => !l.pausada), antigas: linhas.filter(l => cicloTipo(l) === 'antiga'), cursos: linhas.filter(l => cicloTipo(l) === 'curso')
             };
         };
@@ -29964,13 +29965,24 @@ function initVesperaImagePasteListeners() {
             await gravarAulaCiclo(cursoId, n, { status: 'Pendente', em_andamento: true, data_conclusao: null });
             cicloIrPara(chave);
         };
-        window.cicloIrPara = async (chave) => {
+        window.cicloIrPara = async (chave, assuntoId) => {
             await salvarNotasCiclo();
-            gravarVezDoCiclo(Object.assign(lerVezDoCiclo(), { modo: 'm', atual: chave, fixo: chave, assunto: null }));
+            gravarVezDoCiclo(Object.assign(lerVezDoCiclo(), { modo: 'm', atual: chave, fixo: chave, assunto: assuntoId || null }));
             cicloAba('esteira');
             window.scrollTo({ top: 0, behavior: 'smooth' });
         };
         window.cicloAba = (aba) => { cicloAbaAtual = aba; return renderCicloEstudos(); };
+        window.cicloAbrirLista = async (fase) => {
+            await salvarNotasCiclo();
+            if (fase === CICLO_FASE_AULAS) await cicloAba('faltam');
+            else {
+                cicloFaseLista = fase;
+                const gs = cicloAssuntosDaFase(fase);
+                if (gs.reduce((s, x) => s + x.itens.length, 0) <= 12) gs.forEach(x => cicloAbertos.add(`l${fase}-${x.g.chave}`));
+                await cicloAba('lista');
+            }
+            window.scrollTo({ top: 0 });
+        };
 
         // ----- Ações de Organizar -----
         window.cicloMoverMateria = async (chave, passo) => {
@@ -29986,7 +29998,7 @@ function initVesperaImagePasteListeners() {
             if (!g || !g.ficha) return;
             if ('peso' in campos) campos.peso = Math.min(10, Math.max(1, parseInt(campos.peso) || 1));
             await gravarLinhaCiclo(g.ficha.id, campos);
-            showToast('peso' in campos ? `${g.nome}: ${campos.peso} ${plw(campos.peso, 'turno', 'turnos')} por volta` : campos.pausada ? `${g.nome} saiu do rodízio` : `${g.nome} voltou ao rodízio`, 'success');
+            showToast('adiantada' in campos ? (campos.adiantada ? `${g.nome} fica no rodízio até acabarem os assuntos do edital` : `${g.nome} voltou à ordem normal`) : 'peso' in campos ? `${g.nome}: ${campos.peso} ${plw(campos.peso, 'turno', 'turnos')} por volta` : campos.pausada ? `${g.nome} saiu do rodízio` : `${g.nome} voltou ao rodízio`, 'success');
             renderCicloEstudos();
         };
         window.cicloMoverAtividade = async (id, passo) => {
@@ -30014,6 +30026,15 @@ function initVesperaImagePasteListeners() {
             localStorage.setItem('gabaritei_ciclo_atividade_cada', n);
             showToast('Rodízio ajustado', 'success');
             renderCicloEstudos();
+        };
+
+        window.explicarRodizio = () => {
+            const v = parseInt(document.getElementById('input-ciclo-tamanho-ativo').value, 10), n = parseInt(document.getElementById('input-ciclo-atividade-cada').value, 10);
+            const nomes = cicloDados.fases.filter(f => f.id < CICLO_FASE_SEM_EDITAL).map(f => f.nome.charAt(0).toLowerCase() + f.nome.slice(1));
+            const turnos = !(n >= 0) ? '' : n === 0 ? 'Nenhuma atividade entra no rodízio' : `Ordem dos turnos: ${n <= 6 ? 'matéria, '.repeat(n) : `${n} matérias, `}atividade`;
+            document.getElementById('ciclo-rodizio-ajuda').innerHTML = [
+                v > 0 ? `${v === 1 ? 'Fica sempre 1 matéria' : `Ficam sempre ${v} matérias`} no rodízio: as adiantadas, as que têm aula começada e depois a próxima prioridade${nomes.length ? ` (${escHtml(nomes.join(', '))})` : ''}` : '', turnos
+            ].filter(Boolean).map(t => `<p>${t}</p>`).join('');
         };
 
         const cicloCampo = (id) => document.getElementById(id);
@@ -30075,7 +30096,7 @@ function initVesperaImagePasteListeners() {
         // ----- Desenho -----
         const cicloFaseNome = (id) => id === 0 ? 'Em andamento' : ((cicloDados.fases.find(f => f.id === id) || {}).nome || 'Aulas que faltam');
         const cicloTituloItem = (i) => i.tipo === 'assunto' ? nomeCompletoAssunto(i.a) : i.tipo === 'aula' ? (i.titulo || `Aula ${cicloDois(i.n)}`) : i.l.nome;
-        const cicloOrigemItem = (i) => i.tipo === 'aula' ? `${cicloNomeAula(i.c, i.n)}${i.andamento ? ' · começada' : ''}` : i.fecha ? 'Em fechamento' : cicloFaseNome(i.fase);
+        const cicloOrigemItem = (i, g) => i.tipo === 'aula' ? `${cicloNomeAula(i.c, i.n)}${i.andamento ? ' · começada' : ''}` : i.fecha ? 'Em fechamento' : `${cicloFaseNome(i.fase)}${g && g.adiantada && i.fase > 1 && i.fase < CICLO_FASE_SEM_EDITAL ? ' · adiantada' : ''}`;
         const cicloAvisoVisto = (i) => {
             if (!i.visto || i.andamento) return '';
             // Aulas seguidas do mesmo curso saem juntas: "RFB Leg. Tributária Aula 03, 04 e 05"
@@ -30095,18 +30116,42 @@ function initVesperaImagePasteListeners() {
         ].filter(Boolean).join('');
         const cicloBotaoIcone = (icone, titulo, acao, extra) => `<button type="button" onclick="${acao}" title="${titulo}" aria-label="${titulo}" ${extra || ''} class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-100 hover:bg-gray-700 transition-colors shrink-0 disabled:opacity-30 disabled:pointer-events-none"><i data-lucide="${icone}" class="w-4 h-4"></i></button>`;
 
-        const cicloHtmlFases = () => `
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 border-b border-gray-700 pb-5 mb-5">
-                ${cicloDados.fases.map(f => {
-                    const agora = f.id === cicloDados.faseAtual, partes = [];
-                    if (f.assuntos) partes.push(`${f.assuntos} ${plw(f.assuntos, 'assunto', 'assuntos')}`);
-                    if (f.aulas) partes.push(`${f.aulas} ${plw(f.aulas, 'aula', 'aulas')}`);
-                    return `<div class="min-w-0 border-l-2 pl-3" style="border-color:${agora ? 'var(--gold)' : 'var(--line-strong)'}">
-                        <p class="text-xs ${agora ? 'text-gray-100' : 'text-gray-400'}">${escHtml(f.nome)}</p>
-                        <p class="text-sm mt-1 ${agora ? 'text-gray-100 font-medium' : 'text-gray-400'}">${partes.join(' e ') || 'Concluída'}</p>
-                    </div>`;
-                }).join('')}
+        const cicloHtmlFases = () => {
+            const l = cicloDados.fases.filter(f => f.assuntos + f.aulas > 0);
+            if (!l.length) return '';
+            return `<div class="border-b border-gray-700 pb-5 mb-5">
+                <h3 class="text-sm font-normal text-gray-400 mb-3">O que falta estudar</h3>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${l.map(f => `
+                    <button type="button" onclick="cicloAbrirLista(${f.id})" class="min-w-0 text-left rounded-lg bg-gray-900 hover:bg-gray-700 transition-colors px-3 sm:px-4 py-3 flex items-center gap-2">
+                        <span class="min-w-0 flex-1"><span class="block text-xs text-gray-400 break-words">${escHtml(f.nome)}</span><span class="block text-sm mt-1 text-gray-100 font-medium">${f.aulas ? `${f.aulas} ${plw(f.aulas, 'aula', 'aulas')}` : `${f.assuntos} ${plw(f.assuntos, 'assunto', 'assuntos')}`}</span></span>
+                        <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400 shrink-0"></i>
+                    </button>`).join('')}</div>
             </div>`;
+        };
+        const cicloAssuntosDaFase = (fase) => cicloDados.grupos.filter(g => !g.pausada)
+            .map(g => ({ g, itens: g.fila.filter(i => i.tipo === 'assunto' && i.faseReal === fase) })).filter(x => x.itens.length);
+        const cicloHtmlLista = (fase) => {
+            const gs = cicloAssuntosDaFase(fase), total = gs.reduce((s, x) => s + x.itens.length, 0);
+            return `<div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
+                <button type="button" onclick="cicloAba('esteira')" class="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-gray-200 transition-colors py-2 -mt-2 mb-2"><i data-lucide="arrow-left" class="w-4 h-4"></i>Voltar para Agora</button>
+                <h3 class="text-[16px] leading-6 font-medium text-gray-100">${escHtml(cicloFaseNome(fase))}: ${total} ${plw(total, 'assunto', 'assuntos')} a estudar</h3>
+                <p class="text-sm text-gray-400 mt-1">Estudar agora abre o assunto sem mudar a ordem do rodízio</p>
+                <div class="divide-y divide-gray-700 border-t border-gray-700 mt-5">${gs.map(({ g, itens }) => `
+                    <details data-ciclo-aberto="l${fase}-${g.chave}" ${cicloAbertos.has(`l${fase}-${g.chave}`) ? 'open' : ''}>
+                        <summary class="cursor-pointer py-4 flex items-center gap-4 list-none [&::-webkit-details-marker]:hidden">
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400 shrink-0 ciclo-seta"></i>
+                            <span class="min-w-0 flex-1"><span class="block text-sm text-gray-100 break-words">${escHtml(g.nome)}</span>${cicloDados.pool.includes(g) ? '<span class="block text-xs text-gray-400 mt-1">No rodízio agora</span>' : ''}</span>
+                            <span class="text-xs text-gray-400 whitespace-nowrap">${itens.length} ${plw(itens.length, 'assunto', 'assuntos')}</span>
+                        </summary>
+                        <ul class="divide-y divide-gray-700 pb-3 sm:pl-8">${itens.map(i => `
+                            <li class="py-4 flex flex-col md:flex-row md:items-center gap-x-4 gap-y-3">
+                                <div class="min-w-0 md:flex-1"><p class="text-sm text-gray-200 break-words">${escHtml(cicloTituloItem(i))}</p>${i.fecha ? '<p class="text-xs text-gray-400 mt-1">Em fechamento</p>' : ''}
+                                    <div class="flex flex-wrap gap-2 mt-3 [&_a]:max-w-full [&_a]:whitespace-normal">${linksDoAssunto(i.a).map(k => renderBotaoSecundario('external-link', escHtml(k.nome), { href: escHtml(k.url), rel: 'noopener noreferrer' })).join('') || '<span class="text-xs text-gray-400">Sem aula cadastrada</span>'}</div></div>
+                                <button type="button" onclick="cicloIrPara('${g.chave}', ${i.a.id})" class="${classeBotao} shrink-0 self-start md:self-center"><i data-lucide="play" class="w-4 h-4"></i>Estudar agora</button>
+                            </li>`).join('')}</ul>
+                    </details>`).join('') || '<p class="text-sm text-gray-400 py-4">Nenhum assunto a estudar nesta lista</p>'}</div>
+            </div>`;
+        };
 
         const cicloHtmlFechamento = (a, questoes) => {
             const temResumo = !!String(a.html_conteudo || '').trim();
@@ -30161,7 +30206,7 @@ function initVesperaImagePasteListeners() {
                     <div class="min-w-0">
                         <p class="text-sm text-gray-400">${atividade ? 'Atividade do rodízio' : escHtml(g.nome)}</p>
                         <h3 class="text-xl sm:text-2xl leading-8 font-medium text-gray-100 mt-1 break-words">${escHtml(cicloTituloItem(item))}</h3>
-                        ${atividade ? '' : `<p class="text-sm text-gray-400 mt-1">${escHtml(cicloOrigemItem(item))}</p>`}
+                        ${atividade ? '' : `<p class="text-sm text-gray-400 mt-1">${escHtml(cicloOrigemItem(item, g))}</p>`}
                     </div>
                     <div class="flex flex-wrap items-center gap-2 md:justify-end md:max-w-[45%] min-w-0 [&_a]:max-w-full [&_a]:whitespace-normal">${links}${nb ? renderBotaoNotebookLM(nb) : ''}</div>
                 </div>
@@ -30193,7 +30238,7 @@ function initVesperaImagePasteListeners() {
                 <li class="py-3 flex items-center gap-4">
                     <span class="w-6 text-right font-mono text-xs text-gray-500 shrink-0">${k + 1}</span>
                     <div class="min-w-0 flex-1"><p class="text-sm text-gray-100 break-words">${escHtml(i.tipo === 'atividade' ? i.l.nome : i.g.nome)}</p>
-                        <p class="text-xs text-gray-400 mt-1 break-words">${i.tipo === 'atividade' ? 'Atividade' : escHtml(`${cicloTituloItem(i)} · ${cicloOrigemItem(i)}`)}</p></div>
+                        <p class="text-xs text-gray-400 mt-1 break-words">${i.tipo === 'atividade' ? 'Atividade' : escHtml(`${cicloTituloItem(i)} · ${cicloOrigemItem(i, i.g)}`)}</p></div>
                     ${i.tipo === 'atividade' ? '' : cicloBotaoIcone('play', `Estudar ${escHtml(i.g.nome)} agora`, `cicloIrPara('${i.g.chave}')`)}
                 </li>`).join('')}</ol>`;
         };
@@ -30221,10 +30266,13 @@ function initVesperaImagePasteListeners() {
         };
         const cicloHtmlFaltam = () => {
             const gs = cicloDados.grupos.filter(g => g.cursos.length).map(g => ({ g, falta: g.aulas.filter(x => x.status === 'Pendente') }));
-            const total = gs.reduce((s, x) => s + x.falta.length, 0), novas = gs.reduce((s, x) => s + x.falta.filter(i => !i.visto && !i.porVir.length).length, 0), com = gs.reduce((s, x) => s + x.falta.filter(i => i.porVir.length).length, 0);
+            const todas = gs.flatMap(x => x.falta.map(i => ({ i, fora: x.g.pausada })));
+            const avulsas = todas.filter(x => !x.fora && cicloAulaAvulsa(x.i)), total = avulsas.length, vistas = avulsas.filter(x => x.i.visto).length;
+            const com = todas.filter(x => x.i.porVir.length).length, fora = todas.length - total - com;
+            const alem = [com ? `${com} ${plw(com, 'entra', 'entram')} junto com um assunto a estudar` : '', fora ? `${fora} ${plw(fora, 'é', 'são')} de matéria fora do rodízio` : ''].filter(Boolean).join(' e ');
             return `<div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
                 <h3 class="text-[16px] leading-6 font-medium text-gray-100">${total} ${plw(total, 'aula falta', 'aulas faltam')}</h3>
-                <p class="text-sm text-gray-400 mt-1">${com} entram junto com um assunto a estudar, ${novas} são de tema novo e ${total - com - novas} de tema já estudado em outro curso</p>
+                <p class="text-sm text-gray-400 mt-1">${total - vistas} de tema novo e ${vistas} de tema já estudado em outro curso${alem ? `. Além dessas, ${alem}` : ''}</p>
                 <div class="divide-y divide-gray-700 border-t border-gray-700 mt-5">${gs.map(({ g, falta }) => `
                     <details data-ciclo-aberto="${g.chave}" ${cicloAbertos.has(g.chave) ? 'open' : ''}>
                         <summary class="cursor-pointer py-4 flex items-center gap-4 list-none [&::-webkit-details-marker]:hidden">
@@ -30244,10 +30292,10 @@ function initVesperaImagePasteListeners() {
             return {
                 materias: tabela(th('Matéria') + th('Peso') + th('Assuntos a estudar') + th('Aulas na fila') + th('', 'text-right'), mats.map((g, i) => {
                     const ass = g.fila.filter(x => x.tipo === 'assunto').length, au = g.fila.length - ass;
-                    return `<tr class="linha-ciclo ${g.pausada ? 'opacity-60' : ''}"><td class="p-3 celula-titulo text-gray-100"><span class="break-words">${escHtml(g.nome)}</span><span class="block text-xs text-gray-400 mt-1">${g.pausada ? `Fora do rodízio${g.motivo ? `: ${escHtml(g.motivo)}` : ''}` : cicloDados.pool.includes(g) ? 'No rodízio agora' : g.fila.length ? escHtml(cicloFaseNome(cicloDados.faseDe(g))) : 'Fila vazia'}</span></td>
+                    return `<tr class="linha-ciclo ${g.pausada ? 'opacity-60' : ''}"><td class="p-3 celula-titulo text-gray-100"><span class="break-words">${escHtml(g.nome)}</span><span class="block text-xs text-gray-400 mt-1">${g.pausada ? `Fora do rodízio${g.motivo ? `: ${escHtml(g.motivo)}` : ''}` : cicloDados.pool.includes(g) ? `No rodízio agora${g.adiantada ? ' · adiantada' : ''}` : g.fila.length ? escHtml(cicloFaseNome(cicloDados.faseDe(g))) : 'Fila vazia'}</span></td>
                         <td class="p-3" data-rot="Peso"><input type="number" min="1" max="10" value="${g.peso}" aria-label="Peso de ${escHtml(g.nome)}" onchange="cicloAjustarMateria('${g.chave}', { peso: this.value })" class="w-16 bg-gray-900 border border-gray-700 rounded-lg py-2 px-2 text-center text-sm text-white"></td>
                         <td class="p-3 tabular-nums" data-rot="Assuntos a estudar">${ass}</td><td class="p-3 tabular-nums" data-rot="Aulas na fila">${au}</td>
-                        <td class="p-3 celula-larga"><div class="flex justify-end">${cicloBotaoIcone('arrow-up-to-line', 'Levar para o topo', `cicloMoverMateria('${g.chave}', 'topo')`, i ? '' : 'disabled')}${cicloBotaoIcone('arrow-up', 'Subir', `cicloMoverMateria('${g.chave}', -1)`, i ? '' : 'disabled')}${cicloBotaoIcone('arrow-down', 'Descer', `cicloMoverMateria('${g.chave}', 1)`, i < mats.length - 1 ? '' : 'disabled')}${g.pausada ? cicloBotaoIcone('play', 'Voltar ao rodízio', `cicloAjustarMateria('${g.chave}', { pausada: false, motivo_pausa: '' })`) : cicloBotaoIcone('pause', 'Tirar do rodízio', `cicloAjustarMateria('${g.chave}', { pausada: true })`)}</div></td></tr>`;
+                        <td class="p-3 celula-larga"><div class="flex justify-end items-center">${!g.pausada && g.fila.length && cicloDados.faseDe(g) < CICLO_FASE_SEM_EDITAL ? `<button type="button" onclick="cicloAjustarMateria('${g.chave}', { adiantada: ${!g.adiantada} })" class="text-xs text-gray-300 hover:text-white bg-gray-700 hover:bg-gray-600 rounded-lg px-3 py-2 mr-2 ml-2 sm:ml-0 transition-colors whitespace-nowrap">${g.adiantada ? 'Não adiantar' : 'Adiantar'}</button>` : ''}${cicloBotaoIcone('arrow-up-to-line', 'Levar para o topo', `cicloMoverMateria('${g.chave}', 'topo')`, i ? '' : 'disabled')}${cicloBotaoIcone('arrow-up', 'Subir', `cicloMoverMateria('${g.chave}', -1)`, i ? '' : 'disabled')}${cicloBotaoIcone('arrow-down', 'Descer', `cicloMoverMateria('${g.chave}', 1)`, i < mats.length - 1 ? '' : 'disabled')}${g.pausada ? cicloBotaoIcone('play', 'Voltar ao rodízio', `cicloAjustarMateria('${g.chave}', { pausada: false, motivo_pausa: '' })`) : cicloBotaoIcone('pause', 'Tirar do rodízio', `cicloAjustarMateria('${g.chave}', { pausada: true })`)}</div></td></tr>`;
                 }).join('')),
                 atividades: cicloDados.atividades.length ? tabela(th('Atividade') + th('', 'text-right'), cicloDados.atividades.map((l, i, t) => `<tr class="linha-ciclo ${l.pausada ? 'opacity-60' : ''}"><td class="p-3 celula-titulo text-gray-100">${escHtml(l.nome)}${l.pausada ? '<span class="block text-xs text-gray-400 mt-1">Fora do rodízio</span>' : ''}</td>
                     <td class="p-3 celula-larga"><div class="flex justify-end">${cicloBotaoIcone('arrow-up', 'Subir', `cicloMoverAtividade(${l.id}, -1)`, i ? '' : 'disabled')}${cicloBotaoIcone('arrow-down', 'Descer', `cicloMoverAtividade(${l.id}, 1)`, i < t.length - 1 ? '' : 'disabled')}${l.pausada ? cicloBotaoIcone('play', 'Voltar ao rodízio', `cicloPausarAtividade(${l.id}, false)`) : cicloBotaoIcone('pause', 'Tirar do rodízio', `cicloPausarAtividade(${l.id}, true)`)}${cicloBotaoIcone('pencil', 'Editar', `editarLinhaCiclo(${l.id})`)}${cicloBotaoIcone('trash-2', 'Excluir', `excluirLinhaCiclo(${l.id})`)}</div></td></tr>`).join('')) : '<p class="text-sm text-gray-400">Nenhuma atividade cadastrada</p>',
@@ -30285,9 +30333,14 @@ function initVesperaImagePasteListeners() {
                 b.classList.toggle('seg-on', on); b.setAttribute('aria-pressed', on);
                 document.getElementById(`ciclo-aba-${a}`).classList.toggle('hidden', !on);
             });
+            document.getElementById('ciclo-aba-lista').classList.toggle('hidden', cicloAbaAtual !== 'lista');
             if (cicloAbaAtual === 'esteira') {
                 document.getElementById('card-aula-esteira-container').innerHTML = cicloHtmlCartao(item, vez, questoes);
                 document.getElementById('container-fila-ciclo').innerHTML = cicloHtmlProximos(vez);
+            } else if (cicloAbaAtual === 'lista') {
+                const caixa = document.getElementById('ciclo-aba-lista');
+                caixa.innerHTML = cicloHtmlLista(cicloFaseLista);
+                caixa.querySelectorAll('details[data-ciclo-aberto]').forEach(ligarDobraCiclo);
             } else if (cicloAbaAtual === 'faltam') {
                 const caixa = document.getElementById('ciclo-aba-faltam');
                 caixa.innerHTML = cicloHtmlFaltam();
@@ -30302,6 +30355,7 @@ function initVesperaImagePasteListeners() {
                 document.getElementById('ciclo-antigas-qtd').textContent = dados.antigas.length;
                 document.getElementById('input-ciclo-tamanho-ativo').value = getTamanhoCicloAtivo();
                 document.getElementById('input-ciclo-atividade-cada').value = getCicloIntervaloAtividade();
+                explicarRodizio();
                 if (!document.getElementById('input-ciclo-materia-id').value) renderInputsColunasCustomForm(dados.colunas);
                 renderBadgesColunasCustom(dados.colunas);
                 renderSelectMatOficiaisCiclo(d.materias);
