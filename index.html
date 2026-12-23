@@ -5574,7 +5574,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <div class="bg-gray-900/60 rounded-lg p-3"><p class="text-xxs text-gray-500 mb-1">Já praticados</p><p class="text-2xl font-medium text-white" id="disc-vg-prat">0</p></div>
                             <div class="bg-gray-900/60 rounded-lg p-3"><p class="text-xxs text-gray-500 mb-1">Tentativas</p><p class="text-2xl font-medium text-white" id="disc-vg-tent">0</p></div>
                             <div class="bg-gray-900/60 rounded-lg p-3"><p class="text-xxs text-gray-500 mb-1">Nota média</p><p class="text-2xl font-medium text-white" id="disc-vg-nota">—</p></div>
-                            <div class="bg-gray-900/60 rounded-lg p-3"><p class="text-xxs text-gray-500 mb-1">Tempo total</p><p class="text-2xl font-medium text-white" id="disc-vg-tempo-total">—</p></div>
+                            <div class="col-span-2 sm:col-span-1 bg-gray-900/60 rounded-lg p-3"><p class="text-xxs text-gray-500 mb-1">Tempo fazendo discursivas</p><p class="text-2xl font-medium text-white" id="disc-vg-tempo-total">—</p></div>
                         </div>
                         <div>
                             <p class="text-xxs text-gray-500 mb-2">Por concurso</p>
@@ -7597,7 +7597,7 @@ const initDB = () => {
                 {
                     const [ano, mes, dia] = getTodayStr().split('-').map(Number);
                     document.getElementById('header-date').innerText = new Date(ano, mes - 1, dia)
-                        .toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+                        .toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
                 }
 
                 // Initialize study date input to today
@@ -8236,7 +8236,7 @@ const initDB = () => {
             const vesperaContentDiv = document.getElementById('teoria-vespera-box-content');
             if (vesperaContentDiv) {
                 if (ass.resumo_vespera && ass.resumo_vespera.trim() !== '') {
-                    vesperaContentDiv.innerHTML = ass.resumo_vespera;
+                    vesperaContentDiv.innerHTML = ass.resumo_vespera; ajustarTitulosDeTabela(vesperaContentDiv);
                 } else {
                     vesperaContentDiv.innerHTML = '<p class="text-gray-500">Nenhum resumo de véspera cadastrado ainda. Clique em <strong>Editar Véspera</strong> para adicionar macetes, prazos e decorebas</p>';
                 }
@@ -13279,12 +13279,12 @@ tbodyHtml += `
             container.innerHTML = temas.map(t => {
                 const qtd = contarTentativasTemaDiscursiva(t.id);
                 const praticado = qtd > 0;
-                const resumo = (t.enunciado || '').slice(0, 70) + ((t.enunciado || '').length > 70 ? '...' : '');
+                const resumo = resumirEnunciadoDiscursiva(t.enunciado);
                 const linhaBancaConcurso = construirLinhaBancaConcursoDiscursiva(t);
                 return `
                 <div class="flex items-center justify-between bg-gray-900/50 rounded-lg px-3 py-2 gap-2">
                     <div class="min-w-0 flex-1">
-                        <p class="text-sm text-gray-200 truncate">${resumo}${t.ano ? ' <span class="text-gray-500">(' + t.ano + ')</span>' : ''}</p>
+                        <p class="text-sm text-gray-200 break-words">${resumo}${t.ano ? ' <span class="text-gray-500">(' + t.ano + ')</span>' : ''}</p>
                         <p class="text-xxs text-gray-500">${linhaBancaConcurso}</p>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
@@ -13397,7 +13397,13 @@ tbodyHtml += `
         }
         window.copiarPromptCorrecaoDiscursiva = copiarPromptCorrecaoDiscursiva;
 
-        function salvarTentativaDiscursiva() {
+        let salvandoTentativaDiscursiva = false;
+        async function salvarTentativaDiscursiva() {
+            if (salvandoTentativaDiscursiva) return;
+            salvandoTentativaDiscursiva = true;
+            try { await gravarTentativaDiscursiva(); } finally { salvandoTentativaDiscursiva = false; }
+        }
+        async function gravarTentativaDiscursiva() {
             const temaId = Number(document.getElementById('disc-tentativa-tema-id-atual').value);
             const editId = document.getElementById('disc-tentativa-edit-id').value;
             const resposta = (document.getElementById('disc-tentativa-resposta').value || '').trim();
@@ -13422,24 +13428,46 @@ tbodyHtml += `
             if (editId) {
                 tentativa.id = Number(editId);
                 const existente = discursivasCache.tentativas.find(x => Number(x.id) === Number(editId));
-                if (existente) tentativa.data = existente.data;
+                if (existente) { tentativa.data = existente.data; tentativa.tempo_ja_gravado = existente.tempo_ja_gravado || false; }
             }
 
-            const tx = db.transaction(['discursivas_tentativas'], 'readwrite');
-            tx.objectStore('discursivas_tentativas').put(tentativa).onsuccess = () => {
-                showToast('Tentativa salva', 'success');
-                const t = discursivasCache.temas.find(x => Number(x.id) === temaId);
-                const gabaritosBlock = document.getElementById('disc-tentativa-gabaritos');
-                if (gabaritosBlock) gabaritosBlock.classList.remove('hidden');
-                const elBanca = document.getElementById('disc-tentativa-gabarito-banca');
-                if (elBanca) elBanca.innerText = (t && t.gabarito_banca) ? t.gabarito_banca : 'Não cadastrado para este tema.';
-                const elIa = document.getElementById('disc-tentativa-gabarito-ia');
-                if (elIa) elIa.innerText = (t && t.padrao_ia) ? t.padrao_ia : 'Não cadastrado para este tema.';
-                carregarDadosDiscursivas(() => {
-                    renderDiscTentativaHistorico(temaId);
-                    renderDiscursivasListaEscolher();
-                });
-            };
+            const minutos = parseTempoGastoMinutos(tempo);
+            if (tempo && !(minutos > 0)) { showToast('Não entendi o tempo gasto. Escreva como 32 min ou 1h20', 'warning', 6000); return; }
+            const dia = diaLocal(tentativa.data);
+            const { materia, horas } = await lerTempoDiscursiva();
+            const ligada = tentativa.id ? horas.find(h => Number(h.tentativa_id) === tentativa.id) : null;
+            if (minutos > 0 && materia && !ligada && !tentativa.tempo_ja_gravado) {
+                const jaTem = horas.filter(h => Number(h.materia_id) === Number(materia.id) && !h.tentativa_id && diaLocal(h.data) === dia).reduce((t, h) => t + (Number(h.minutos) || 0), 0);
+                const escolha = jaTem > 0 ? await perguntarTempoRepetido(jaTem, dia) : 'outro';
+                if (!escolha) return;
+                tentativa.tempo_ja_gravado = escolha === 'mesmo';
+            }
+            if (!(minutos > 0)) tentativa.tempo_ja_gravado = false;
+
+            const loja = (n) => db.transaction([n], 'readwrite').objectStore(n);
+            const novoId = await concluirPedido(tentativa.id ? loja('discursivas_tentativas').put(tentativa) : loja('discursivas_tentativas').add(tentativa));
+            const tentativaId = Number(tentativa.id || novoId);
+            // Salvar de novo sem fechar o painel corrige a mesma tentativa, em vez de criar outra.
+            document.getElementById('disc-tentativa-edit-id').value = tentativaId;
+            let somou = false;
+            if (materia && minutos > 0 && !tentativa.tempo_ja_gravado) {
+                somou = true;
+                if (ligada) await concluirPedido(loja('horas_estudo').put(Object.assign({}, ligada, { minutos, data: dia, materia_id: Number(materia.id) })));
+                else await concluirPedido(loja('horas_estudo').add({ data: dia, minutos, materia_id: Number(materia.id), categoria_custom: null, tentativa_id: tentativaId }));
+            } else if (ligada) await concluirPedido(loja('horas_estudo').delete(ligada.id));
+            showToast(somou ? `Tentativa salva. ${minutos} min em ${materia.nome}` : 'Tentativa salva', 'success');
+            const t = discursivasCache.temas.find(x => Number(x.id) === temaId);
+            const gabaritosBlock = document.getElementById('disc-tentativa-gabaritos');
+            if (gabaritosBlock) gabaritosBlock.classList.remove('hidden');
+            const elBanca = document.getElementById('disc-tentativa-gabarito-banca');
+            if (elBanca) elBanca.innerText = (t && t.gabarito_banca) ? t.gabarito_banca : 'Não cadastrado para este tema.';
+            const elIa = document.getElementById('disc-tentativa-gabarito-ia');
+            if (elIa) elIa.innerText = (t && t.padrao_ia) ? t.padrao_ia : 'Não cadastrado para este tema.';
+            carregarDadosDiscursivas(() => {
+                renderDiscTentativaHistorico(temaId);
+                renderDiscursivasListaEscolher();
+            });
+            loadAllData();
         }
         window.salvarTentativaDiscursiva = salvarTentativaDiscursiva;
 
@@ -13489,11 +13517,15 @@ tbodyHtml += `
         window.editarTentativaDiscursiva = editarTentativaDiscursiva;
 
         function excluirTentativaDiscursiva(id, temaId) {
-            const ok = confirm('Excluir esta tentativa? Essa ação não pode ser desfeita.');
+            const ok = confirm('Excluir esta tentativa? O tempo dela também sai do tempo de estudo. Essa ação não pode ser desfeita.');
             if (!ok) return;
             const tx = db.transaction(['discursivas_tentativas'], 'readwrite');
-            tx.objectStore('discursivas_tentativas').delete(Number(id)).onsuccess = () => {
-                showToast('Tentativa excluída.', 'success');
+            tx.objectStore('discursivas_tentativas').delete(Number(id)).onsuccess = async () => {
+                await apagarTempoDasTentativas([Number(id)]);
+                const emEdicao = document.getElementById('disc-tentativa-edit-id');
+                if (Number(emEdicao.value) === Number(id)) emEdicao.value = '';
+                showToast('Tentativa excluída', 'success');
+                loadAllData();
                 carregarDadosDiscursivas(() => {
                     renderDiscTentativaHistorico(temaId);
                     renderDiscursivasListaEscolher();
@@ -13596,11 +13628,11 @@ tbodyHtml += `
             }
             container.innerHTML = temas.map(t => {
                 const linhaBancaConcurso = construirLinhaBancaConcursoDiscursiva(t);
-                const enunciadoResumo = (t.enunciado || '').slice(0, 90) + ((t.enunciado || '').length > 90 ? '...' : '');
+                const enunciadoResumo = resumirEnunciadoDiscursiva(t.enunciado);
                 return `
                 <div class="flex items-center justify-between bg-gray-900/50 rounded-lg px-3 py-2 gap-2">
                     <div class="min-w-0 flex-1">
-                        <p class="text-sm text-gray-200 truncate">${enunciadoResumo}</p>
+                        <p class="text-sm text-gray-200 break-words">${enunciadoResumo}</p>
                         <p class="text-xxs text-gray-500">${linhaBancaConcurso || 'Sem banca/concurso'}${t.ano ? ' · ' + t.ano : ''}</p>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
@@ -13638,6 +13670,7 @@ tbodyHtml += `
         function excluirTemaDiscursiva(id) {
             const ok = confirm('Excluir este tema vai apagar também todas as tentativas registradas para ele. Essa ação não pode ser desfeita. Deseja continuar?');
             if (!ok) return;
+            const idsTentativas = discursivasCache.tentativas.filter(t => Number(t.tema_id) === Number(id)).map(t => Number(t.id));
             const tx = db.transaction(['discursivas_temas', 'discursivas_tentativas'], 'readwrite');
             tx.objectStore('discursivas_temas').delete(Number(id));
             tx.objectStore('discursivas_tentativas').openCursor().onsuccess = (e) => {
@@ -13647,8 +13680,10 @@ tbodyHtml += `
                     cursor.continue();
                 }
             };
-            tx.oncomplete = () => {
-                showToast('Tema e tentativas vinculadas excluídos.', 'success');
+            tx.oncomplete = async () => {
+                await apagarTempoDasTentativas(idsTentativas);
+                loadAllData();
+                showToast('Tema e tentativas vinculadas excluídos', 'success');
                 carregarDadosDiscursivas(() => renderDiscursivasListaCadastro());
             };
         }
@@ -13676,24 +13711,53 @@ tbodyHtml += `
 
         // v-redesign: "Tempo gasto" das tentativas de Discursivas é um campo de texto livre
         // (ex: "32 min", "1h20", "1h 20min", "45m", "90"). Parser best-effort pra somar no
-        // card "Tempo total" da Visão Geral.
+        // cartão "Tempo fazendo discursivas" e gravar no tempo de estudo da matéria.
         function parseTempoGastoMinutos(str) {
             if (!str) return 0;
             const s = String(str).toLowerCase().trim();
-            const hColonM = s.match(/^(\d+)\s*:\s*(\d+)$/);
-            if (hColonM) return parseInt(hColonM[1]) * 60 + parseInt(hColonM[2]);
-            let totalMin = 0;
-            let matched = false;
-            const hMatch = s.match(/(\d+)\s*h/);
-            if (hMatch) { totalMin += parseInt(hMatch[1]) * 60; matched = true; }
-            const mMatch = s.match(/(\d+)\s*(min|m)\b/);
-            if (mMatch) { totalMin += parseInt(mMatch[1]); matched = true; }
-            if (!matched) {
-                const onlyNum = s.match(/^(\d+)$/);
-                if (onlyNum) totalMin = parseInt(onlyNum[1]);
-            }
-            return totalMin;
+            const m = s.match(/^(\d+)$/) || s.match(/^(\d+)\s*m(?:in(?:uto)?s?)?\.?$/);
+            if (m) return parseInt(m[1]);
+            const h = s.match(/^(\d+)\s*(?::|h(?:oras?|rs?)?\.?)\s*(?:e\s*)?(?:(\d{1,2})\s*(?:m(?:in(?:uto)?s?)?\.?)?)?$/);
+            return h ? parseInt(h[1]) * 60 + parseInt(h[2] || 0) : 0;
         }
+
+        // Enunciado curto para as listas, sem cortar palavra no meio.
+        function resumirEnunciadoDiscursiva(texto) {
+            const t = String(texto || '').trim();
+            return t.length > 140 ? t.slice(0, 140).replace(/\s+\S*$/, '') + '…' : t;
+        }
+
+        // I24: o tempo da tentativa também entra em horas_estudo, na matéria Discursiva, ligado por tentativa_id.
+        const lerTempoDiscursiva = async () => {
+            const { materias, horas_estudo } = await lerColecoes(['materias', 'horas_estudo']);
+            const materia = materias.find(m => !m.parent_id && /^discursivas?\.?$/i.test(String(m.nome || '').trim()));
+            return { materia, horas: horas_estudo };
+        };
+        const apagarTempoDasTentativas = async (ids) => {
+            const { horas } = await lerTempoDiscursiva();
+            for (const h of horas.filter(x => x.tentativa_id && ids.includes(Number(x.tentativa_id)))) await concluirPedido(db.transaction(['horas_estudo'], 'readwrite').objectStore('horas_estudo').delete(h.id));
+        };
+        // Devolve 'mesmo', 'outro' ou null (voltar sem salvar).
+        const perguntarTempoRepetido = (minutos, dia) => new Promise(ok => {
+            const ov = document.createElement('div');
+            ov.id = 'modal-tempo-repetido';
+            ov.className = 'fixed inset-0 bg-black/75 flex items-center justify-center z-50 p-4';
+            const quando = dia === getTodayStr() ? 'hoje' : 'em ' + dia.split('-').reverse().join('/');
+            ov.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="tempo-repetido-titulo" class="bg-gray-800 border border-gray-700 rounded-xl w-full max-w-md p-5">
+                <h3 id="tempo-repetido-titulo" class="text-[16px] leading-6 font-medium text-gray-100">Você já gravou ${minutos} min de Discursiva ${quando}</h3>
+                <p class="text-sm text-gray-400 mt-2">O tempo desta redação é o mesmo ou é outro?</p>
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3 mt-5">
+                    <button type="button" data-r="" class="text-sm text-gray-400 hover:text-gray-200 px-3 py-2 sm:mr-auto transition-colors order-last sm:order-first">Voltar</button>
+                    <button type="button" data-r="mesmo" class="${classeBotao} justify-center !text-sm">É o mesmo</button>
+                    <button type="button" data-r="outro" class="btn-primary">É outro, somar</button>
+                </div></div>`;
+            const fim = (v) => { document.removeEventListener('keydown', tecla); ov.remove(); ok(v || null); };
+            const tecla = (e) => { if (e.key === 'Escape') fim(null); };
+            ov.addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b) fim(b.dataset.r); });
+            document.addEventListener('keydown', tecla);
+            document.body.appendChild(ov);
+            ov.querySelector('[data-r="outro"]').focus();
+        });
 
         function renderDiscursivasVisaoGeral() {
             const bancaFiltro = document.getElementById('disc-vg-filtro-banca') ? document.getElementById('disc-vg-filtro-banca').value : '';
@@ -13778,8 +13842,8 @@ tbodyHtml += `
                 containerRec.innerHTML = recentes.length > 0 ? recentes.map(t => {
                     const tema = discursivasCache.temas.find(x => Number(x.id) === Number(t.tema_id));
                     const dataFmt = t.data ? new Date(t.data).toLocaleDateString('pt-BR') : '';
-                    const resumo = tema ? (tema.enunciado || '').slice(0, 50) : '';
-                    return `<div class="flex justify-between text-xs py-1.5 border-b border-gray-800"><span class="text-gray-300">${dataFmt} · ${resumo}</span><span class="text-gray-500">${t.tempo_gasto || '—'} · ${(t.nota !== null && t.nota !== undefined) ? 'Nota ' + t.nota : '—'}</span></div>`;
+                    const resumo = tema ? resumirEnunciadoDiscursiva(tema.enunciado) : '';
+                    return `<div class="flex justify-between gap-4 text-xs py-2 border-b border-gray-800"><span class="text-gray-300 min-w-0 break-words">${dataFmt} · ${resumo}</span><span class="text-gray-500 shrink-0 whitespace-nowrap">${t.tempo_gasto || '—'} · ${(t.nota !== null && t.nota !== undefined) ? 'Nota ' + t.nota : '—'}</span></div>`;
                 }).join('') : '<p class="text-xs text-gray-500">Nenhuma tentativa nesse filtro.</p>';
             }
         }
@@ -13826,6 +13890,17 @@ tbodyHtml += `
         window.configurarLoginEmailSenha = configurarLoginEmailSenha;
 
         // --- GENERAL TOAST NOTIFICATION ---
+        // Resumos colados trazem títulos de tabela com fundo próprio: a letra acompanha o fundo, clara ou escura.
+        window.ajustarTitulosDeTabela = (caixa) => caixa.querySelectorAll('th').forEach(th => {
+            let e = th, c = null;
+            while (e && e !== caixa.parentElement) {
+                const m = (getComputedStyle(e).backgroundColor.match(/[\d.]+/g) || []).map(Number);
+                if (m.length === 3 || m[3] > 0.5) { c = m; break; }
+                e = e.parentElement;
+            }
+            if (c) th.style.setProperty('color', 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] > 140 ? '#0f172a' : '#f3f4f6', 'important');
+        });
+
         const showToast = (message, type = "info", duration = 4000) => {
             const toast = document.getElementById('toast');
             const icon = document.getElementById('toast-icon');
@@ -19090,7 +19165,7 @@ const loadAllData = () => {
             const vesperaContentDiv = document.getElementById('teoria-vespera-box-content');
             if (vesperaContentDiv) {
                 if (ass.resumo_vespera && ass.resumo_vespera.trim() !== '') {
-                    vesperaContentDiv.innerHTML = ass.resumo_vespera;
+                    vesperaContentDiv.innerHTML = ass.resumo_vespera; ajustarTitulosDeTabela(vesperaContentDiv);
                 } else {
                     vesperaContentDiv.innerHTML = '<p class="text-gray-500">Nenhum resumo de véspera cadastrado ainda. Clique em <strong>Editar Véspera</strong> para adicionar macetes, prazos e decorebas</p>';
                 }
@@ -19132,7 +19207,7 @@ const loadAllData = () => {
             const vesperaContentDiv = document.getElementById('teoria-vespera-box-content');
             if (vesperaContentDiv) {
                 if (ass.resumo_vespera && ass.resumo_vespera.trim() !== '') {
-                    vesperaContentDiv.innerHTML = ass.resumo_vespera;
+                    vesperaContentDiv.innerHTML = ass.resumo_vespera; ajustarTitulosDeTabela(vesperaContentDiv);
                 } else {
                     vesperaContentDiv.innerHTML = '<p class="text-gray-500">Nenhum resumo de véspera cadastrado ainda. Clique em <strong>Editar Véspera</strong> para adicionar macetes, prazos e decorebas</p>';
                 }
@@ -19526,7 +19601,7 @@ const loadAllData = () => {
             const vesperaContentDiv = document.getElementById('teoria-vespera-box-content');
             if (vesperaContentDiv) {
                 if (ass.resumo_vespera && ass.resumo_vespera.trim() !== '') {
-                    vesperaContentDiv.innerHTML = ass.resumo_vespera;
+                    vesperaContentDiv.innerHTML = ass.resumo_vespera; ajustarTitulosDeTabela(vesperaContentDiv);
                 } else {
                     vesperaContentDiv.innerHTML = '<p class="text-gray-500">Nenhum resumo de véspera cadastrado ainda. Clique em <strong>Editar Véspera</strong> para adicionar macetes, prazos e decorebas</p>';
                 }
@@ -23083,7 +23158,7 @@ const loadAllData = () => {
                 const vesperaContentDiv = document.getElementById('teoria-vespera-box-content');
                 if (vesperaContentDiv) {
                     if (ass.resumo_vespera && ass.resumo_vespera.trim() !== '') {
-                        vesperaContentDiv.innerHTML = ass.resumo_vespera;
+                        vesperaContentDiv.innerHTML = ass.resumo_vespera; ajustarTitulosDeTabela(vesperaContentDiv);
                     } else {
                         vesperaContentDiv.innerHTML = '<p class="text-gray-500">Nenhum resumo de véspera cadastrado ainda. Clique em <strong>Editar Véspera</strong> para adicionar macetes, prazos e decorebas</p>';
                     }
@@ -23313,7 +23388,7 @@ const loadAllData = () => {
                     return `
                         <div class="bg-gray-800 border border-gray-700 rounded-xl p-4 space-y-2 cursor-pointer hover:border-gray-600 transition" onclick="abrirModalAnotacaoGeral(${a.id})">
                             <div class="flex items-start justify-between gap-3">
-                                <h4 class="text-[15px] font-medium text-gray-100 min-w-0 truncate">${a.titulo || '(Sem título)'}</h4>
+                                <h4 class="text-[15px] font-medium text-gray-100 min-w-0 break-words">${a.titulo || '(Sem título)'}</h4>
                                 <div class="flex items-center gap-1 shrink-0">
                                     <span class="text-xxs text-gray-500">${dataFmt}</span>
                                     <button onclick="event.stopPropagation(); excluirAnotacaoGeral(${a.id})" class="text-gray-500 hover:text-red-400 transition p-1" title="Excluir anotação" aria-label="Excluir anotação">
@@ -28058,6 +28133,7 @@ function processVesperaRender(assuntos, materias, concursos, cmList, questoes, c
     });
 
     container.innerHTML = cardsHtml;
+    ajustarTitulosDeTabela(container);
     if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
