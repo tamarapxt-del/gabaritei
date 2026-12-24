@@ -7296,6 +7296,12 @@ let db;
 
             if (!enunciado) return { banca, cargo, ano };
 
+            // J2: cabeçalho no começo do enunciado. Só o que ele não resolver segue para a leitura abaixo.
+            const prova = lerCabecalhoProva(enunciado);
+            if (prova && (prova.banca || PARECE_ORGAO.test(prova.cargo)) && (prova.banca || prova.partes === 1)) {
+                return { banca: prova.banca || 'SEM BANCA', cargo: prova.cargo, ano: prova.ano || (prova.inedita ? '2026' : '') };
+            }
+
             // 1. Limpar numerações iniciais comuns de cadernos ou apostilas (ex: "1.", "052.", "Questão 03 -", "01) ", "Q02 - ")
             let textoLimpo = enunciado.trim();
             textoLimpo = textoLimpo.replace(/^(Questão|Questao|Q)?\s*\d+[\.\)\s\-\/:]+/i, "").trim();
@@ -21357,6 +21363,68 @@ const loadAllData = () => {
             return null;
         };
 
+        // J2: lê o cabeçalho que abre o enunciado: "(BANCA / ÓRGÃO / ANO)", "(ÓRGÃO-Cargo/ANO)" ou
+        // "12. BANCA/ÓRGÃO-Cargo/ANO". A banca só é banca quando está na lista. Sem ela, tudo vira cargo.
+        const BANCAS_CONHECIDAS = ['CEBRASPE', 'CESPE', 'FGV', 'FCC', 'VUNESP', 'ESAF', 'CESGRANRIO', 'QUADRIX', 'INSTITUTO AOCP', 'AOCP', 'IBFC', 'FEPESE',
+            'INSTITUTO CONSULPLAN', 'CONSULPLAN', 'IDECAN', 'IADES', 'FADESP', 'IBADE', 'OBJETIVA', 'AVANÇASP', 'AVANÇA SP', 'IDIB', 'IESES', 'FUNCAB', 'SELECON', 'NC-UFPR',
+            'FUNDATEC', 'FUNDEP', 'FAURGS', 'FUNRIO', 'FUNIVERSA', 'CEPERJ', 'CETRO', 'LEGALLE', 'FUMARC', 'FAPEC', 'CS-UFG', 'COMPERVE', 'COPEVE-UFAL', 'COPEVE', 'IGEDUC',
+            'INSTITUTO VERBENA', 'NUCEPE', 'CETREDE', 'CONSULPAM', 'FAFIPA', 'UNIFIL', 'UNESC', 'AMEOSC', 'FURB', 'GUALIMP', 'ACCESS', 'COTEC', 'FUNDEPES', 'RBO', 'DIRENS', 'FBC'];
+        const lerCabecalhoProva = (enunciado) => {
+            const t = String(enunciado || '').replace(/<[^>]+>/g, '').replace(/\u00a0/g, ' ').trim()
+                .replace(/^(?:Questão|Questao|Q)?\s*\d{1,3}\s*[.)\-:]+\s*/i, '');
+            if (/^Quest[ãa]o In[ée]dita\s*(?:\n|$)/i.test(t)) return { banca: 'ESTRATÉGIA', cargo: 'INÉDITA', ano: '', inedita: true };
+            let meta = null;
+            if (/^[(\[]/.test(t)) {
+                let nivel = 0;
+                for (let i = 0; i < Math.min(t.length, 300); i++) {
+                    if (/[(\[]/.test(t[i])) nivel++;
+                    else if (/[)\]]/.test(t[i]) && --nivel === 0) { meta = t.substring(1, i); break; }
+                }
+            } else {
+                const m = t.split('\n')[0].match(/^(.{3,140}?\/\s*(?:19|20)\d{2})(?=\s|$|[).:])/);
+                meta = m && m[1];
+            }
+            if (!meta) return null;
+            meta = meta.replace(/\s+/g, ' ').trim();
+            const fim = meta.match(/^(.*?)[\s\/\-–—,]*\b((?:19|20)\d{2})\s*$/);
+            const ano = fim ? fim[2] : '';
+            const resto = (fim ? fim[1] : meta).trim();
+            const alto = resto.toUpperCase();
+            const conhecida = BANCAS_CONHECIDAS.find(b => alto === b || (alto.startsWith(b) && /^(?:\s*[\/\-–—|]|\s+[\(A-ZÀ-Ú])/.test(alto.substring(b.length))));
+            if (/in[ée]dit/i.test(meta) && !conhecida) return { banca: 'ESTRATÉGIA', cargo: 'INÉDITA', ano, inedita: true };
+            if (!ano) return null;
+            // a barra separa os campos, menos nas siglas com UF, como DPE/SP
+            const cargo = (conhecida ? resto.substring(conhecida.length).replace(/^\s*\((?:CESPE|CEBRASPE)\)/i, '') : resto)
+                .replace(/([A-Z]{2,})\/([A-Z]{2})(?![\wÀ-ú])/g, '$1\u0001$2').split('/')
+                .map(x => x.replace(/\u0001/g, '/').replace(/^[\s\-–—|]+|[\s\-–—|]+$/g, '')).filter(Boolean).join(' - ');
+            return { banca: { CESPE: 'CEBRASPE', 'INSTITUTO AOCP': 'AOCP' }[conhecida] || conhecida || '', cargo, ano, partes: resto.split('/').length };
+        };
+        const PARECE_ORGAO = /^(SEFAZ|SEFIN|SEF\b|SEFA\b|SEGEP|SEPLAN|PGE|PGM|PGFN|TJ|TRF|TRT|TRE|TCE|TCM|TCU|MPE|MP-|MPU|DPE|DPU|PREF|C[ÂA]MARA|CM-|ISS|ICMS|RFB|RECEITA|STJ|STF|STM|CGE|CGM|CGU|AGU|PC\b|PC-|PF\b|PRF|AL-|ALE|CLDF|APO\b|PROC\b|PROCURADOR|AUDITOR|ANALISTA|FISCAL|T[ÉE]CNICO|AGENTE|JUIZ|MINIST|METR|CAGE|TEM-|MTE|INSS|BACEN|CVM|IPSMI|AFTN|TTN|ATRFB|AFRFB|CAU-|CRC-|MPOG)/i;
+        // Devolve os campos certos quando o cabeçalho prova que o gravado está errado, ou null.
+        const corrigirPeloCabecalhoProva = (q) => {
+            const h = lerCabecalhoProva(q.enunciado);
+            if (!h) return null;
+            const b = String(q.banca ?? '').trim(), c = String(q.cargo ?? '').trim(), a = String(q.ano ?? '').trim();
+            const r = { banca: b, cargo: c, ano: a }, motivos = [], bu = b.toUpperCase();
+            const conhecida = BANCAS_CONHECIDAS.includes(bu) || bu === 'ESTRATÉGIA' || bu === 'SEM BANCA';
+            if (h.ano && +h.ano >= 1990 && +h.ano <= 2026 && h.ano !== a) { r.ano = h.ano; motivos.push('ano lido do cabeçalho'); }
+            if (h.inedita) {
+                if (bu !== 'ESTRATÉGIA') { Object.assign(r, { banca: 'ESTRATÉGIA', cargo: 'INÉDITA', ano: h.ano || '2026' }); motivos.push('questão inédita'); }
+                return motivos.length ? { campos: r, motivos } : null;
+            }
+            const texto = /julgue|assinale|acerca|considere|\n/i.test(c) || c.length > 110;
+            const alvo = normalizeForComparison(h.cargo);
+            const juntos = normalizeForComparison(b + c) === alvo || normalizeForComparison(c) === alvo;
+            if (!conhecida && h.banca) {
+                Object.assign(r, { banca: h.banca, cargo: h.cargo || c }); motivos.push('banca lida do cabeçalho');
+            } else if (!conhecida && b && PARECE_ORGAO.test(b) && (h.partes === 1 || (h.partes === 2 && /^PREF/i.test(b))) && (!c || texto || juntos)) {
+                Object.assign(r, { banca: 'SEM BANCA', cargo: h.cargo }); motivos.push('órgão ou cargo estava no lugar da banca');
+            } else if (h.cargo && (!c || texto) && (conhecida ? bu !== 'ESTRATÉGIA' : false)) {
+                r.cargo = h.cargo; motivos.push(texto ? 'texto do enunciado no cargo' : 'cargo lido do cabeçalho');
+            }
+            return motivos.length ? { campos: r, motivos } : null;
+        };
+
         const calcularCorrecaoQuestao = (q) => {
             const bancaOrig = String(q.banca ?? '');
             const cargoOrig = String(q.cargo ?? '');
@@ -21368,7 +21436,11 @@ const loadAllData = () => {
             const motivos = [];
             const bu = b.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ');
             const revisado = CORRECAO_CASOS_REVISADOS[String(q.id)];
-            if (revisado) {
+            const pelaProva = revisado ? null : corrigirPeloCabecalhoProva({ ...q, banca: b, cargo: c, ano: a });
+            if (pelaProva) {
+                b = pelaProva.campos.banca; c = pelaProva.campos.cargo; a = pelaProva.campos.ano;
+                motivos.push(...pelaProva.motivos);
+            } else if (revisado) {
                 if (revisado.banca) b = revisado.banca;
                 if (revisado.cargo) c = revisado.cargo;
                 if (revisado.ano) a = revisado.ano;
@@ -21422,9 +21494,25 @@ const loadAllData = () => {
                 const todas = e.target.result || [];
                 const alteracoes = [];
                 const porMotivo = {};
+                const chaveProva = (cargo, ano) => normalizeForComparison(cargo) + '|' + ano;
+                const bancasDaProva = new Map();
+                for (const q of todas) {
+                    const h = lerCabecalhoProva(q.enunciado);
+                    if (!h || h.inedita || !h.banca || !h.cargo) continue;
+                    const k = chaveProva(h.cargo, h.ano);
+                    if (!bancasDaProva.has(k)) bancasDaProva.set(k, {});
+                    bancasDaProva.get(k)[h.banca] = (bancasDaProva.get(k)[h.banca] || 0) + 1;
+                }
                 for (const q of todas) {
                     const r = calcularCorrecaoQuestao(q);
                     if (!r) continue;
+                    // Sem banca no cabeçalho: vale a de outra questão da mesma prova, se elas concordarem.
+                    if (r.campos.banca === 'SEM BANCA') {
+                        const bancas = bancasDaProva.get(chaveProva(r.campos.cargo, r.campos.ano));
+                        const soma = bancas ? Object.values(bancas).reduce((x, y) => x + y, 0) : 0;
+                        const maior = bancas ? Object.keys(bancas).reduce((x, y) => bancas[y] > bancas[x] ? y : x) : '';
+                        if (soma && bancas[maior] / soma >= 0.9) { r.campos.banca = maior; r.motivos.push('banca de outra questão da mesma prova'); }
+                    }
                     alteracoes.push({ q, campos: r.campos, motivos: r.motivos });
                     for (const m of r.motivos) porMotivo[m] = (porMotivo[m] || 0) + 1;
                 }
