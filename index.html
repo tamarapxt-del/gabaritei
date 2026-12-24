@@ -1065,10 +1065,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             window.addEventListener('pagehide', descarregar);
 
             return {
-                registrar(storeName, id, valor, enviado) {
+                registrar(storeName, id, valor, enviado, campos) {
                     if (!ativa) return null;
                     const selo = Date.now() + '-' + Math.random().toString(36).slice(2);
-                    filaMudancas.set(storeName + '|' + id, { store: storeName, id, valor, enviado: !!enviado, selo, em: Date.now() });
+                    filaMudancas.set(storeName + '|' + id, Object.assign({ store: storeName, id, valor, enviado: !!enviado, selo, em: Date.now() }, campos ? { campos } : {}));
                     agendar();
                     return selo;
                 },
@@ -1289,8 +1289,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     lidoAte[storeName] = maior;
                     pendentesAntigos.forEach(p => {
                         if (p.store !== storeName) return;
-                        if (p.valor === null) map.delete(p.id); else map.set(p.id, p.valor);
+                        if (p.campos) map.set(p.id, Object.assign({}, map.get(p.id) || { id: p.id }, p.campos));
+                        else if (p.valor === null) map.delete(p.id); else map.set(p.id, p.valor);
                     });
+                    if (storeName === 'config_usuario') map.forEach((reg, id) => map.set(id, juntarCampos(storeName, id, reg)));
                     return aplicarMapaMantendoObjetos(storeName, map);
                 }
             }
@@ -1346,6 +1348,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         return;
                     }
                     _tentativasAdiar = 0;
+                    if (typeof window.__aplicarConfigDaNuvem === 'function') cache.config_usuario.forEach(reg => window.__aplicarConfigDaNuvem(reg));
                     const rolagem = window.scrollY;
                     if (typeof window.loadAllData === 'function') window.loadAllData();
                     setTimeout(() => {
@@ -1369,6 +1372,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 const g = geracao[storeName] || 0;
                 const snap = await getDoc(docRef(storeName, idTexto));
                 if ((geracao[storeName] || 0) !== g) return;
+                if (snap.metadata.hasPendingWrites) return; // alteração deste aparelho que ainda não subiu
                 const valor = snap.exists() ? limparRegistroDaNuvem(snap.data()) : null;
                 if (valor === null) cache[storeName].delete(id); else cache[storeName].set(id, valor);
                 if (copia) copia.registrar(storeName, id, valor, true);
@@ -1397,20 +1401,24 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             if (ms > maior) maior = ms;
                             const meu = data._dev === idDesteAparelho;
                             const chave = storeName + '|' + data.id;
-                            if (meu && gravadosNestaAba.has(chave)) return;
+                            const porCampo = storeName === 'config_usuario';
+                            if (meu && !porCampo && gravadosNestaAba.has(chave)) return;
                             const pend = pendentesAntigos.get(chave);
-                            if (pend) {
+                            if (pend && !pend.campos) {
                                 if (meu || ms <= pend.em) return; // a alteração local é mais nova: será reenviada
                                 pendentesAntigos.delete(chave);
                             }
                             const id = data.id;
-                            const reg = limparRegistroDaNuvem(data);
+                            let reg = limparRegistroDaNuvem(data);
+                            if (porCampo) reg = Object.assign(juntarCampos(storeName, id, reg), (pend && pend.campos) || {});
                             const atual = cache[storeName].get(id);
                             if (atual && registrosIguais(atual, reg)) return;
                             cache[storeName].set(id, reg);
                             gravadosNestaAba.delete(chave);
                             if (nextIdCounters[storeName] != null && typeof id === 'number' && id > nextIdCounters[storeName]) nextIdCounters[storeName] = id;
-                            if (copia) copia.registrar(storeName, id, reg, true);
+                            const aEnviar = porCampo ? (camposAEnviar.get(chave) || (pend && pend.campos)) : null;
+                            if (copia) copia.registrar(storeName, id, reg, !aEnviar, aEnviar);
+                            if (porCampo && typeof window.__aplicarConfigDaNuvem === 'function') window.__aplicarConfigDaNuvem(reg);
                             mudou = true;
                         });
                         if (maior > (lidoAte[storeName] || 0)) {
@@ -1436,6 +1444,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
             function reenviarPendentes() {
                 pendentesAntigos.forEach(p => {
+                    if (p.campos) { gravarCampos(p.store, p.id, p.campos, true); return; }
                     gravadosNestaAba.add(p.store + '|' + p.id);
                     scheduleWrite(p.store, p.id, p.valor);
                 });
@@ -1511,6 +1520,12 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     if (!copia) copia = await abrirCopiaLocal(uid);
                     lida = await comLimiteDeTempo(copia.ler(), 8000);
                     pendentesAntigos = new Map(lida.pendentes.map(p => [p.store + '|' + p.id, p]));
+                    // I30: envio de configurações deixado pela versão antiga traz o registro inteiro. Vale o da nuvem.
+                    pendentesAntigos.forEach((p, chave) => {
+                        if (p.store !== 'config_usuario' || p.campos) return;
+                        pendentesAntigos.delete(chave);
+                        if (lida.meta.config_usuario) lida.meta.config_usuario.lidoAte = 0;
+                    });
                 } catch (err) {
                     // Navegador sem espaço, em modo privado etc.: abre pela nuvem, como antes.
                     console.warn('[cópia local] indisponível:', err);
@@ -1571,6 +1586,36 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     if (apagarBanco) await copia.apagar(); else await copia.invalidar();
                 }
                 return true;
+            }
+
+            // I30: configurações são gravadas campo a campo. Regravar o registro inteiro fazia um aparelho
+            // com cópia antiga devolver valores antigos para todos os outros.
+            const camposAEnviar = new Map(); // coleção|id -> campos que a nuvem ainda não confirmou
+            const juntarCampos = (storeName, id, reg) => Object.assign({}, reg, camposAEnviar.get(storeName + '|' + id) || {});
+            function gravarCampos(storeName, id, campos, forcar) {
+                const chave = storeName + '|' + id;
+                const atual = cache[storeName].get(id) || { id };
+                const igual = (a, b) => registrosIguais(a, b) || (a != null && b != null && typeof a !== 'object' && typeof b !== 'object' && String(a) === String(b));
+                if (!forcar && Object.keys(campos).every(k => igual(atual[k], campos[k]))) return Promise.resolve();
+                const novo = Object.assign({}, atual, campos);
+                cache[storeName].set(id, novo);
+                geracao[storeName] = (geracao[storeName] || 0) + 1;
+                const faltam = Object.assign({}, camposAEnviar.get(chave) || {}, campos);
+                camposAEnviar.set(chave, faltam);
+                const selo = copia ? copia.registrar(storeName, id, novo, false, faltam) : null;
+                avisarOutrasAbas(storeName, id, novo);
+                return Promise.resolve().then(async () => {
+                    try {
+                        await setDoc(docRef(storeName, id), Object.assign({}, campos, { id, _upd: serverTimestamp(), _dev: idDesteAparelho }), { merge: true });
+                        const restam = Object.assign({}, camposAEnviar.get(chave) || {});
+                        Object.keys(campos).forEach(k => { if (registrosIguais(restam[k], campos[k])) delete restam[k]; });
+                        if (Object.keys(restam).length) camposAEnviar.set(chave, restam); else camposAEnviar.delete(chave);
+                        if (copia) copia.confirmar(storeName, id, selo);
+                    } catch (err) {
+                        console.error('[Firestore sync]', storeName, id, err);
+                        if (typeof window.showToast === 'function') window.showToast('Falha ao sincronizar com a nuvem. Verifique sua internet (os dados continuam salvos neste dispositivo).', 'warning', 6000);
+                    }
+                });
             }
 
             function scheduleWrite(storeName, id, data) {
@@ -1773,6 +1818,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 transaction: (storeNames, mode) => makeTransaction(storeNames, mode),
                 objectStoreNames,
                 close: () => {},
+                gravarCampos,
                 estaVazio
             };
 
@@ -2048,13 +2094,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
             const shimDb = window.__firestoreShimDb;
             if (!shimDb || !shimDb.objectStoreNames.contains('config_usuario')) return;
             try {
-                const tx = shimDb.transaction(['config_usuario'], 'readwrite');
-                const store = tx.objectStore('config_usuario');
-                store.get(CONFIG_USUARIO_ID).onsuccess = (e) => {
-                    const rec = e.target.result || { id: CONFIG_USUARIO_ID };
-                    rec[key] = value;
-                    store.put(rec);
-                };
+                shimDb.gravarCampos('config_usuario', CONFIG_USUARIO_ID, { [key]: value });
             } catch (err) {
                 console.error('[config_usuario] Erro ao sincronizar configuração', key, err);
             }
@@ -21127,8 +21167,11 @@ const loadAllData = () => {
         // no Firestore (ver window.__configLocalSalvar, definido no bloco Firebase acima),
         // pra sincronizar entre celular e computador. Um único patch no protótipo cobre
         // todo o app, sem precisar trocar cada localStorage.setItem(...) existente.
+        // I30: grava só neste aparelho, sem mandar para a nuvem.
+        let gravarSoNesteAparelho = (key, value) => localStorage.setItem(key, value);
         (function patchLocalStorageParaSincronizar() {
             const originalSetItem = Storage.prototype.setItem;
+            gravarSoNesteAparelho = (key, value) => originalSetItem.call(window.localStorage, key, value);
             Storage.prototype.setItem = function (key, value) {
                 originalSetItem.call(this, key, value);
                 if (this === window.localStorage && LOCALSTORAGE_KEYS_BACKUP.includes(key) && typeof window.__configLocalSalvar === 'function') {
@@ -21145,10 +21188,19 @@ const loadAllData = () => {
             const config = await window.__configLocalCarregar();
             Object.keys(config || {}).forEach(key => {
                 if (LOCALSTORAGE_KEYS_BACKUP.includes(key) && config[key] !== undefined && config[key] !== null) {
-                    localStorage.setItem(key, config[key]);
+                    gravarSoNesteAparelho(key, config[key]);
                 }
             });
         }
+        // I30: chamada quando chega da nuvem uma configuração mudada em outro aparelho. A sessão de
+        // questões aberta fica de fora, para não trocar as questões no meio da revisão.
+        window.__aplicarConfigDaNuvem = (config) => {
+            LOCALSTORAGE_KEYS_BACKUP.forEach(key => {
+                const v = config ? config[key] : null;
+                if (v === undefined || v === null || key === 'active_revisao_session' || localStorage.getItem(key) === String(v)) return;
+                gravarSoNesteAparelho(key, v);
+            });
+        };
 
         const _coletarLocalStorageParaBackup = () => {
             const dados = {};
@@ -29828,7 +29880,7 @@ function initVesperaImagePasteListeners() {
                         const base = i.a ? porId.get(Number(i.a)) : null;
                         const visto = ligados.find(a => !assuntoAEstudar(a)) || (base && !assuntoAEstudar(base) ? base : null);
                         const status = reg && (reg.status === 'Concluida' || reg.status === 'Dispensada') ? reg.status : 'Pendente';
-                        const aula = { tipo: 'aula', c, n, titulo: i.t || '', reg, status, porVir, visto, andamento: status === 'Pendente' && !!(reg && reg.em_andamento) };
+                        const aula = { tipo: 'aula', c, n, titulo: i.t || '', assunto: ligados.length === 1 ? ligados[0] : null, reg, status, porVir, visto, andamento: status === 'Pendente' && !!(reg && reg.em_andamento) };
                         g.aulas.push(aula);
                         if (status === 'Dispensada') g.dispensadas.push(aula);
                         if (status !== 'Pendente') continue;
@@ -30190,7 +30242,7 @@ function initVesperaImagePasteListeners() {
 
         // ----- Desenho -----
         const cicloFaseNome = (id) => id === 0 ? 'Em andamento' : ((cicloDados.fases.find(f => f.id === id) || {}).nome || 'Aulas que faltam');
-        const cicloTituloItem = (i) => i.tipo === 'assunto' ? nomeCompletoAssunto(i.a) : i.tipo === 'aula' ? (i.titulo || `Aula ${cicloDois(i.n)}`) : i.l.nome;
+        const cicloTituloItem = (i) => i.tipo === 'assunto' ? nomeCompletoAssunto(i.a) : i.tipo === 'aula' ? ((i.andamento && i.assunto && nomeCompletoAssunto(i.assunto)) || i.titulo || `Aula ${cicloDois(i.n)}`) : i.l.nome;
         const cicloOrigemItem = (i, g) => i.tipo === 'aula' ? `${cicloNomeAula(i.c, i.n)}${i.andamento ? ' · começada' : ''}` : i.fecha ? 'Em fechamento' : `${cicloFaseNome(i.fase)}${g && g.adiantada && i.fase > 1 && i.fase < CICLO_FASE_SEM_EDITAL ? ' · adiantada' : ''}`;
         const cicloAvisoVisto = (i) => {
             if (!i.visto || i.andamento) return '';
@@ -30418,9 +30470,13 @@ function initVesperaImagePasteListeners() {
             dados.colunas = d.planejamento_colunas_config; dados.materias = d.materias;
             cicloDados = dados;
             let vez = lerVezDoCiclo();
+            const passou = !!vez.passar;
             if (vez.passar) { delete vez.passar; vez = cicloProximaVez(vez, dados, getCicloIntervaloAtividade()); }
             vez = cicloAcertarVez(vez, dados);
-            if (JSON.stringify(vez) !== localStorage.getItem('gabaritei_ciclo_vez')) gravarVezDoCiclo(vez);
+            if (JSON.stringify(vez) !== localStorage.getItem('gabaritei_ciclo_vez')) {
+                // Só vai para a nuvem quando ela passou a vez. O ajuste automático fica neste aparelho.
+                if (passou) gravarVezDoCiclo(vez); else gravarSoNesteAparelho('gabaritei_ciclo_vez', JSON.stringify(vez));
+            }
             const item = cicloItemDaVez(vez, dados);
             const questoes = item && item.fecha ? (await lerColecoes(['questoes'])).questoes.filter(q => Number(q.assunto_id) === Number(item.a.id)).length : 0;
             if (rodada !== cicloRodada) return;
