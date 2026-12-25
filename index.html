@@ -6587,6 +6587,9 @@ let db;
             const activeFocusNums = activeFocusIds.map(id => parseInt(id)).filter(id => !isNaN(id));
             if (activeFocusNums.length === 0) return false;
             
+            // J7: revisão é só do que cai em edital em foco, assunto por assunto. Sem edital em foco, ele espera com o histórico guardado.
+            if (ass && ass.id && (globalConcursoMateriaCache || []).length && !activeFocusNums.some(c => leitorDeConcursosDaTela()(ass, c))) return true;
+
             let mIds = [];
             if (ass) {
                 mIds = [ass.materia_id, ass.materia_l2_id, ass.materia_l3_id, ass.materia_l4_id]
@@ -29748,6 +29751,13 @@ function initVesperaImagePasteListeners() {
             };
         };
         window.criarLeitorDeEspera = criarLeitorDeEspera;
+        // Os vínculos só são relidos quando a lista muda, porque as filas de revisão perguntam por centenas de assuntos.
+        let _leitorDaTela = null, _vinculosDaTela = null;
+        const leitorDeConcursosDaTela = () => {
+            if (_vinculosDaTela !== globalConcursoMateriaCache) { _vinculosDaTela = globalConcursoMateriaCache; _leitorDaTela = criarLeitorDeConcursos(_vinculosDaTela || []); }
+            return _leitorDaTela;
+        };
+        window.leitorDeConcursosDaTela = leitorDeConcursosDaTela;
         const leitorDeEsperaDaTela = () => criarLeitorDeEspera({ concursos: globalConcursosCache || [], concurso_materia: globalConcursoMateriaCache || [] });
         window.leitorDeEsperaDaTela = leitorDeEsperaDaTela;
 
