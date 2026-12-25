@@ -2922,7 +2922,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-5">
                         <div>
                             <h4 class="text-[16px] leading-6 font-medium text-gray-100">Cadastrar assuntos a estudar</h4>
-                            <p class="text-sm text-gray-400 mt-1">Entram sem prazo de revisão. O prazo começa quando você terminar a primeira sessão de questões. Hoje são <span id="ae-total" class="font-mono text-gray-200">0</span> nessa situação.</p>
+                            <p class="text-sm text-gray-400 mt-1">Entram sem prazo de revisão. O prazo começa quando você terminar a primeira sessão de questões. Hoje são <span id="ae-total" class="font-mono text-gray-200">0</span> nessa situação<span id="ae-espera"></span>.</p>
                         </div>
                         <div>
                             <label for="ae-materia" class="field-label">Matéria</label>
@@ -5390,6 +5390,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <button type="button" onclick="salvarConfigCiclo()" class="btn-primary">Salvar</button>
                         </div>
                         <div id="ciclo-rodizio-ajuda" class="text-sm text-gray-400 mt-4 space-y-1"></div>
+                    </div>
+                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
+                        <h3 class="text-[16px] leading-6 font-medium text-gray-100">Editais em foco</h3>
+                        <div id="container-ciclo-editais"></div>
                     </div>
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
                         <h3 class="text-[16px] leading-6 font-medium text-gray-100">Matérias</h3>
@@ -21035,6 +21039,7 @@ const loadAllData = () => {
                                     }
 
                                     let htmlRows = "";
+                                    const emEspera = window.leitorDeEsperaDaTela();
                                     gradeData.forEach(item => {
                                         const displayFeitas = item.totalFeitas > 0 ? `${item.totalFeitas}x` : `<span class="text-gray-600">0</span>`;
                                         const displayPct = item.acertosPct !== null ? `${item.acertosPct}%` : `<span class="text-gray-600">-</span>`;
@@ -21053,7 +21058,7 @@ const loadAllData = () => {
                                                 <td class="p-3 font-semibold text-blue-400 align-middle" data-rot="Matéria">${item.mNome}</td>
                                                 <td class="p-3 text-white font-medium align-middle" data-rot="Assunto geral">${item.sub1}</td>
                                                 <td class="p-3 text-gray-400 align-middle" style="overflow-wrap: anywhere" data-rot="Hierarquia">${item.hierarchyStr}</td>
-                                                <td class="p-3 font-mono text-yellow-400 align-middle" data-rot="Ciclo">${item.ass.status_estudo_teorico === 'em_fechamento' ? 'Em fechamento' : assuntoAEstudar(item.ass) ? 'A estudar' : String(item.levelStr).replace(/^([^(<]+)\s\(([^)]+)\)$/, '<span class="whitespace-nowrap">$1</span> <span class="whitespace-nowrap">($2)</span>')}</td>
+                                                <td class="p-3 font-mono text-yellow-400 align-middle" data-rot="Ciclo">${item.ass.status_estudo_teorico === 'em_fechamento' ? 'Em fechamento' : assuntoAEstudar(item.ass) ? (emEspera(item.ass) ? 'Fora de foco' : 'A estudar') : String(item.levelStr).replace(/^([^(<]+)\s\(([^)]+)\)$/, '<span class="whitespace-nowrap">$1</span> <span class="whitespace-nowrap">($2)</span>')}</td>
                                                 <td class="p-3 text-center font-medium text-blue-300 align-middle font-mono" data-rot="Questões">${displayQuestoes}</td>
                                                 <td class="p-3 text-center font-medium text-gray-200 align-middle font-mono" data-rot="Tentativas">${displayFeitas}</td>
                                                 <td class="p-3 text-center align-middle font-mono" data-rot="Acertos"><span class="${pctClass}">${displayPct}</span></td>
@@ -23142,6 +23147,7 @@ const loadAllData = () => {
                             let listDue = [];
 
                             let listAguardando = [];
+                            const emEspera = window.leitorDeEsperaDaTela();
 
                             assuntos.forEach(ass => {
                                 const assId = ass.id;
@@ -23153,7 +23159,7 @@ const loadAllData = () => {
 
                                 // Check if subject is awaiting 1st theoretical study (v86.71)
                                 if (assuntoAEstudar(ass)) {
-                                    if (!isMateriaHibernated(ass.materia_id, ass)) {
+                                    if (!emEspera(ass) && !isMateriaHibernated(ass.materia_id, ass)) {
                                         listAguardando.push({
                                             assunto: ass,
                                             rate: rate,
@@ -24852,7 +24858,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                             else if (pctSub >= 60) subColor = "text-yellow-400 font-medium";
                                                             else subColor = "text-red-400 font-medium";
                                                         }
-                                                        const subTag = sub.executed > 0 ? `<span class="${subColor}">${pctSub}%</span>` : `<span class="text-gray-500">${assuntoAEstudar(allAssuntos.find(a => a.id === sub.assId)) ? 'A estudar' : 'Sem questões respondidas'}</span>`;
+                                                        const subTag = sub.executed > 0 ? `<span class="${subColor}">${pctSub}%</span>` : `<span class="text-gray-500">${assuntoAEstudar(allAssuntos.find(a => a.id === sub.assId)) ? (window.leitorDeEsperaDaTela()(allAssuntos.find(a => a.id === sub.assId)) ? 'Não estudado' : 'A estudar') : 'Sem questões respondidas'}</span>`;
 
                                                         const actionsToolbar = sub.assId ? `
                                                             <div class="flex items-center space-x-1 bg-gray-900/80 p-0.5 rounded-lg border border-gray-750 shrink-0 ml-1">
@@ -29729,6 +29735,22 @@ function initVesperaImagePasteListeners() {
             };
         };
 
+        // J4: assunto ainda não estudado cujos editais estão todos fora de foco. Espera fora da fila até um deles entrar em foco.
+        // Sem edital nenhum, continua a estudar. Aula já começada também. Nada é gravado: a resposta é calculada na hora.
+        const criarLeitorDeEspera = (d) => {
+            const foco = new Set(getConcursosFocoIdsAtivos(d.concursos).map(Number));
+            const editais = (d.concursos || []).map(c => Number(c.id));
+            const pertence = criarLeitorDeConcursos(d.concurso_materia || []);
+            return (a) => {
+                if (!a || a.status_estudo_teorico !== 'aguardando_estudo') return false;
+                const dele = editais.filter(c => pertence(a, c));
+                return dele.length > 0 && !dele.some(c => foco.has(c));
+            };
+        };
+        window.criarLeitorDeEspera = criarLeitorDeEspera;
+        const leitorDeEsperaDaTela = () => criarLeitorDeEspera({ concursos: globalConcursosCache || [], concurso_materia: globalConcursoMateriaCache || [] });
+        window.leitorDeEsperaDaTela = leitorDeEsperaDaTela;
+
         // ---------- F1: concluir o primeiro estudo ----------
         const garantirPrimeiraRevisao = async (assuntoId) => {
             const { revisoes } = await lerColecoes(['revisoes']);
@@ -29820,7 +29842,7 @@ function initVesperaImagePasteListeners() {
         window.renderAEstudar = async () => {
             const alvo = document.getElementById('ae-materia');
             if (!alvo || !db) return;
-            const d = await lerColecoes(['materias', 'concursos', 'assuntos', 'questoes', 'historico_tentativas']);
+            const d = await lerColecoes(['materias', 'concursos', 'assuntos', 'questoes', 'historico_tentativas', 'concurso_materia']);
             const raizes = d.materias.filter(m => Number(m.nivel) === 1 || !m.parent_id).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
             const atual = alvo.value;
             alvo.innerHTML = '<option value="">Escolha a matéria</option>' + raizes.map(m => `<option value="${m.id}">${escHtml(m.nome)}</option>`).join('');
@@ -29846,7 +29868,9 @@ function initVesperaImagePasteListeners() {
                     <input type="checkbox" value="${a.id}" class="mt-0.5 rounded border-gray-700 bg-gray-900 w-4 h-4 shrink-0">
                     <span class="min-w-0"><span class="block text-sm text-gray-100">${escHtml(nomeCompletoAssunto(a))}</span><span class="block text-xs text-gray-400">${escHtml(nomes.get(Number(a.materia_id)) || '')}</span></span>
                 </label>`).join('');
-            document.getElementById('ae-total').textContent = d.assuntos.filter(assuntoAEstudar).length;
+            const emEspera = criarLeitorDeEspera(d), esperam = d.assuntos.filter(emEspera).length;
+            document.getElementById('ae-total').textContent = d.assuntos.filter(assuntoAEstudar).length - esperam;
+            document.getElementById('ae-espera').textContent = esperam ? `, e mais ${esperam} ${plw(esperam, 'espera', 'esperam')} o edital entrar em foco` : '';
             redesenharIcones();
         };
 
@@ -29865,10 +29889,13 @@ function initVesperaImagePasteListeners() {
             const plano = planejarAssuntos(d, itens.map(i => Object.assign(i, { materia_id: materiaId, concursos })));
             _planoAEstudar = plano;
             const nomeConc = new Map(d.concursos.map(c => [Number(c.id), c.nome]));
+            const foco = getConcursosFocoIdsAtivos(d.concursos).map(Number);
+            const foraDeFoco = concursos.length > 0 && !concursos.some(c => foco.includes(c));
+            plano.foraDeFoco = foraDeFoco;
             const novos = plano.filter(p => !p.existente && !p.repetido).length;
             const ganham = plano.filter(p => p.existente && p.novosVinculos.length).length;
             const rotulo = (p) => p.repetido ? 'Repetido na lista, fica de fora'
-                : !p.existente ? 'Novo, entra em A estudar'
+                : !p.existente ? (foraDeFoco ? 'Novo, entra em A estudar quando o edital estiver em foco' : 'Novo, entra em A estudar')
                 : p.novosVinculos.length ? `Já existe, só ganha o vínculo com ${p.novosVinculos.map(c => nomeConc.get(c)).join(' e ')}`
                 : 'Já existe, nada muda';
             document.getElementById('ae-previa-lista').innerHTML = plano.map(p => `
@@ -29887,7 +29914,7 @@ function initVesperaImagePasteListeners() {
             const btn = document.getElementById('btn-ae-gravar');
             btn.disabled = true;
             const r = await gravarAssuntos(_planoAEstudar);
-            showToast(`${r.criados} ${plw(r.criados, 'assunto cadastrado', 'assuntos cadastrados')} em A estudar${r.vinculados ? ` e ${r.vinculados} ${plw(r.vinculados, 'vínculo novo', 'vínculos novos')}` : ''}`, 'success', 6000);
+            showToast(`${r.criados} ${plw(r.criados, 'assunto cadastrado', 'assuntos cadastrados')}${_planoAEstudar.foraDeFoco ? ' à espera do edital entrar em foco' : ' em A estudar'}${r.vinculados ? ` e ${r.vinculados} ${plw(r.vinculados, 'vínculo novo', 'vínculos novos')}` : ''}`, 'success', 6000);
             document.getElementById('ae-lista').value = '';
             limparPreviaAEstudar();
             invalidateSimuladoCache();
@@ -29970,6 +29997,12 @@ function initVesperaImagePasteListeners() {
                 return dele.length > 1 ? 1 : dele.length ? 2 + dele[0] : CICLO_FASE_SEM_EDITAL;
             };
             const mapa = cicloMapaDeLinks(assuntos);
+            const cursoPorId = new Map(d.planejamento_materias.map(l => [Number(l.id), l]));
+            const comecados = new Set(d.planejamento_aulas.filter(r => r.em_andamento && r.status !== 'Concluida' && r.status !== 'Dispensada' && cursoPorId.has(Number(r.materia_id)))
+                .flatMap(r => cicloAssuntosDaAula(mapa, cursoPorId.get(Number(r.materia_id)), parseInt(r.numero_aula))).map(a => Number(a.id)));
+            const lerEspera = criarLeitorDeEspera(d);
+            const emEspera = (a) => lerEspera(a) && !comecados.has(Number(a.id));
+            const naFila = (a) => assuntoAEstudar(a) && !emEspera(a);
             const linhas = d.planejamento_materias.slice().sort((a, b) => (parseInt(a.prioridade) || 0) - (parseInt(b.prioridade) || 0));
             const situacao = new Map();
             d.planejamento_aulas.forEach(r => {
@@ -30002,11 +30035,12 @@ function initVesperaImagePasteListeners() {
                 g.ordem = g.ficha ? (parseInt(g.ficha.prioridade) || 0) : 1000 + (topo ? (parseInt(topo.prioridade) || 0) : 900);
                 g.pausada = !!(g.ficha && g.ficha.pausada);
                 g.motivo = (g.ficha && g.ficha.motivo_pausa) || '';
-                const doEdital = g.assuntos.filter(a => foco.size === 0 || faseDoAssunto(a) !== CICLO_FASE_SEM_EDITAL || assuntoAEstudar(a));
+                const doEdital = g.assuntos.filter(a => foco.size === 0 || faseDoAssunto(a) !== CICLO_FASE_SEM_EDITAL || naFila(a)).filter(a => !emEspera(a));
+                g.esperando = g.assuntos.filter(emEspera);
                 g.totalAssuntos = doEdital.length;
                 g.estudados = doEdital.filter(a => !assuntoAEstudar(a));
                 const itens = [], tarde = [];
-                g.assuntos.filter(assuntoAEstudar).forEach(a => {
+                g.assuntos.filter(naFila).forEach(a => {
                     const fecha = assuntoEmFechamento(a);
                     itens.push({ tipo: 'assunto', a, fecha, fase: fecha ? 0 : faseDoAssunto(a), faseReal: faseDoAssunto(a), peso: fecha ? 0 : 2 });
                 });
@@ -30020,7 +30054,7 @@ function initVesperaImagePasteListeners() {
                         const base = i.a ? porId.get(Number(i.a)) : null;
                         const visto = ligados.find(a => !assuntoAEstudar(a)) || (base && !assuntoAEstudar(base) ? base : null);
                         const status = reg && (reg.status === 'Concluida' || reg.status === 'Dispensada') ? reg.status : 'Pendente';
-                        const aula = { tipo: 'aula', c, n, titulo: i.t || '', assunto: ligados.length === 1 ? ligados[0] : null, reg, status, porVir, visto, andamento: status === 'Pendente' && !!(reg && reg.em_andamento) };
+                        const aula = { tipo: 'aula', c, n, titulo: i.t || '', assunto: ligados.length === 1 ? ligados[0] : null, reg, status, porVir, visto, espera: porVir.length > 0 && porVir.every(emEspera), andamento: status === 'Pendente' && !!(reg && reg.em_andamento) };
                         g.aulas.push(aula);
                         if (status === 'Dispensada') g.dispensadas.push(aula);
                         if (status !== 'Pendente') continue;
@@ -30048,7 +30082,7 @@ function initVesperaImagePasteListeners() {
             });
             const atividades = linhas.filter(l => cicloTipo(l) === 'atividade' && !l.zerada && l.status !== 'Concluida');
             return {
-                grupos: todos, pool, fases, faseDe, mapa, raizes,
+                grupos: todos, pool, fases, faseDe, mapa, raizes, editais: concursos,
                 atividades, rodizio: atividades.filter(l => !l.pausada), antigas: linhas.filter(l => cicloTipo(l) === 'antiga'), cursos: linhas.filter(l => cicloTipo(l) === 'curso')
             };
         };
@@ -30275,7 +30309,10 @@ function initVesperaImagePasteListeners() {
         // ----- Ações de Organizar -----
         window.cicloMoverMateria = async (chave, passo) => {
             const dados = await garantirFichasCiclo();
-            const lista = dados.grupos.filter(g => g.ficha), i = lista.findIndex(g => g.chave === chave), j = passo === 'topo' ? 0 : i + passo;
+            const lista = dados.grupos.filter(g => g.ficha), i = lista.findIndex(g => g.chave === chave);
+            // A vizinha é a próxima que aparece na tabela: as recolhidas são puladas.
+            let j = passo === 'topo' ? 0 : i + passo;
+            while (passo !== 'topo' && lista[j] && cicloMateriaRecolhida(lista[j])) j += passo;
             if (i < 0 || j < 0 || j >= lista.length) return;
             lista.splice(j, 0, lista.splice(i, 1)[0]);
             for (const [k, g] of lista.entries()) if (parseInt(g.ficha.prioridade) !== k + 1) await gravarLinhaCiclo(g.ficha.id, { prioridade: k + 1 });
@@ -30287,6 +30324,20 @@ function initVesperaImagePasteListeners() {
             if ('peso' in campos) campos.peso = Math.min(10, Math.max(1, parseInt(campos.peso) || 1));
             await gravarLinhaCiclo(g.ficha.id, campos);
             showToast('adiantada' in campos ? (campos.adiantada ? `${g.nome} fica no rodízio até acabarem os assuntos do edital` : `${g.nome} voltou à ordem normal`) : 'peso' in campos ? `${g.nome}: ${campos.peso} ${plw(campos.peso, 'turno', 'turnos')} por volta` : campos.pausada ? `${g.nome} saiu do rodízio` : `${g.nome} voltou ao rodízio`, 'success');
+            renderCicloEstudos();
+        };
+        // J5: troca dois editais em foco vizinhos. A ordem é a mesma de Editais & Pesos, e os que estão fora de foco não saem do lugar.
+        window.cicloMoverEdital = async (id, passo) => {
+            const { concursos } = await lerColecoes(['concursos']);
+            const todos = concursos.slice().sort(compararConcursosPorOrdem), antes = new Map(todos.map(c => [c, c.ordem]));
+            const foco = new Set(getConcursosFocoIdsAtivos(concursos).map(Number)), lista = todos.filter(c => foco.has(Number(c.id)));
+            const i = lista.findIndex(c => Number(c.id) === Number(id)), j = i + passo;
+            if (i < 0 || j < 0 || j >= lista.length) return;
+            if (todos.some(c => typeof c.ordem !== 'number' || isNaN(c.ordem)) || new Set(todos.map(c => c.ordem)).size < todos.length) todos.forEach((c, k) => { c.ordem = k; });
+            [lista[i].ordem, lista[j].ordem] = [lista[j].ordem, lista[i].ordem];
+            for (const c of todos) if (c.ordem !== antes.get(c)) await concluirPedido(cicloLoja('concursos').put(c));
+            showToast(`${lista[i].nome} agora é o ${j + 1}º edital`, 'success');
+            loadAllData();
             renderCicloEstudos();
         };
         window.cicloMoverAtividade = async (id, passo) => {
@@ -30476,7 +30527,8 @@ function initVesperaImagePasteListeners() {
         };
 
         const cicloHtmlCartao = (item, vez, questoes) => {
-            if (!item) return `<div class="bg-gray-800 border border-gray-700 rounded-xl p-6"><h3 class="text-[16px] leading-6 font-medium text-gray-100">Nada na fila do Ciclo</h3><p class="text-sm text-gray-400 mt-2">Cadastre assuntos a estudar ou adicione um curso em Organizar</p><button type="button" onclick="cicloAba('organizar')" class="${classeBotao} mt-4">Abrir Organizar</button></div>`;
+            const esperam = item ? 0 : cicloDados.grupos.reduce((s, x) => s + x.esperando.length, 0);
+            if (!item) return `<div class="bg-gray-800 border border-gray-700 rounded-xl p-6"><h3 class="text-[16px] leading-6 font-medium text-gray-100">Nada na fila do Ciclo</h3><p class="text-sm text-gray-400 mt-2">${esperam ? `${esperam} ${plw(esperam, 'assunto espera', 'assuntos esperam')} o edital entrar em foco. O foco é marcado em Editais & Pesos` : 'Cadastre assuntos a estudar ou adicione um curso em Organizar'}</p><button type="button" onclick="cicloAba('organizar')" class="${classeBotao} mt-4">Abrir Organizar</button></div>`;
             const g = item.g, atividade = item.tipo === 'atividade', aula = item.tipo === 'aula';
             const linha = atividade ? item.l : aula ? item.c : g.ficha;
             const notas = aula && item.reg && (item.reg.anotacoes || item.reg.observacoes) ? item.reg : (linha || {});
@@ -30534,9 +30586,9 @@ function initVesperaImagePasteListeners() {
 
         const cicloHtmlLinhaAula = (g, i) => {
             const bt = (acao, texto) => `<button type="button" onclick="${acao}" class="text-xs text-gray-300 hover:text-white bg-gray-700 hover:bg-gray-600 rounded-lg px-3 py-2 transition-colors whitespace-nowrap">${texto}</button>`;
-            const detalhe = i.status === 'Pendente' ? (i.andamento ? 'Começada' : i.porVir.length ? `Entra com o assunto ${i.porVir.map(nomeCompletoAssunto).join(' e ')}` : cicloAvisoVisto(i)) : '';
+            const detalhe = i.status === 'Pendente' ? (i.andamento ? 'Começada' : i.espera ? `Espera um edital com ${i.porVir.map(nomeCompletoAssunto).join(' e ')} entrar em foco` : i.porVir.length ? `Entra com o assunto ${i.porVir.map(nomeCompletoAssunto).join(' e ')}` : cicloAvisoVisto(i)) : '';
             const acoes = i.status === 'Pendente'
-                ? `${i.porVir.length || i.andamento ? '' : bt(`cicloEstudarAula(${i.c.id}, ${i.n}, '${g.chave}')`, 'Estudar')}${bt(`cicloMarcarAula(${i.c.id}, ${i.n}, 'Concluida')`, 'Já estudei')}${i.porVir.length ? '' : bt(`cicloMarcarAula(${i.c.id}, ${i.n}, 'Dispensada')`, 'Dispensar')}`
+                ? `${(i.porVir.length && !i.espera) || i.andamento ? '' : bt(`cicloEstudarAula(${i.c.id}, ${i.n}, '${g.chave}')`, 'Estudar')}${bt(`cicloMarcarAula(${i.c.id}, ${i.n}, 'Concluida')`, 'Já estudei')}${i.porVir.length ? '' : bt(`cicloMarcarAula(${i.c.id}, ${i.n}, 'Dispensada')`, 'Dispensar')}`
                 : bt(`cicloMarcarAula(${i.c.id}, ${i.n}, 'Pendente')`, i.status === 'Dispensada' ? 'Voltar para a fila' : 'Desmarcar');
             return `<li class="py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                 <span class="w-6 font-mono text-xs text-gray-400 shrink-0">${cicloDois(i.n)}</span>
@@ -30557,8 +30609,8 @@ function initVesperaImagePasteListeners() {
             const gs = cicloDados.grupos.filter(g => g.cursos.length).map(g => ({ g, falta: g.aulas.filter(x => x.status === 'Pendente') }));
             const todas = gs.flatMap(x => x.falta.map(i => ({ i, fora: x.g.pausada })));
             const avulsas = todas.filter(x => !x.fora && cicloAulaAvulsa(x.i)), total = avulsas.length, vistas = avulsas.filter(x => x.i.visto).length;
-            const com = todas.filter(x => x.i.porVir.length).length, fora = todas.length - total - com;
-            const alem = [com ? `${com} ${plw(com, 'entra', 'entram')} junto com um assunto a estudar` : '', fora ? `${fora} ${plw(fora, 'é', 'são')} de matéria fora do rodízio` : ''].filter(Boolean).join(' e ');
+            const com = todas.filter(x => x.i.porVir.length && !x.i.espera).length, espera = todas.filter(x => x.i.espera).length, fora = todas.length - total - com - espera;
+            const alem = [com ? `${com} ${plw(com, 'entra', 'entram')} junto com um assunto a estudar` : '', espera ? `${espera} ${plw(espera, 'espera', 'esperam')} um edital entrar em foco` : '', fora ? `${fora} ${plw(fora, 'é', 'são')} de matéria fora do rodízio` : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' e $1');
             return `<div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
                 <h3 class="text-[16px] leading-6 font-medium text-gray-100">${total} ${plw(total, 'aula falta', 'aulas faltam')}</h3>
                 <p class="text-sm text-gray-400 mt-1">${total - vistas} de tema novo e ${vistas} de tema já estudado em outro curso${alem ? `. Além dessas, ${alem}` : ''}</p>
@@ -30574,14 +30626,25 @@ function initVesperaImagePasteListeners() {
             </div>`;
         };
 
+        // I31: sem nada na fila, a matéria sai da lista e fica recolhida no fim. A ficha guarda o peso e a ordem para quando ela voltar.
+        const cicloMateriaRecolhida = (g) => !g.pausada && !g.fila.length;
         const cicloHtmlOrganizar = () => {
-            const mats = cicloDados.grupos.filter(g => g.ficha || g.cursos.length || g.fila.length);
+            const todas = cicloDados.grupos.filter(g => g.ficha || g.cursos.length || g.fila.length || g.esperando.length);
+            const mats = todas.filter(g => !cicloMateriaRecolhida(g)), recolhidas = todas.filter(cicloMateriaRecolhida);
+            const recolher = (nome, l, texto) => l.length ? `<details class="border-t border-gray-700"><summary class="cursor-pointer text-sm text-gray-400 hover:text-gray-200 py-4">${nome} (${l.length})</summary><ul class="divide-y divide-gray-700 pb-1">${l.map(g => `
+                <li class="py-3 flex flex-col sm:flex-row sm:items-baseline gap-x-4 gap-y-1"><span class="min-w-0 sm:flex-1 text-sm text-gray-200 break-words">${escHtml(g.nome)}</span><span class="text-xs text-gray-400">${texto(g)}</span></li>`).join('')}</ul></details>` : '';
+            const editais = cicloDados.editais;
             const th = (t, x) => `<th class="p-3 font-normal ${x || ''}">${t}</th>`;
             const tabela = (cab, corpo) => `<div class="overflow-x-auto"><table class="cartoes-ciclo ciclo-tres w-full text-left text-sm text-gray-300"><thead class="text-gray-400 text-xs border-b border-gray-700"><tr>${cab}</tr></thead><tbody class="divide-y divide-gray-700">${corpo}</tbody></table></div>`;
             return {
+                editais: !editais.length ? '<p class="text-sm text-gray-400 mt-1">Nenhum edital em foco. O foco é marcado em Editais & Pesos</p>'
+                    : `<p class="text-sm text-gray-400 mt-1">${editais.length > 1 ? 'Assunto que cai em mais de um edital vem primeiro. Depois vale esta ordem, a mesma de Editais & Pesos' : 'Com dois ou mais editais em foco, dá para mudar aqui qual vem primeiro'}</p>
+                    <ol class="divide-y divide-gray-700 mt-4">${editais.map((c, i) => `<li class="py-2 flex items-center gap-4"><span class="w-6 text-right font-mono text-xs text-gray-400 shrink-0">${i + 1}</span><span class="min-w-0 flex-1 text-sm text-gray-100 break-words">${escHtml(c.nome)}</span>${editais.length > 1 ? `<span class="flex shrink-0">${cicloBotaoIcone('arrow-up', `Subir ${escHtml(c.nome)}`, `cicloMoverEdital(${Number(c.id)}, -1)`, i ? '' : 'disabled')}${cicloBotaoIcone('arrow-down', `Descer ${escHtml(c.nome)}`, `cicloMoverEdital(${Number(c.id)}, 1)`, i < editais.length - 1 ? '' : 'disabled')}</span>` : ''}</li>`).join('')}</ol>`,
+                recolhidas: recolher('Tudo estudado', recolhidas.filter(g => !g.esperando.length), g => `${g.estudados.length} ${plw(g.estudados.length, 'assunto estudado', 'assuntos estudados')}`)
+                    + recolher('Esperando um edital entrar em foco', recolhidas.filter(g => g.esperando.length), g => `${g.esperando.length} ${plw(g.esperando.length, 'assunto', 'assuntos')} à espera`),
                 materias: tabela(th('Matéria') + th('Peso') + th('Assuntos a estudar') + th('Aulas na fila') + th('', 'text-right'), mats.map((g, i) => {
                     const ass = g.fila.filter(x => x.tipo === 'assunto').length, au = g.fila.length - ass;
-                    return `<tr class="linha-ciclo ${g.pausada ? 'opacity-60' : ''}"><td class="p-3 celula-titulo text-gray-100"><span class="break-words">${escHtml(g.nome)}</span><span class="block text-xs text-gray-400 mt-1">${g.pausada ? `Fora do rodízio${g.motivo ? `: ${escHtml(g.motivo)}` : ''}` : cicloDados.pool.includes(g) ? `No rodízio agora${g.adiantada ? ' · adiantada' : ''}` : g.fila.length ? escHtml(cicloFaseNome(cicloDados.faseDe(g))) : 'Fila vazia'}</span></td>
+                    return `<tr class="linha-ciclo ${g.pausada ? 'opacity-60' : ''}"><td class="p-3 celula-titulo text-gray-100"><span class="break-words">${escHtml(g.nome)}</span><span class="block text-xs text-gray-400 mt-1">${g.pausada ? `Fora do rodízio${g.motivo ? `: ${escHtml(g.motivo)}` : ''}` : cicloDados.pool.includes(g) ? `No rodízio agora${g.adiantada ? ' · adiantada' : ''}` : escHtml(cicloFaseNome(cicloDados.faseDe(g)))}</span></td>
                         <td class="p-3" data-rot="Peso"><input type="number" min="1" max="10" value="${g.peso}" aria-label="Peso de ${escHtml(g.nome)}" onchange="cicloAjustarMateria('${g.chave}', { peso: this.value })" class="w-16 bg-gray-900 border border-gray-700 rounded-lg py-2 px-2 text-center text-sm text-white"></td>
                         <td class="p-3 tabular-nums" data-rot="Assuntos a estudar">${ass}</td><td class="p-3 tabular-nums" data-rot="Aulas na fila">${au}</td>
                         <td class="p-3 celula-larga"><div class="flex justify-end items-center">${!g.pausada && g.fila.length && cicloDados.faseDe(g) < CICLO_FASE_SEM_EDITAL ? `<button type="button" onclick="cicloAjustarMateria('${g.chave}', { adiantada: ${!g.adiantada} })" class="text-xs text-gray-300 hover:text-white bg-gray-700 hover:bg-gray-600 rounded-lg px-3 py-2 mr-2 ml-2 sm:ml-0 transition-colors whitespace-nowrap">${g.adiantada ? 'Não adiantar' : 'Adiantar'}</button>` : ''}${cicloBotaoIcone('arrow-up-to-line', 'Levar para o topo', `cicloMoverMateria('${g.chave}', 'topo')`, i ? '' : 'disabled')}${cicloBotaoIcone('arrow-up', 'Subir', `cicloMoverMateria('${g.chave}', -1)`, i ? '' : 'disabled')}${cicloBotaoIcone('arrow-down', 'Descer', `cicloMoverMateria('${g.chave}', 1)`, i < mats.length - 1 ? '' : 'disabled')}${g.pausada ? cicloBotaoIcone('play', 'Voltar ao rodízio', `cicloAjustarMateria('${g.chave}', { pausada: false, motivo_pausa: '' })`) : cicloBotaoIcone('pause', 'Tirar do rodízio', `cicloAjustarMateria('${g.chave}', { pausada: true })`)}</div></td></tr>`;
@@ -30640,7 +30703,8 @@ function initVesperaImagePasteListeners() {
                 caixa.querySelectorAll('details[data-ciclo-aberto]').forEach(ligarDobraCiclo);
             } else {
                 const h = cicloHtmlOrganizar();
-                document.getElementById('container-ciclo-materias').innerHTML = h.materias;
+                document.getElementById('container-ciclo-editais').innerHTML = h.editais;
+                document.getElementById('container-ciclo-materias').innerHTML = h.materias + h.recolhidas;
                 document.getElementById('container-ciclo-atividades').innerHTML = h.atividades;
                 document.getElementById('container-ciclo-cursos').innerHTML = h.cursos;
                 document.getElementById('container-ciclo-antigas').innerHTML = h.antigas;
