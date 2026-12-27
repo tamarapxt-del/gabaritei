@@ -5365,7 +5365,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     </div>
                     <div class="seg-group self-start md:self-auto shrink-0">
                         <button type="button" class="seg seg-on" id="btn-ciclo-esteira" onclick="cicloAba('esteira')">Agora</button>
-                        <button type="button" class="seg" id="btn-ciclo-faltam" onclick="cicloAba('faltam')">Aulas que faltam</button>
+                        <button type="button" class="seg" id="btn-ciclo-faltam" onclick="cicloAba('faltam')">Aulas dos cursos</button>
                         <button type="button" class="seg" id="btn-ciclo-organizar" onclick="cicloAba('organizar')">Organizar</button>
                     </div>
                 </div>
@@ -5379,7 +5379,10 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                 </div>
 
                 <div id="ciclo-aba-lista" class="hidden"></div>
-                <div id="ciclo-aba-faltam" class="hidden"></div>
+                <div id="ciclo-aba-faltam" class="space-y-6 hidden">
+                    <div id="ciclo-form-cursos" class="hidden"></div>
+                    <div id="container-ciclo-aulas"></div>
+                </div>
 
                 <div id="ciclo-aba-organizar" class="space-y-6 hidden">
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
@@ -5404,11 +5407,11 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <h3 class="text-[16px] leading-6 font-medium text-gray-100 mb-4">Atividades</h3>
                         <div id="container-ciclo-atividades"></div>
                     </div>
-                    <div id="ciclo-form" class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
-                        <h3 id="form-ciclo-materia-title" class="text-[16px] leading-6 font-medium text-gray-100 break-words">Adicionar curso ou atividade</h3>
+                    <div id="ciclo-form-atividades"><div id="ciclo-form" class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
+                        <h3 id="form-ciclo-materia-title" class="text-[16px] leading-6 font-medium text-gray-100 break-words">Adicionar atividade</h3>
                         <input type="hidden" id="input-ciclo-materia-id" value="">
                         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
-                            <div><label for="ciclo-form-tipo" class="block text-xs text-gray-400 mb-2">Tipo</label><select id="ciclo-form-tipo" onchange="ajustarFormCiclo()" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"><option value="curso">Curso com aulas</option><option value="atividade">Atividade</option></select></div>
+                            <input type="hidden" id="ciclo-form-tipo" value="atividade">
                             <div><label for="input-ciclo-materia-nome" class="block text-xs text-gray-400 mb-2">Nome</label><input type="text" id="input-ciclo-materia-nome" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></div>
                             <div><label for="select-ciclo-materia-oficial" class="block text-xs text-gray-400 mb-2">Matéria</label><select id="select-ciclo-materia-oficial" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></select></div>
                             <div data-so-curso><label for="ciclo-form-ini" class="block text-xs text-gray-400 mb-2">Primeira aula</label><input type="number" id="ciclo-form-ini" min="0" placeholder="0" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"></div>
@@ -5419,7 +5422,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         </div>
                         <div class="flex flex-wrap items-center gap-3 mt-5">
                             <button type="button" onclick="salvarLinhaCiclo()" class="btn-primary">Salvar</button>
-                            <button type="button" onclick="limparFormCiclo()" class="bg-gray-700 hover:bg-gray-600 text-gray-100 text-sm font-medium py-2 px-4 rounded-lg transition-colors">Limpar</button>
+                            <button type="button" id="btn-ciclo-form-limpar" onclick="limparFormCiclo()" class="bg-gray-700 hover:bg-gray-600 text-gray-100 text-sm font-medium py-2 px-4 rounded-lg transition-colors">Limpar</button>
                         </div>
                         <details class="border-t border-gray-700 mt-5 pt-1">
                             <summary class="cursor-pointer text-sm text-gray-400 hover:text-gray-200 py-3">Campos personalizados</summary>
@@ -5429,11 +5432,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             </div>
                             <div id="container-colunas-custom-list" class="flex flex-wrap gap-2 pt-4"></div>
                         </details>
-                    </div>
-                    <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
-                        <h3 class="text-[16px] leading-6 font-medium text-gray-100 mb-4">Cursos</h3>
-                        <div id="container-ciclo-cursos"></div>
-                    </div>
+                    </div></div>
                     <details id="ciclo-antigas" class="bg-gray-800 border border-gray-700 rounded-xl px-5 sm:px-6 hidden">
                         <summary class="cursor-pointer text-sm text-gray-400 hover:text-gray-200 py-5">Anotações das linhas antigas (<span id="ciclo-antigas-qtd">0</span>)</summary>
                         <div id="container-ciclo-antigas" class="divide-y divide-gray-700 border-t border-gray-700"></div>
@@ -30391,12 +30390,28 @@ function initVesperaImagePasteListeners() {
             const curso = cicloCampo('ciclo-form-tipo').value === 'curso';
             document.querySelectorAll('[data-so-curso]').forEach(e => e.classList.toggle('hidden', !curso));
         };
+        // K1: o formulário é um só. Curso é cadastrado em Aulas dos cursos e atividade em Organizar.
+        const posicionarFormCiclo = (tipo, aberto) => {
+            const curso = tipo === 'curso', casa = cicloCampo(curso ? 'ciclo-form-cursos' : 'ciclo-form-atividades'), form = cicloCampo('ciclo-form');
+            if (form.parentElement !== casa) casa.appendChild(form);
+            cicloCampo('ciclo-form-cursos').classList.toggle('hidden', !(curso && aberto));
+            cicloCampo('ciclo-form-tipo').value = tipo;
+            cicloCampo('btn-ciclo-form-limpar').textContent = curso ? 'Cancelar' : 'Limpar';
+            ajustarFormCiclo();
+        };
+        const cicloFormAberto = () => cicloCampo('ciclo-form-tipo').value === 'curso' ? !cicloCampo('ciclo-form-cursos').classList.contains('hidden') : !!cicloCampo('input-ciclo-materia-id').value;
+        window.adicionarCursoCiclo = () => {
+            limparFormCiclo();
+            posicionarFormCiclo('curso', true);
+            cicloCampo('ciclo-form').scrollIntoView({ block: 'center' });
+            cicloCampo('input-ciclo-materia-nome').focus({ preventScroll: true });
+        };
         window.limparFormCiclo = () => {
             ['input-ciclo-materia-id', 'input-ciclo-materia-nome', 'select-ciclo-materia-oficial', 'ciclo-form-ini', 'ciclo-form-fim', 'ciclo-form-apelidos', 'input-ciclo-materia-drive'].forEach(id => { cicloCampo(id).value = ''; });
             document.querySelectorAll('.input-custom-col-field').forEach(i => { i.value = ''; });
-            cicloCampo('ciclo-form-tipo').value = 'curso';
-            cicloCampo('form-ciclo-materia-title').textContent = 'Adicionar curso ou atividade';
-            ajustarFormCiclo();
+            const tipo = cicloAbaAtual === 'faltam' ? 'curso' : 'atividade';
+            cicloCampo('form-ciclo-materia-title').textContent = tipo === 'curso' ? 'Adicionar curso' : 'Adicionar atividade';
+            posicionarFormCiclo(tipo, false);
         };
         window.editarLinhaCiclo = async (id) => {
             const l = await concluirPedido(db.transaction(['planejamento_materias'], 'readonly').objectStore('planejamento_materias').get(Number(id)));
@@ -30404,7 +30419,7 @@ function initVesperaImagePasteListeners() {
             limparFormCiclo();
             const f = cicloFaixa(l), curso = cicloTipo(l) === 'curso';
             cicloCampo('input-ciclo-materia-id').value = l.id;
-            cicloCampo('ciclo-form-tipo').value = curso ? 'curso' : 'atividade';
+            posicionarFormCiclo(curso ? 'curso' : 'atividade', true);
             cicloCampo('input-ciclo-materia-nome').value = l.nome || '';
             cicloCampo('select-ciclo-materia-oficial').value = l.categoria_oficial ? 'custom:' + l.categoria_oficial : (l.materia_oficial_id || '');
             if (curso) { cicloCampo('ciclo-form-ini').value = f.ini; cicloCampo('ciclo-form-fim').value = f.fim; }
@@ -30412,7 +30427,6 @@ function initVesperaImagePasteListeners() {
             cicloCampo('input-ciclo-materia-drive').value = l.link_drive || '';
             Object.keys(l.colunas_custom || {}).forEach(k => { const i = cicloCampo('input-custom-col-' + k); if (i) i.value = l.colunas_custom[k]; });
             cicloCampo('form-ciclo-materia-title').textContent = `Editar ${l.nome}`;
-            ajustarFormCiclo();
             cicloCampo('ciclo-form').scrollIntoView({ block: 'center' });
         };
         window.salvarLinhaCiclo = async () => {
@@ -30538,7 +30552,7 @@ function initVesperaImagePasteListeners() {
 
         const cicloHtmlCartao = (item, vez, questoes) => {
             const esperam = item ? 0 : cicloDados.grupos.reduce((s, x) => s + x.esperando.length, 0);
-            if (!item) return `<div class="bg-gray-800 border border-gray-700 rounded-xl p-6"><h3 class="text-[16px] leading-6 font-medium text-gray-100">Nada na fila do Ciclo</h3><p class="text-sm text-gray-400 mt-2">${esperam ? `${esperam} ${plw(esperam, 'assunto espera', 'assuntos esperam')} o edital entrar em foco. O foco é marcado em Editais & Pesos` : 'Cadastre assuntos a estudar ou adicione um curso em Organizar'}</p><button type="button" onclick="cicloAba('organizar')" class="${classeBotao} mt-4">Abrir Organizar</button></div>`;
+            if (!item) return `<div class="bg-gray-800 border border-gray-700 rounded-xl p-6"><h3 class="text-[16px] leading-6 font-medium text-gray-100">Nada na fila do Ciclo</h3><p class="text-sm text-gray-400 mt-2">${esperam ? `${esperam} ${plw(esperam, 'assunto espera', 'assuntos esperam')} o edital entrar em foco. O foco é marcado em Editais & Pesos` : 'Cadastre assuntos a estudar ou adicione um curso em Aulas dos cursos'}</p><button type="button" onclick="cicloAba('faltam')" class="${classeBotao} mt-4">Abrir Aulas dos cursos</button></div>`;
             const g = item.g, atividade = item.tipo === 'atividade', aula = item.tipo === 'aula';
             const linha = atividade ? item.l : aula ? item.c : g.ficha;
             const notas = aula && item.reg && (item.reg.anotacoes || item.reg.observacoes) ? item.reg : (linha || {});
@@ -30582,10 +30596,19 @@ function initVesperaImagePasteListeners() {
         };
 
         const cicloHtmlProximos = (vez) => {
-            const lista = []; let v = vez;
-            for (let k = 0; k < 12; k++) { v = cicloProximaVez(v, cicloDados, getCicloIntervaloAtividade()); const i = cicloItemDaVez(v, cicloDados); if (!i) break; lista.push(i); }
+            // K2: a volta completa tem tantos turnos de matéria quanto a soma dos pesos, mais as atividades no meio.
+            const lista = [], vezes = new Map(), daVolta = cicloDados.pool.reduce((s, g) => s + g.peso, 0); let v = vez, turnos = 0;
+            while (daVolta ? turnos < daVolta : lista.length < cicloDados.rodizio.length) {
+                v = cicloProximaVez(v, cicloDados, getCicloIntervaloAtividade());
+                const i = cicloItemDaVez(v, cicloDados); if (!i) break;
+                lista.push(i);
+                if (i.tipo !== 'atividade') { turnos++; vezes.set(i.g.nome, (vezes.get(i.g.nome) || 0) + 1); }
+            }
             if (!lista.length) return '<p class="text-sm text-gray-400">Nenhum outro turno na fila</p>';
-            return `<ol class="divide-y divide-gray-700">${lista.map((i, k) => `
+            const conta = [...vezes].sort((a, b) => b[1] - a[1]), ativ = lista.length - turnos;
+            const resumo = conta.length ? `<p class="text-sm text-gray-400">Uma volta completa: ${turnos} ${plw(turnos, 'turno', 'turnos')} de matéria${ativ ? ` e ${ativ} de atividade` : ''}</p>
+                <ul class="flex flex-wrap gap-x-5 gap-y-1 mt-2 mb-3">${conta.map(([n, q]) => `<li class="text-sm text-gray-300 break-words">${escHtml(n)} <span class="text-gray-100 font-medium tabular-nums">${q}</span></li>`).join('')}</ul>` : '';
+            return `${resumo}<ol class="divide-y divide-gray-700">${lista.map((i, k) => `
                 <li class="py-3 flex items-center gap-4">
                     <span class="w-6 text-right font-mono text-xs text-gray-500 shrink-0">${k + 1}</span>
                     <div class="min-w-0 flex-1"><p class="text-sm text-gray-100 break-words">${escHtml(i.tipo === 'atividade' ? i.l.nome : i.g.nome)}</p>
@@ -30598,7 +30621,7 @@ function initVesperaImagePasteListeners() {
             const bt = (acao, texto) => `<button type="button" onclick="${acao}" class="text-xs text-gray-300 hover:text-white bg-gray-700 hover:bg-gray-600 rounded-lg px-3 py-2 transition-colors whitespace-nowrap">${texto}</button>`;
             const detalhe = i.status === 'Pendente' ? (i.andamento ? 'Começada' : i.espera ? `Espera um edital com ${i.porVir.map(nomeCompletoAssunto).join(' e ')} entrar em foco` : i.porVir.length ? `Entra com o assunto ${i.porVir.map(nomeCompletoAssunto).join(' e ')}` : cicloAvisoVisto(i)) : '';
             const acoes = i.status === 'Pendente'
-                ? `${(i.porVir.length && !i.espera) || i.andamento ? '' : bt(`cicloEstudarAula(${i.c.id}, ${i.n}, '${g.chave}')`, 'Estudar')}${bt(`cicloMarcarAula(${i.c.id}, ${i.n}, 'Concluida')`, 'Já estudei')}${i.porVir.length ? '' : bt(`cicloMarcarAula(${i.c.id}, ${i.n}, 'Dispensada')`, 'Dispensar')}`
+                ? `${i.andamento ? '' : bt(i.porVir.length && !i.espera && !i.visto ? `cicloIrPara('${g.chave}', ${Number(i.porVir[0].id)})` : `cicloEstudarAula(${i.c.id}, ${i.n}, '${g.chave}')`, 'Estudar')}${bt(`cicloMarcarAula(${i.c.id}, ${i.n}, 'Concluida')`, 'Já estudei')}${i.porVir.length ? '' : bt(`cicloMarcarAula(${i.c.id}, ${i.n}, 'Dispensada')`, 'Dispensar')}`
                 : bt(`cicloMarcarAula(${i.c.id}, ${i.n}, 'Pendente')`, i.status === 'Dispensada' ? 'Voltar para a fila' : 'Desmarcar');
             return `<li class="py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                 <span class="w-6 font-mono text-xs text-gray-400 shrink-0">${cicloDois(i.n)}</span>
@@ -30611,7 +30634,7 @@ function initVesperaImagePasteListeners() {
             const novas = falta.filter(x => !x.visto || x.andamento || x.porVir.length), vistas = falta.filter(x => !novas.includes(x));
             const lista = (x) => `<ul class="divide-y divide-gray-700">${x.map(i => cicloHtmlLinhaAula(g, i)).join('')}</ul>`;
             const dobra = (id, nome, x) => x.length ? `<details data-ciclo-aberto="${id}" ${cicloAbertos.has(id) ? 'open' : ''} class="border-t border-gray-700"><summary class="cursor-pointer text-sm text-gray-400 hover:text-gray-200 py-3">${nome} (${x.length})</summary>${lista(x)}</details>` : '';
-            return `<div class="pt-5"><div class="flex flex-wrap items-center gap-x-4 gap-y-2"><div class="min-w-0 basis-full sm:basis-0 sm:flex-1"><h4 class="text-sm font-medium text-gray-100 break-words">${escHtml(c.nome)}</h4><p class="text-xs text-gray-400 mt-1">${falta.length ? `${plw(falta.length, 'Falta', 'Faltam')} ${falta.length} de ${l.length}` : 'Todas concluídas'}</p></div><div class="flex flex-wrap gap-2">${cicloBotoesDaLinha(c, cicloDados.colunas)}</div></div>
+            return `<div class="pt-5"><div class="flex flex-wrap items-center gap-x-4 gap-y-2"><div class="min-w-0 basis-full sm:basis-0 sm:flex-1"><h4 class="text-sm font-medium text-gray-100 break-words">${escHtml(c.nome)}</h4><p class="text-xs text-gray-400 mt-1">${l.length ? `Aulas ${cicloDois(l[0].n)} a ${cicloDois(l[l.length - 1].n)} · ` : ''}${falta.length ? `${plw(falta.length, 'falta', 'faltam')} ${falta.length} de ${l.length}` : 'todas concluídas'}</p></div><div class="flex flex-wrap items-center gap-2">${cicloBotoesDaLinha(c, cicloDados.colunas)}<span class="flex shrink-0">${cicloBotaoIcone('pencil', `Editar ${escHtml(c.nome)}`, `editarLinhaCiclo(${c.id})`)}${cicloBotaoIcone('trash-2', `Excluir ${escHtml(c.nome)}`, `excluirLinhaCiclo(${c.id})`)}</span></div></div>
                 ${novas.length ? `<div class="mt-2">${lista(novas)}</div>` : ''}
                 ${dobra(`v${c.id}`, 'Tema já estudado em outro curso', vistas)}${dobra(`d${c.id}`, 'Dispensadas', fora)}${dobra(`f${c.id}`, 'Concluídas', feitas)}</div>`;
         };
@@ -30622,7 +30645,7 @@ function initVesperaImagePasteListeners() {
             const com = todas.filter(x => x.i.porVir.length && !x.i.espera).length, espera = todas.filter(x => x.i.espera).length, fora = todas.length - total - com - espera;
             const alem = [com ? `${com} ${plw(com, 'entra', 'entram')} junto com um assunto a estudar` : '', espera ? `${espera} ${plw(espera, 'espera', 'esperam')} um edital entrar em foco` : '', fora ? `${fora} ${plw(fora, 'é', 'são')} de matéria fora do rodízio` : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' e $1');
             return `<div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
-                <h3 class="text-[16px] leading-6 font-medium text-gray-100">${total} ${plw(total, 'aula falta', 'aulas faltam')}</h3>
+                <div class="flex flex-wrap items-center justify-between gap-3"><h3 class="text-[16px] leading-6 font-medium text-gray-100">${total} ${plw(total, 'aula falta', 'aulas faltam')}</h3><button type="button" onclick="adicionarCursoCiclo()" class="${classeBotao}">Adicionar curso</button></div>
                 <p class="text-sm text-gray-400 mt-1">${total - vistas} de tema novo e ${vistas} de tema já estudado em outro curso${alem ? `. Além dessas, ${alem}` : ''}</p>
                 <div class="divide-y divide-gray-700 border-t border-gray-700 mt-5">${gs.map(({ g, falta }) => `
                     <details data-ciclo-aberto="${g.chave}" ${cicloAbertos.has(g.chave) ? 'open' : ''}>
@@ -30661,11 +30684,6 @@ function initVesperaImagePasteListeners() {
                 }).join('')),
                 atividades: cicloDados.atividades.length ? tabela(th('Atividade') + th('', 'text-right'), cicloDados.atividades.map((l, i, t) => `<tr class="linha-ciclo ${l.pausada ? 'opacity-60' : ''}"><td class="p-3 celula-titulo text-gray-100">${escHtml(l.nome)}${l.pausada ? '<span class="block text-xs text-gray-400 mt-1">Fora do rodízio</span>' : ''}</td>
                     <td class="p-3 celula-larga"><div class="flex justify-end">${cicloBotaoIcone('arrow-up', 'Subir', `cicloMoverAtividade(${l.id}, -1)`, i ? '' : 'disabled')}${cicloBotaoIcone('arrow-down', 'Descer', `cicloMoverAtividade(${l.id}, 1)`, i < t.length - 1 ? '' : 'disabled')}${l.pausada ? cicloBotaoIcone('play', 'Voltar ao rodízio', `cicloPausarAtividade(${l.id}, false)`) : cicloBotaoIcone('pause', 'Tirar do rodízio', `cicloPausarAtividade(${l.id}, true)`)}${cicloBotaoIcone('pencil', 'Editar', `editarLinhaCiclo(${l.id})`)}${cicloBotaoIcone('trash-2', 'Excluir', `excluirLinhaCiclo(${l.id})`)}</div></td></tr>`).join('')) : '<p class="text-sm text-gray-400">Nenhuma atividade cadastrada</p>',
-                cursos: tabela(th('Curso') + th('Aulas') + th('Concluídas') + th('', 'text-right'), cicloDados.grupos.flatMap(g => g.cursos.map(c => {
-                    const f = cicloFaixa(c), l = g.aulas.filter(x => x.c === c);
-                    return `<tr class="linha-ciclo"><td class="p-3 celula-titulo text-gray-100"><span class="break-words">${escHtml(c.nome)}</span><span class="block text-xs text-gray-400 mt-1">${g.materiaId ? escHtml(g.nome) : 'Sem matéria vinculada'}</span></td><td class="p-3 tabular-nums whitespace-nowrap" data-rot="Aulas">${cicloDois(f.ini)} a ${cicloDois(f.fim)}</td><td class="p-3 tabular-nums whitespace-nowrap" data-rot="Concluídas">${l.filter(x => x.status === 'Concluida').length} de ${l.length}</td>
-                        <td class="p-3 celula-larga"><div class="flex justify-end">${cicloBotaoIcone('pencil', 'Editar', `editarLinhaCiclo(${c.id})`)}${cicloBotaoIcone('trash-2', 'Excluir', `excluirLinhaCiclo(${c.id})`)}</div></td></tr>`;
-                })).join('')),
                 antigas: cicloDados.antigas.map(l => `<div class="py-4 flex items-start gap-4"><div class="min-w-0 flex-1"><p class="text-sm text-gray-100 break-words">${escHtml(l.nome)}</p>${[l.observacoes, l.anotacoes].filter(t => String(t || '').trim()).map(t => `<p class="text-sm text-gray-400 mt-2 whitespace-pre-line break-words">${escHtml(t)}</p>`).join('') || '<p class="text-xs text-gray-400 mt-1">Sem anotações</p>'}</div>${cicloBotaoIcone('trash-2', 'Excluir', `excluirLinhaCiclo(${l.id})`)}</div>`).join('')
             };
         };
@@ -30708,7 +30726,7 @@ function initVesperaImagePasteListeners() {
                 caixa.innerHTML = cicloHtmlLista(cicloFaseLista);
                 caixa.querySelectorAll('details[data-ciclo-aberto]').forEach(ligarDobraCiclo);
             } else if (cicloAbaAtual === 'faltam') {
-                const caixa = document.getElementById('ciclo-aba-faltam');
+                const caixa = document.getElementById('container-ciclo-aulas');
                 caixa.innerHTML = cicloHtmlFaltam();
                 caixa.querySelectorAll('details[data-ciclo-aberto]').forEach(ligarDobraCiclo);
             } else {
@@ -30716,14 +30734,17 @@ function initVesperaImagePasteListeners() {
                 document.getElementById('container-ciclo-editais').innerHTML = h.editais;
                 document.getElementById('container-ciclo-materias').innerHTML = h.materias + h.recolhidas;
                 document.getElementById('container-ciclo-atividades').innerHTML = h.atividades;
-                document.getElementById('container-ciclo-cursos').innerHTML = h.cursos;
                 document.getElementById('container-ciclo-antigas').innerHTML = h.antigas;
                 document.getElementById('ciclo-antigas').classList.toggle('hidden', !dados.antigas.length);
                 document.getElementById('ciclo-antigas-qtd').textContent = dados.antigas.length;
                 document.getElementById('input-ciclo-tamanho-ativo').value = getTamanhoCicloAtivo();
                 document.getElementById('input-ciclo-atividade-cada').value = getCicloIntervaloAtividade();
                 explicarRodizio();
-                if (!document.getElementById('input-ciclo-materia-id').value) renderInputsColunasCustomForm(dados.colunas);
+            }
+            if (cicloAbaAtual === 'faltam' || cicloAbaAtual === 'organizar') {
+                const tipo = cicloAbaAtual === 'faltam' ? 'curso' : 'atividade';
+                if (document.getElementById('ciclo-form-tipo').value !== tipo) limparFormCiclo();
+                if (!cicloFormAberto()) renderInputsColunasCustomForm(dados.colunas);
                 renderBadgesColunasCustom(dados.colunas);
                 renderSelectMatOficiaisCiclo(d.materias);
             }
