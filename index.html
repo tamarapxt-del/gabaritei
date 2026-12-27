@@ -30063,7 +30063,7 @@ function initVesperaImagePasteListeners() {
                         const base = i.a ? porId.get(Number(i.a)) : null;
                         const visto = ligados.find(a => !assuntoAEstudar(a)) || (base && !assuntoAEstudar(base) ? base : null);
                         const status = reg && (reg.status === 'Concluida' || reg.status === 'Dispensada') ? reg.status : 'Pendente';
-                        const aula = { tipo: 'aula', c, n, titulo: i.t || '', assunto: ligados.length === 1 ? ligados[0] : null, reg, status, porVir, visto, espera: porVir.length > 0 && porVir.every(emEspera), andamento: status === 'Pendente' && !!(reg && reg.em_andamento) };
+                        const aula = { tipo: 'aula', c, n, titulo: i.t || '', assunto: ligados.find(a => !assuntoAEstudar(a)) || ligados.slice().sort((x, y) => faseDoAssunto(x) - faseDoAssunto(y) || cicloOrdemNatural(nomeCompletoAssunto(x), nomeCompletoAssunto(y)))[0] || null, reg, status, porVir, visto, espera: porVir.length > 0 && porVir.every(emEspera), andamento: status === 'Pendente' && !!(reg && reg.em_andamento) };
                         g.aulas.push(aula);
                         if (status === 'Dispensada') g.dispensadas.push(aula);
                         if (status !== 'Pendente') continue;
