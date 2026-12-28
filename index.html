@@ -4811,9 +4811,9 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         <span id="diag-nota-maxima" class="text-xxs text-gray-500 block pt-1"></span>
                     </div>
                     <div class="bg-gray-800 border border-gray-700 p-4 rounded-xl space-y-1 shadow-md">
-                        <span class="text-xxs font-medium text-gray-400 block">Aproveitamento Geral</span>
-                        <div id="diag-pct-geral" class="stat-figure">0%</div>
-                        <span class="text-xxs text-gray-500 block">Parte dos pontos deste edital que você faria hoje</span>
+                        <span class="text-xxs font-medium text-gray-400 block">Edital estudado</span>
+                        <div id="diag-pct-estudado" class="stat-figure">0%</div>
+                        <span id="diag-estudado-detalhe" class="text-xxs text-gray-500 block pt-1"></span>
                     </div>
                     <div class="bg-gray-800 border border-gray-700 p-4 rounded-xl space-y-1 shadow-md relative">
                         <span class="text-xxs font-medium text-gray-400 flex items-center space-x-1.5">
@@ -6418,7 +6418,8 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
         let activeDiagConcursoId = null;
         let currentVisaoDashboard = localStorage.getItem('gabaritei_visao_dashboard_mode') || 'padrao';
-        let currentVisaoDiagnostico = localStorage.getItem('gabaritei_visao_diag_mode') || 'padrao';
+        // O Diagnóstico abre sempre na Visão Padrão; a Líquida vale só enquanto a tela está aberta.
+        let currentVisaoDiagnostico = 'padrao';
 
         window.setVisaoDashboard = (mode) => {
             currentVisaoDashboard = mode;
@@ -6485,7 +6486,6 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
 
         window.setVisaoDiagnostico = (mode) => {
             currentVisaoDiagnostico = mode;
-            localStorage.setItem('gabaritei_visao_diag_mode', mode);
             updateVisaoDiagnosticoButtons();
             renderDiagnosticoProva();
         };
@@ -12014,7 +12014,7 @@ const reabrirResultadoSimulado = (simId) => {
             if (abasComRenderDiretoQueDependemDoSegundoPlano.includes(tabName) && window.__firestoreBackgroundLoadPromise) {
                 try { await window.__firestoreBackgroundLoadPromise; } catch (errBg) { /* já logado em loadAll */ }
             }
-            if (tabName === 'diagnostico-prova') { renderDiagnosticoProva(); }
+            if (tabName === 'diagnostico-prova') { currentVisaoDiagnostico = 'padrao'; updateVisaoDiagnosticoButtons(); renderDiagnosticoProva(); }
             if (tabName === 'simulado') { carregarTelaSimulado(); }
             if (tabName === 'ciclo-estudos') { renderCicloEstudos(); }
             if (tabName === 'configuracoes') {
@@ -21169,7 +21169,7 @@ const loadAllData = () => {
             'gabaritei_cfg_manutencao_algoritmo_foco', 'gabaritei_cfg_manutencao_intervalo',
             'gabaritei_ciclo_pointer', 'gabaritei_ciclo_tamanho_ativo', 'gabaritei_ciclo_atividade_cada', 'gabaritei_ciclo_vez', 'config_meta_erros_dia',
             'gabaritei_concursos_foco', 'gabaritei_vespera_banca_foco', 'gabaritei_vespera_concurso_foco',
-            'gabaritei_visao_dashboard_mode', 'gabaritei_visao_diag_mode',
+            'gabaritei_visao_dashboard_mode',
             'gabaritei_visao_simulado_mode', 'last_completed_materia_id', 'config_tempo_estudo_visao',
             // v-redesign: bancas prioritárias (config_banca_prio_1..10) também entram no
             // backup/sincronização — antes ficavam de fora e cada aparelho tinha a sua.
@@ -24723,8 +24723,26 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                         if (maxEl) maxEl.textContent = `De ${fmtNota(grandTotalMaxScore)} pontos. Assunto não estudado vale zero`;
                                         renderAssuntosParaReforcar(matDiagnostics, questByAssunto, latestAttemptByQuestaoId, grandTotalMaxScore);
 
-                                        const pctEl = document.getElementById('diag-pct-geral');
-                                        if (pctEl) { const txt = overallPct + '%'; pctEl.innerText = txt; pctEl.textContent = txt; }
+                                        // Quanto do edital já foi estudado, pelo peso das matérias. O acerto considera só
+                                        // matérias com questões respondidas, para a falta de questões não contar como erro.
+                                        const pctEl = document.getElementById('diag-pct-estudado');
+                                        const estudadoEl = document.getElementById('diag-estudado-detalhe');
+                                        if (pctEl && estudadoEl) {
+                                            let pontosEstudados = 0, pontosComQuestoes = 0, assuntosTotal = 0, assuntosFeitos = 0;
+                                            matDiagnostics.forEach(m => {
+                                                const total = m.mAssuntos.length;
+                                                if (!total) return;
+                                                const pontos = m.maxScoreMat * m.assuntosEstudados / total;
+                                                assuntosTotal += total;
+                                                assuntosFeitos += m.assuntosEstudados;
+                                                pontosEstudados += pontos;
+                                                if (m.totalExecuted > 0) pontosComQuestoes += pontos;
+                                            });
+                                            const acerto = pontosComQuestoes > 0 ? Math.round(grandTotalScoreEstimated / pontosComQuestoes * 100) : null;
+                                            pctEl.textContent = (grandTotalMaxScore > 0 ? Math.round(pontosEstudados / grandTotalMaxScore * 100) : 0) + '%';
+                                            estudadoEl.textContent = `${assuntosFeitos} de ${assuntosTotal} ${plw(assuntosTotal, 'assunto', 'assuntos')}`
+                                                + (acerto === null ? '' : `, com ${acerto}% de acerto${currentVisaoDiagnostico === 'liquida' ? ' líquido' : ''}`);
+                                        }
 
                                         const badgeEl = document.getElementById('diag-status-badge');
                                         if (badgeEl) {
