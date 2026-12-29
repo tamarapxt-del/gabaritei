@@ -5411,7 +5411,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                     </div>
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
                         <h3 class="text-[16px] leading-6 font-medium text-gray-100">Matérias</h3>
-                        <p class="text-sm text-gray-400 mt-1 mb-4">A ordem é calculada pelos pontos que cada assunto vale nos editais em foco. Adiantar coloca a matéria na próxima vaga</p>
+                        <p class="text-sm text-gray-400 mt-1 mb-4">Primeiro as que estão no rodízio, depois a fila na ordem em que as outras vão entrar. Adiantar coloca a matéria na frente da fila</p>
                         <div id="container-ciclo-materias"></div>
                     </div>
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
@@ -17684,7 +17684,7 @@ const loadAllData = () => {
 
                 ass.nivel_revisao = novoNivel;
                 storeAss.put(ass).onsuccess = () => {
-                    if (primeiraSessao) { cicloPassarSeForDaMateria(ass.materia_id); concluirAulasDoAssunto(ass); }
+                    if (primeiraSessao) { cicloPassarSeForDaMateria(ass); concluirAulasDoAssunto(ass); }
                     // Schedule next review based on computed interval
                     const nextDateStr = addDaysToLocalStr(getTodayStr(), diasProxima);
                     const formattedNextDate = nextDateStr.split('-').reverse().join('/');
@@ -30052,6 +30052,12 @@ function initVesperaImagePasteListeners() {
         };
 
         const MATERIA_DISCURSIVA = /^discursivas?\.?$/i;
+        // J24: a matéria com separar_no_ciclo vira uma matéria do rodízio para cada Assunto Geral dela. Pesos, cadastro e histórico continuam com a matéria única.
+        const chaveNoCiclo = (materias, a) => {
+            const geral = materias.get(Number(a.materia_l2_id));
+            return (materias.get(Number(a.materia_id)) || {}).separar_no_ciclo && geral && Number(geral.parent_id) === Number(a.materia_id) ? 'm' + Number(geral.id) : 'm' + Number(a.materia_id);
+        };
+        const nomeNoCiclo = (m) => String(m.nome).trim().replace(/^\d+\s*[.)\-–]\s*/, '').replace(/\.$/, '');
         // Aula que falta e não entra junto com um assunto a estudar.
         const cicloAulaAvulsa = (i) => i.status === 'Pendente' && !i.porVir.length;
         // Regras do rodízio (J21):
@@ -30065,6 +30071,8 @@ function initVesperaImagePasteListeners() {
             const assuntos = d.assuntos.filter(a => !teste.assunto(a));
             const porId = new Map(assuntos.map(a => [Number(a.id), a]));
             const raizes = new Map(d.materias.filter(m => !m.parent_id).map(m => [Number(m.id), m]));
+            const materiaPorId = new Map(d.materias.map(m => [Number(m.id), m]));
+            const chaveDe = (a) => chaveNoCiclo(materiaPorId, a);
             const foco = new Set(getConcursosFocoIdsAtivos(d.concursos).map(Number));
             const concursos = d.concursos.filter(c => foco.has(Number(c.id))).sort(compararConcursosPorOrdem);
             const pertence = criarLeitorDeConcursos(d.concurso_materia);
@@ -30094,28 +30102,55 @@ function initVesperaImagePasteListeners() {
 
             const grupos = new Map();
             const grupo = (chave, nome, materiaId) => {
-                if (!grupos.has(chave)) grupos.set(chave, { chave, nome, materiaId, ficha: null, cursos: [], assuntos: [], fila: [], dispensadas: [], linhas: [], valem: [], valemDepois: [] });
+                if (!grupos.has(chave)) grupos.set(chave, { chave, nome, materiaId, ficha: null, cursos: [], assuntos: [], fila: [], dispensadas: [], linhas: [], valem: [], valemDepois: [], raizId: materiaId });
                 return grupos.get(chave);
             };
             const grupoDaMateria = (id) => {
                 const m = raizes.get(Number(id));
-                return m ? grupo('m' + m.id, String(m.nome).trim().replace(/\.$/, ''), Number(m.id)) : null;
+                if (m) return grupo('m' + m.id, String(m.nome).trim().replace(/\.$/, ''), Number(m.id));
+                const geral = materiaPorId.get(Number(id)), raiz = geral && raizes.get(Number(geral.parent_id));
+                if (!raiz || !raiz.separar_no_ciclo) return null;
+                const g = grupo('m' + geral.id, nomeNoCiclo(geral), Number(geral.id));
+                g.raizId = Number(raiz.id);
+                return g;
+            };
+            const partesDe = new Map([...raizes.values()].filter(m => m.separar_no_ciclo).map(m => [Number(m.id), d.materias.filter(x => Number(x.parent_id) === Number(m.id))]));
+            // O curso vai para a parte que está no nome dele. Se tiver mais de uma, cada aula vai para a parte do assunto ligado a ela.
+            const partesDoCurso = (c) => {
+                const partes = partesDe.get(Number(c.materia_oficial_id)) || [], nome = chaveAssunto(c.nome);
+                const doNome = partes.filter(p => nome.includes(chaveAssunto(nomeNoCiclo(p))));
+                return doNome.length ? doNome : partes;
+            };
+            const daParte = (g, c, n) => {
+                if (!partesDe.has(Number(c.materia_oficial_id))) return true;
+                const partes = partesDoCurso(c).map(p => 'm' + Number(p.id));
+                if (partes.length < 2) return true;
+                for (let k = n; k >= cicloFaixa(c).ini; k--) {
+                    const l = cicloAssuntosDaAula(mapa, c, k).filter(a => partes.includes(chaveDe(a))), a = l.find(assuntoAEstudar) || l[0];
+                    if (a) return chaveDe(a) === g.chave;
+                }
+                return partes[0] === g.chave;
             };
             linhas.filter(l => cicloTipo(l) !== 'atividade').forEach(l => {
                 const tipo = cicloTipo(l);
+                if (partesDe.has(Number(l.materia_oficial_id))) {
+                    if (tipo === 'curso') partesDoCurso(l).forEach(p => { const g = grupoDaMateria(p.id); g.cursos.push(l); g.linhas.push(l); });
+                    else if (tipo === 'materia') partesDe.get(Number(l.materia_oficial_id)).forEach(p => { grupoDaMateria(p.id).fichaAntiga = l; });
+                    return;
+                }
                 const g = (l.materia_oficial_id && grupoDaMateria(l.materia_oficial_id)) || (tipo === 'curso' ? grupo('c' + l.id, l.nome, null) : l.curso_solto ? grupo('c' + l.curso_solto, l.nome, null) : null);
                 if (!g) return;
                 if (tipo === 'materia') g.ficha = l;
                 else if (tipo === 'curso') g.cursos.push(l);
                 if (tipo !== 'materia') g.linhas.push(l);
             });
-            assuntos.forEach(a => { const g = grupoDaMateria(a.materia_id); if (g) g.assuntos.push(a); });
+            assuntos.forEach(a => { const g = grupoDaMateria(chaveDe(a).slice(1)); if (g) g.assuntos.push(a); });
             grupos.forEach(g => {
-                const topo = g.linhas[0];
+                const topo = g.linhas[0], ficha = g.ficha || g.fichaAntiga;
                 g.peso = 1;
-                g.ordem = g.ficha ? (parseInt(g.ficha.prioridade) || 0) : 1000 + (topo ? (parseInt(topo.prioridade) || 0) : 900);
-                g.pausada = !!(g.ficha && g.ficha.pausada);
-                g.motivo = (g.ficha && g.ficha.motivo_pausa) || '';
+                g.ordem = ficha ? (parseInt(ficha.prioridade) || 0) : 1000 + (topo ? (parseInt(topo.prioridade) || 0) : 900);
+                g.pausada = !!(ficha && ficha.pausada);
+                g.motivo = (ficha && ficha.motivo_pausa) || '';
                 g.discursiva = !!g.materiaId && MATERIA_DISCURSIVA.test(g.nome);
             });
             const todos = [...grupos.values()].sort((a, b) => a.ordem - b.ordem || cicloOrdemNatural(a.nome, b.nome));
@@ -30133,7 +30168,7 @@ function initVesperaImagePasteListeners() {
             const vale = (a, pesos) => { let t = 0; pesos.forEach((w, c) => { t += w * valorEm(a, c); }); return t; };
 
             // Assuntos que disputam o rodízio: a estudar, fora do turno da Discursiva e de matéria que não foi tirada do rodízio.
-            const grupoDe = (a) => grupos.get('m' + Number(a.materia_id));
+            const grupoDe = (a) => grupos.get(chaveDe(a));
             const disputam = assuntos.filter(a => naFila(a) && !a.turno_discursiva && grupoDe(a) && !grupoDe(a).pausada && !grupoDe(a).discursiva);
             const trava = new Set(disputam.filter(a => a.status_estudo_teorico === 'aguardando_estudo').map(a => Number(a.id)));
             const cadeia = new Map(disputam.map(a => [Number(a.id), new Set([...cadeiaEstudarAntes(porId, a.id)].filter(x => trava.has(x) && x !== Number(a.id)))]));
@@ -30168,7 +30203,7 @@ function initVesperaImagePasteListeners() {
                     const antes = [...cadeia.get(Number(alvo.id))].filter(x => !feitos.has(x)).map(x => porId.get(x)).filter(livre);
                     if (!antes.length) { por(alvo); continue; } // dependência em círculo: não trava a fila
                     const daMateria = antes.filter(a => grupoDe(a) === g);
-                    por(melhor(daMateria.length ? daMateria : antes), { base: true, alvo });
+                    por(melhor(daMateria.length ? daMateria : antes), daMateria.length ? null : { base: true, alvo });
                 }
             };
 
@@ -30182,13 +30217,14 @@ function initVesperaImagePasteListeners() {
                 g.cursos.forEach(c => {
                     const f = cicloFaixa(c), info = new Map((c.aulas_lista || []).map(x => [Number(x.n), x]));
                     for (let n = f.ini; n <= f.fim; n++) {
+                        if (!daParte(g, c, n)) continue;
                         const reg = situacao.get(`${Number(c.id)}|${n}`), i = info.get(n) || {};
                         const ligados = cicloAssuntosDaAula(mapa, c, n);
                         const porVir = ligados.filter(a => a.status_estudo_teorico === 'aguardando_estudo');
                         const base = i.a ? porId.get(Number(i.a)) : null;
                         const visto = ligados.find(a => !assuntoAEstudar(a)) || (base && !assuntoAEstudar(base) ? base : null);
                         const status = reg && (reg.status === 'Concluida' || reg.status === 'Dispensada') ? reg.status : 'Pendente';
-                        const aula = { tipo: 'aula', c, n, titulo: i.t || '', url: i.url || '', tema: i.tema || '', ordem: i.ordem || 0, assunto: ligados.find(a => !assuntoAEstudar(a)) || ligados.slice().sort((x, y) => faseDoAssunto(x) - faseDoAssunto(y) || cicloOrdemNatural(nomeCompletoAssunto(x), nomeCompletoAssunto(y)))[0] || null, reg, status, porVir, visto, espera: porVir.length > 0 && porVir.every(emEspera), andamento: status === 'Pendente' && !!(reg && reg.em_andamento) };
+                        const aula = { tipo: 'aula', c, n, ligados, titulo: i.t || '', url: i.url || '', tema: i.tema || '', ordem: i.ordem || 0, assunto: ligados.find(a => !assuntoAEstudar(a)) || ligados.slice().sort((x, y) => faseDoAssunto(x) - faseDoAssunto(y) || cicloOrdemNatural(nomeCompletoAssunto(x), nomeCompletoAssunto(y)))[0] || null, reg, status, porVir, visto, espera: porVir.length > 0 && porVir.every(emEspera), andamento: status === 'Pendente' && !!(reg && reg.em_andamento) };
                         g.aulas.push(aula);
                         if (status === 'Dispensada') g.dispensadas.push(aula);
                         if (status !== 'Pendente') continue;
@@ -30232,7 +30268,7 @@ function initVesperaImagePasteListeners() {
             const vagas = (Array.isArray(estado.vagas) ? estado.vagas : []).map(v => ({ g: ativos.find(g => g.chave === v.k), x: v.x || 0 }))
                 .map(v => v.g && v.x === 1 && v.g.valem.length ? { g: v.g, x: 0 } : v)
                 .filter(v => v.g && (v.g.comecada || v.x !== 2 && (v.x ? v.g.valemDepois.length > 0 : v.g.valem.length > 0)));
-            const dentro = (g) => vagas.some(v => v.g === g);
+            const espera = [], dentro = (g) => vagas.some(v => v.g === g) || espera.includes(g);
             ativos.filter(g => g.comecada && !dentro(g)).forEach(g => {
                 if (vagas.length >= tam) { const i = vagas.map(v => !v.g.comecada).lastIndexOf(true); if (i >= 0) vagas.splice(i, 1); }
                 vagas.push({ g, x: 2 }); // entrou só por causa do que está começado: terminou, a vaga é escolhida de novo
@@ -30257,6 +30293,14 @@ function initVesperaImagePasteListeners() {
             const completam = ativos.filter(g => !dentro(g)).sort((a, b) => faseDe(a) - faseDe(b) || a.ordem - b.ordem).slice(0, Math.max(0, tam - vagas.length));
             while (vagas.length > tam) { const i = vagas.map(v => !v.g.comecada).lastIndexOf(true); vagas.splice(i >= 0 ? i : vagas.length - 1, 1); }
             const pool = vagas.map(v => v.g).concat(completam);
+            // J23: continua a mesma conta, sem gravar, para saber em que ordem as outras vão entrar.
+            const creditosDaVez = Object.assign({}, creditos), foraDoPool = (g) => !dentro(g) && !pool.includes(g);
+            ativos.filter(g => g.comecada && foraDoPool(g)).forEach(g => espera.push(g));
+            ativos.filter(g => (g.adiantada || g.temAdiantado) && foraDoPool(g)).forEach(g => espera.push(g));
+            while ((nova = sortear(pesosDaVez, g => g.valem.length > 0 && !pool.includes(g)))) espera.push(nova);
+            while ((nova = sortear(pesosDeTodos, g => g.valemDepois.length > 0 && !pool.includes(g)))) espera.push(nova);
+            // J22: o que falta para fechar cada matéria nos editais em foco
+            todos.forEach(g => { g.restam = g.discursiva ? [] : disputam.filter(a => grupoDe(a) === g && editaisDo.get(Number(a.id)).length); });
             const notaGeral = (g) => { let m = 0; pesosDaVez.forEach((w, c) => { m = Math.max(m, w * nota(g, c)); }); return g.valem.length ? 1000 + m : g.valemDepois.length ? 100 + m : g.fila.length ? 1 : 0; };
 
             fases.forEach(f => {
@@ -30268,7 +30312,7 @@ function initVesperaImagePasteListeners() {
             const incompletos = concursos.map(c => ({ c, semPeso: !d.concurso_pesos.some(p => Number(p.concurso_id) === Number(c.id) && parseFloat(p.peso) > 0), semAssunto: !assuntos.some(a => editaisDo.get(Number(a.id)).includes(c)) })).filter(x => x.semPeso || x.semAssunto);
             return {
                 grupos: todos, pool, fases, faseDe, mapa, raizes, porId, editais: concursos, discursiva: discursiva && !discursiva.pausada ? discursiva : null,
-                vagas: vagas.map(v => v.x ? { k: v.g.chave, x: v.x } : { k: v.g.chave }), creditos, pesosDaVez, comData, incompletos, notaGeral, esperaDireta, naFila,
+                vagas: vagas.map(v => v.x ? { k: v.g.chave, x: v.x } : { k: v.g.chave }), creditos: creditosDaVez, espera, chaveDe, pesosDaVez, comData, incompletos, notaGeral, esperaDireta, naFila,
                 atividades, rodizio: atividades.filter(l => !l.pausada), antigas: linhas.filter(l => cicloTipo(l) === 'antiga'), cursos: linhas.filter(l => cicloTipo(l) === 'curso')
             };
         };
@@ -30350,7 +30394,8 @@ function initVesperaImagePasteListeners() {
                 if (g.ficha) { if (parseInt(g.ficha.prioridade) !== i + 1) await gravarLinhaCiclo(g.ficha.id, { prioridade: i + 1 }); continue; }
                 await concluirPedido(cicloLoja('planejamento_materias').add({
                     tipo: 'materia', nome: g.nome, materia_oficial_id: g.materiaId, curso_solto: g.materiaId ? null : Number(g.chave.slice(1)),
-                    prioridade: i + 1, peso: g.peso, aulas_total: 0, anotacoes: '', observacoes: '', zerada: true, status: 'Concluida', created_at: new Date().toISOString()
+                    prioridade: i + 1, peso: g.peso, aulas_total: 0, anotacoes: (g.fichaAntiga || {}).anotacoes || '', observacoes: (g.fichaAntiga || {}).observacoes || '', zerada: true,
+                    pausada: g.pausada, motivo_pausa: g.motivo, status: 'Concluida', created_at: new Date().toISOString()
                 }));
             }
             return montarCiclo(await cicloLer());
@@ -30422,7 +30467,8 @@ function initVesperaImagePasteListeners() {
             const a = await concluirPedido(db.transaction(['assuntos'], 'readonly').objectStore('assuntos').get(Number(id)));
             if (!a) return;
             registrarTempoEstudoCicloSeHouver();
-            const chave = a.base_de || 'm' + Number(a.materia_id);
+            const { materias } = await lerColecoes(['materias']);
+            const chave = a.base_de || chaveNoCiclo(new Map(materias.map(m => [Number(m.id), m])), a);
             gravarVezDoCiclo(Object.assign(lerVezDoCiclo(), a.turno_discursiva ? { modo: 'd', assunto: Number(id) } : { modo: 'm', atual: chave, fixo: chave, assunto: Number(id) }));
             invalidateSimuladoCache();
             loadAllData();
@@ -30444,7 +30490,7 @@ function initVesperaImagePasteListeners() {
             await garantirPrimeiraRevisao(id);
             showToast('Assunto concluído sem questões. O prazo de revisão começa hoje', 'success', 6000);
             invalidateSimuladoCache();
-            cicloPassarSeForDaMateria(a.materia_id);
+            await cicloPassarSeForDaMateria(a);
             loadAllData(); renderCicloEstudos();
         };
         window.cadastrarQuestoesDoAssunto = async (id) => {
@@ -30455,9 +30501,11 @@ function initVesperaImagePasteListeners() {
             window.scrollTo({ top: 0 });
         };
         // Primeira sessão concluída ou assunto fechado: o turno da matéria acabou.
-        window.cicloPassarSeForDaMateria = (materiaId) => {
-            const v = lerVezDoCiclo(), naVez = cicloItemAtual && cicloItemAtual.a && Number(cicloItemAtual.a.materia_id) === Number(materiaId);
-            if (v.modo === 'a' || !(naVez && cicloItemAtual.fecha) && (v.modo !== 'm' || v.atual !== 'm' + Number(materiaId))) return;
+        window.cicloPassarSeForDaMateria = async (assunto) => {
+            const { materias } = await lerColecoes(['materias']);
+            const chave = chaveNoCiclo(new Map(materias.map(m => [Number(m.id), m])), assunto);
+            const v = lerVezDoCiclo(), naVez = cicloItemAtual && cicloItemAtual.a && cicloDados && cicloDados.chaveDe(cicloItemAtual.a) === chave;
+            if (v.modo === 'a' || !(naVez && cicloItemAtual.fecha) && (v.modo !== 'm' || v.atual !== chave)) return;
             v.passar = true; delete v.fixo; delete v.assunto;
             gravarVezDoCiclo(v);
         };
@@ -30511,7 +30559,7 @@ function initVesperaImagePasteListeners() {
             if (!a) return;
             await gravarAssuntoCiclo(id, { adiantado });
             const antes = cicloDados.esperaDireta(a).map(x => cicloDados.porId.get(x)).filter(Boolean);
-            const g = cicloDados.grupos.find(x => x.chave === 'm' + Number(a.materia_id));
+            const g = cicloDados.grupos.find(x => x.chave === cicloDados.chaveDe(a));
             const quando = g && cicloDados.pool.includes(g) ? `é o próximo de ${g.nome}` : 'entra na próxima vaga do rodízio';
             showToast(!adiantado ? `${nomeFolhaAssunto(a)} voltou à ordem normal` : antes.length ? `${nomeFolhaAssunto(a)} foi adiantado. ${antes.length === 1 ? `Antes dele vem ${nomeFolhaAssunto(antes[0])}` : `Antes dele vêm ${antes.length} assuntos, a começar por ${nomeFolhaAssunto(antes[0])}`}` : `${nomeFolhaAssunto(a)} ${quando}`, 'success', 6000);
             renderCicloEstudos();
@@ -30669,12 +30717,14 @@ function initVesperaImagePasteListeners() {
 
         // ----- Desenho -----
         const cicloFaseNome = (id) => id === 0 ? 'Em andamento' : ((cicloDados.fases.find(f => f.id === id) || {}).nome || 'Aulas que faltam');
-        const cicloTituloItem = (i) => i.tipo === 'pratica' ? 'Praticar discursiva' : i.tipo === 'assunto' ? nomeCompletoAssunto(i.a) : i.tipo === 'aula' ? ((i.andamento && i.assunto && nomeCompletoAssunto(i.assunto)) || i.titulo || `Aula ${cicloDois(i.n)}`) : i.l.nome;
+        // Na matéria separada, o Assunto Geral já é o título. Repetir em cada linha só ocupa espaço.
+        const nomeNaMateria = (a) => { const n = nomeCompletoAssunto(a), i = n.indexOf(' › '); return i > 0 && cicloDados.chaveDe(a) !== 'm' + Number(a.materia_id) ? n.slice(i + 3) : n; };
+        const cicloTituloItem = (i) => i.tipo === 'pratica' ? 'Praticar discursiva' : i.tipo === 'assunto' ? nomeNaMateria(i.a) : i.tipo === 'aula' ? ((i.andamento && i.assunto && nomeNaMateria(i.assunto)) || i.titulo || `Aula ${cicloDois(i.n)}`) : i.l.nome;
         const cicloOrigemItem = (i, g) => {
             if (i.tipo === 'pratica') return 'As aulas acabaram';
             if (i.tipo === 'aula') return `${i.tema ? `${i.tema} · ` : ''}${cicloNomeAula(i.c, i.n)}${i.andamento ? ' · começada' : ''}`;
             if (i.fecha) return 'Em fechamento';
-            const materia = i.base && (cicloDados.raizes.get(Number(i.a.materia_id)) || {}).nome;
+            const materia = i.base && (cicloDados.grupos.find(x => x.chave === cicloDados.chaveDe(i.a)) || {}).nome;
             if (i.alvo) return `${String(materia || '').replace(/\.$/, '')} · antes de ${nomeFolhaAssunto(i.alvo)}`;
             if (i.base) return `${String(materia || '').replace(/\.$/, '')} · começado`;
             if (i.tema) return i.tema;
@@ -30777,17 +30827,40 @@ function initVesperaImagePasteListeners() {
             </div>`;
         };
 
+        // J22: aviso no último assunto da matéria. Com mais de uma aula, vira "Última aula" quando falta só uma.
+        const cicloHtmlUltimo = (item) => {
+            const g = item.g, a = item.tipo === 'assunto' ? item.a : item.tipo === 'aula' ? item.porVir.find(x => g.restam.includes(x)) : null;
+            if (!a || item.base || g.discursiva || g.restam.length !== 1 || g.restam[0] !== a) return '';
+            const aulas = g.aulas.filter(x => x.ligados.includes(a)), ultima = !item.fecha && aulas.length > 1 && aulas.filter(x => x.status === 'Pendente').length === 1;
+            return `<p class="inline-flex items-center gap-2 rounded-lg border px-3 py-2 mb-4 text-sm font-medium" style="color:var(--gold);border-color:var(--gold)"><i data-lucide="trophy" class="w-4 h-4 shrink-0"></i>${ultima ? 'Última aula desta matéria' : 'Último assunto desta matéria'}</p>`;
+        };
+        // Guarda, só neste aparelho, o que faltava em cada matéria. Quando tudo o que faltava foi estudado, a matéria terminou.
+        const CICLO_FIM_KEY = 'gabaritei_ciclo_fim';
+        const lerFimCiclo = () => { try { return JSON.parse(localStorage.getItem(CICLO_FIM_KEY)) || {}; } catch (e) { return {}; } };
+        const cicloVerFim = (dados) => {
+            const antes = lerFimCiclo(), festas = antes.festas || [], pool = dados.pool.map(g => g.chave);
+            const fim = dados.grupos.filter(g => ((antes.restam || {})[g.chave] || []).length && !g.restam.length && !g.pausada && antes.restam[g.chave].every(id => dados.porId.has(id) && !assuntoAEstudar(dados.porId.get(id))));
+            const novas = dados.pool.filter(g => !(antes.pool || pool).includes(g.chave));
+            fim.forEach((g, i) => festas.push({ nome: g.nome, entrou: novas[i] ? novas[i].nome : '' }));
+            const restam = {}; dados.grupos.forEach(g => { if (g.restam.length) restam[g.chave] = g.restam.map(a => Number(a.id)); });
+            const agora = JSON.stringify({ restam, pool, festas });
+            if (agora !== localStorage.getItem(CICLO_FIM_KEY)) gravarSoNesteAparelho(CICLO_FIM_KEY, agora);
+        };
+        const cicloHtmlFim = () => (lerFimCiclo().festas || []).map((f, i) => `<div class="rounded-xl border p-5 mb-4 flex items-start gap-4" style="border-color:var(--gold)"><i data-lucide="trophy" class="w-5 h-5 shrink-0 mt-1" style="color:var(--gold)"></i><div class="min-w-0 flex-1"><p class="text-[16px] leading-6 font-medium text-gray-100 break-words">Parabéns, você terminou ${escHtml(f.nome)}</p>${f.entrou ? `<p class="text-sm text-gray-400 mt-1 break-words">${escHtml(f.entrou)} entrou no lugar</p>` : ''}</div>${cicloBotaoIcone('x', 'Fechar aviso', `cicloFecharFim(${i})`)}</div>`).join('');
+        window.cicloFecharFim = (i) => { const f = lerFimCiclo(); (f.festas || []).splice(i, 1); gravarSoNesteAparelho(CICLO_FIM_KEY, JSON.stringify(f)); renderCicloEstudos(); };
+
         const cicloHtmlCartao = (item, vez, questoes) => {
             const esperam = item ? 0 : cicloDados.grupos.reduce((s, x) => s + x.esperando.length, 0);
             if (!item) return `<div class="bg-gray-800 border border-gray-700 rounded-xl p-6"><h3 class="text-[16px] leading-6 font-medium text-gray-100">Nada na fila do Ciclo</h3><p class="text-sm text-gray-400 mt-2">${esperam ? `${esperam} ${plw(esperam, 'assunto espera', 'assuntos esperam')} o edital entrar em foco. O foco é marcado em Editais & Pesos` : 'Cadastre assuntos a estudar ou adicione um curso em Aulas dos cursos'}</p><button type="button" onclick="cicloAba('faltam')" class="${classeBotao} mt-4">Abrir Aulas dos cursos</button></div>`;
             const g = item.g, pratica = item.tipo === 'pratica', atividade = item.tipo === 'atividade', aula = item.tipo === 'aula';
             const linha = atividade ? item.l : aula ? item.c : g.ficha;
-            const notas = aula && item.reg && (item.reg.anotacoes || item.reg.observacoes) ? item.reg : (linha || {});
+            const fichaAntiga = !atividade && !aula && !linha ? g.fichaAntiga : null;
+            const notas = aula && item.reg && (item.reg.anotacoes || item.reg.observacoes) ? item.reg : (linha || fichaAntiga || {});
             const links = pratica ? `<button type="button" onclick="switchTab('discursivas')" class="${classeBotao}">Abrir Discursivas</button>` : aula ? (cicloLinkSeguro(item.url) ? renderBotaoSecundario('external-link', 'Abrir aula', { href: cicloLinkSeguro(item.url), rel: 'noopener noreferrer' }) : cicloBotoesDaLinha(item.c, cicloDados.colunas)) : atividade ? cicloBotoesDaLinha(item.l, cicloDados.colunas)
                 : linksDoAssunto(item.a).map(k => renderBotaoSecundario('external-link', escHtml(k.nome), { href: escHtml(k.url), rel: 'noopener noreferrer' })).join('') || '<span class="text-xs text-gray-400">Sem aula cadastrada</span>';
-            const nb = !atividade && !aula && !pratica ? cicloNotebookDaMateria(g.materiaId) : '';
+            const nb = !atividade && !aula && !pratica ? cicloNotebookDaMateria(g.raizId) : '';
             const alvo = `data-linha="${linha ? linha.id : ''}" data-aula="${aula ? item.n : ''}" data-grupo="${g ? g.chave : ''}"`;
-            const selecionada = atividade ? (item.l.categoria_oficial ? `custom:${item.l.categoria_oficial}` : null) : g.materiaId ? `materia:${g.materiaId}` : null;
+            const selecionada = atividade ? (item.l.categoria_oficial ? `custom:${item.l.categoria_oficial}` : null) : g.raizId ? `materia:${g.raizId}` : null;
             const campo = (id, rotulo, texto, dica) => `<div><label for="${id}" class="flex items-center justify-between gap-2 text-xs text-gray-400 mb-2"><span>${rotulo}</span>${id === 'ciclo-anotacoes-aula' ? '<span id="ciclo-autosave-status" class="text-gray-500"></span>' : ''}</label>
                 <textarea id="${id}" rows="4" ${alvo} oninput="agendarNotasCiclo()" placeholder="${dica}" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-gray-200 leading-relaxed custom-scrollbar">${escHtml(texto || '')}</textarea></div>`;
             const aviso = aula ? cicloAvisoVisto(item) : '';
@@ -30795,6 +30868,7 @@ function initVesperaImagePasteListeners() {
             return `<div class="bg-gray-800 border border-gray-700 rounded-xl p-5 sm:p-6">
                 ${cicloHtmlFases()}
                 ${cicloDados.incompletos.length ? `<div class="-mt-2 mb-5">${cicloHtmlIncompletos()}</div>` : ''}
+                ${atividade || pratica ? '' : cicloHtmlUltimo(item)}
                 <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
                     <div class="min-w-0">
                         <p class="text-sm text-gray-400">${atividade ? 'Atividade do rodízio' : escHtml(g.nome)}</p>
@@ -30917,7 +30991,7 @@ function initVesperaImagePasteListeners() {
             const mats = todas.filter(g => !cicloMateriaRecolhida(g)), recolhidas = todas.filter(cicloMateriaRecolhida);
             const recolher = (nome, l, texto) => l.length ? `<details class="border-t border-gray-700"><summary class="cursor-pointer text-sm text-gray-400 hover:text-gray-200 py-4">${nome} (${l.length})</summary><ul class="divide-y divide-gray-700 pb-1">${l.map(g => `
                 <li class="py-3 flex flex-col sm:flex-row sm:items-baseline gap-x-4 gap-y-1"><span class="min-w-0 sm:flex-1 text-sm text-gray-200 break-words">${escHtml(g.nome)}</span><span class="text-xs text-gray-400">${texto(g)}</span></li>`).join('')}</ul></details>` : '';
-            const editais = cicloDados.editais, lugar = (g) => { const i = cicloDados.pool.indexOf(g); return i < 0 ? 999 : i; };
+            const editais = cicloDados.editais, lugar = (g) => { const i = cicloDados.pool.indexOf(g), e = cicloDados.espera.indexOf(g); return i >= 0 ? i : e >= 0 ? 100 + e : 999; };
             const th = (t, x) => `<th class="p-3 font-normal ${x || ''}">${t}</th>`;
             const tabela = (cab, corpo) => `<div class="overflow-x-auto"><table class="cartoes-ciclo ciclo-tres w-full text-left text-sm text-gray-300"><thead class="text-gray-400 text-xs border-b border-gray-700"><tr>${cab}</tr></thead><tbody class="divide-y divide-gray-700">${corpo}</tbody></table></div>`;
             const soma = [...cicloDados.pesosDaVez.values()].reduce((t, w) => t + w, 0), datados = cicloDados.comData.length > 0;
@@ -30937,7 +31011,7 @@ function initVesperaImagePasteListeners() {
                     + recolher('Esperando um edital entrar em foco', recolhidas.filter(g => g.esperando.length), g => `${g.esperando.length} ${plw(g.esperando.length, 'assunto', 'assuntos')} à espera`),
                 materias: tabela(th('Matéria') + th('Assuntos a estudar') + th('Aulas na fila') + th('', 'text-right'), mats.slice().sort((x, y) => lugar(x) - lugar(y) || cicloDados.notaGeral(y) - cicloDados.notaGeral(x) || x.ordem - y.ordem).map((g) => {
                     const ass = g.fila.filter(x => x.tipo === 'assunto' && !x.base).length, au = g.fila.filter(x => x.tipo === 'aula').length, noRodizio = cicloDados.pool.includes(g);
-                    const onde = g.pausada ? `Fora do rodízio${g.motivo ? `: ${escHtml(g.motivo)}` : ''}` : g.discursiva ? 'Turno próprio' : noRodizio ? 'No rodízio agora' : g.adiantada ? 'Adiantada, entra na próxima vaga' : g.temAdiantado ? 'Tem assunto adiantado' : g.valem.length ? 'Esperando vaga' : 'Fica para depois';
+                    const onde = g.pausada ? `Fora do rodízio${g.motivo ? `: ${escHtml(g.motivo)}` : ''}` : g.discursiva ? 'Turno próprio' : noRodizio ? 'No rodízio agora' : `${cicloDados.espera.includes(g) ? `${cicloDados.espera.indexOf(g) + 1}ª da fila` : 'Fica para depois'}${g.adiantada ? ' · adiantada' : g.temAdiantado ? ' · tem assunto adiantado' : g.comecada ? ' · já começada' : ''}`;
                     return `<tr class="linha-ciclo ${g.pausada ? 'opacity-60' : ''}"><td class="p-3 celula-titulo text-gray-100"><span class="break-words">${escHtml(g.nome)}</span><span class="block text-xs text-gray-400 mt-1">${onde}</span></td>
                         <td class="p-3 tabular-nums" data-rot="Assuntos a estudar">${ass}</td><td class="p-3 tabular-nums" data-rot="Aulas na fila">${au}</td>
                         <td class="p-3 celula-larga"><div class="flex justify-end items-center">${!g.pausada && !g.discursiva && !noRodizio && g.valemDepois && g.valemDepois.length ? `<button type="button" onclick="cicloAjustarMateria('${g.chave}', { adiantada: ${!g.adiantada} })" class="text-xs text-gray-300 hover:text-white bg-gray-700 hover:bg-gray-600 rounded-lg px-3 py-2 mr-2 ml-2 sm:ml-0 transition-colors whitespace-nowrap">${g.adiantada ? 'Não adiantar' : 'Adiantar'}</button>` : ''}${g.pausada ? cicloBotaoIcone('play', 'Voltar ao rodízio', `cicloAjustarMateria('${g.chave}', { pausada: false, motivo_pausa: '' })`) : cicloBotaoIcone('pause', 'Tirar do rodízio', `cicloAjustarMateria('${g.chave}', { pausada: true })`)}</div></td></tr>`;
@@ -30961,7 +31035,7 @@ function initVesperaImagePasteListeners() {
             const g = cicloDados.grupos.find(x => x.chave === chave);
             return `<ul class="divide-y divide-gray-700">${cicloAssuntosDaMateria(g).map(a => {
                 const l = idsEstudarAntes(a).map(x => cicloDados.porId.get(x)).filter(Boolean);
-                return `<li class="py-3 flex items-start gap-4"><div class="min-w-0 flex-1"><p class="text-sm text-gray-200 break-words">${escHtml(nomeCompletoAssunto(a))}</p>${l.map(x => `<p class="text-xs text-gray-400 mt-1 break-words">Depois de ${escHtml(`${x.materia_id === a.materia_id ? '' : `${String((cicloDados.raizes.get(Number(x.materia_id)) || {}).nome || '').replace(/\.$/, '')}: `}${nomeCompletoAssunto(x)}`)}${assuntoAEstudar(x) ? '' : ' (já estudado)'}</p>`).join('')}</div>${cicloBotaoIcone('pencil', 'Mudar o que vem antes', `abrirEstudarAntes(${a.id})`)}</li>`;
+                return `<li class="py-3 flex items-start gap-4"><div class="min-w-0 flex-1"><p class="text-sm text-gray-200 break-words">${escHtml(nomeNaMateria(a))}</p>${l.map(x => `<p class="text-xs text-gray-400 mt-1 break-words">Depois de ${escHtml(`${cicloDados.chaveDe(x) === chave ? '' : `${(cicloDados.grupos.find(y => y.chave === cicloDados.chaveDe(x)) || {}).nome || ''}: `}${nomeNaMateria(x)}`)}${assuntoAEstudar(x) ? '' : ' (já estudado)'}</p>`).join('')}</div>${cicloBotaoIcone('pencil', 'Mudar o que vem antes', `abrirEstudarAntes(${a.id})`)}</li>`;
             }).join('')}</ul>`;
         };
 
@@ -31066,6 +31140,7 @@ function initVesperaImagePasteListeners() {
             cicloItemAtual = item;
             const questoes = item && item.fecha ? (await lerColecoes(['questoes'])).questoes.filter(q => Number(q.assunto_id) === Number(item.a.id)).length : 0;
             if (rodada !== cicloRodada) return;
+            cicloVerFim(dados);
 
             ['esteira', 'faltam', 'organizar'].forEach(a => {
                 const on = a === cicloAbaAtual, b = document.getElementById(`btn-ciclo-${a}`);
@@ -31074,7 +31149,7 @@ function initVesperaImagePasteListeners() {
             });
             document.getElementById('ciclo-aba-lista').classList.toggle('hidden', cicloAbaAtual !== 'lista');
             if (cicloAbaAtual === 'esteira') {
-                document.getElementById('card-aula-esteira-container').innerHTML = cicloHtmlCartao(item, vez, questoes);
+                document.getElementById('card-aula-esteira-container').innerHTML = cicloHtmlFim() + cicloHtmlCartao(item, vez, questoes);
                 document.getElementById('container-fila-ciclo').innerHTML = cicloHtmlProximos(vez);
             } else if (cicloAbaAtual === 'lista') {
                 const caixa = document.getElementById('ciclo-aba-lista');
