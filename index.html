@@ -30212,7 +30212,8 @@ function initVesperaImagePasteListeners() {
                 g.esperando = g.assuntos.filter(emEspera);
                 g.totalAssuntos = doEdital.length;
                 g.estudados = doEdital.filter(a => !assuntoAEstudar(a));
-                const andando = [], avulsas = [], tarde = [];
+                const andando = [], avulsas = [], tarde = [], fim = [];
+                g.doFim = [];
                 g.aulas = [];
                 g.cursos.forEach(c => {
                     const f = cicloFaixa(c), info = new Map((c.aulas_lista || []).map(x => [Number(x.n), x]));
@@ -30228,7 +30229,10 @@ function initVesperaImagePasteListeners() {
                         g.aulas.push(aula);
                         if (status === 'Dispensada') g.dispensadas.push(aula);
                         if (status !== 'Pendente') continue;
+                        aula.noFim = !!c.estudar_no_fim && !g.discursiva && !porVir.length;
+                        if (aula.noFim) g.doFim.push(aula);
                         if (aula.andamento) andando.push(Object.assign(aula, { fase: 0 }));
+                        else if (aula.noFim) fim.push(Object.assign(aula, { fase: CICLO_FASE_AULAS }));
                         else if (porVir.length && !g.discursiva) continue;
                         else tarde.push(Object.assign(aula, { fase: CICLO_FASE_AULAS, peso: visto ? 5 : 4 }));
                     }
@@ -30250,10 +30254,15 @@ function initVesperaImagePasteListeners() {
                 g.valemDepois = meus.filter(a => vale(a, pesosDeTodos) > 0);
                 emOrdem(g, restantes.filter(a => a.adiantado), herdaDeTodos, feitos, g.fila);
                 emOrdem(g, restantes.filter(a => g.valem.includes(a)), herda, feitos, g.fila);
+                // J26: as aulas marcadas para o fim vêm depois do último assunto dos editais com data. Sem nenhum desses, depois dos outros editais em foco.
+                const comEditalDaVez = g.assuntos.some(a => vale(a, pesosDaVez) > 0);
+                g.soFaltamAulas = fim.length + andando.filter(x => x.noFim).length > 0 && !g.valem.length && (comEditalDaVez || !g.valemDepois.length);
+                if (comEditalDaVez) g.fila.push(...fim);
                 const k = g.fila.length;
                 emOrdem(g, restantes.filter(a => g.valemDepois.includes(a)), herdaDeTodos, feitos, g.fila);
+                if (!comEditalDaVez) g.fila.push(...fim);
                 emOrdem(g, restantes, new Map(), feitos, g.fila);
-                g.fila.slice(k).forEach(i => { i.depois = comData.length > 0 && !i.base; });
+                g.fila.slice(k).filter(i => i.a).forEach(i => { i.depois = comData.length > 0 && !i.base; });
                 g.fila = g.fila.concat(avulsas, tarde);
                 if (g.pausada) g.assuntos.filter(a => naFila(a) && !a.turno_discursiva).forEach(a => g.fila.unshift(itemAssunto(a)));
             });
@@ -30267,13 +30276,14 @@ function initVesperaImagePasteListeners() {
             const nota = (g, c) => { const l = g.valem.length ? g.valem : g.valemDepois; return l.reduce((t, a) => t + valorEm(a, c), 0) / Math.max(1, l.length); };
             const vagas = (Array.isArray(estado.vagas) ? estado.vagas : []).map(v => ({ g: ativos.find(g => g.chave === v.k), x: v.x || 0 }))
                 .map(v => v.g && v.x === 1 && v.g.valem.length ? { g: v.g, x: 0 } : v)
-                .filter(v => v.g && (v.g.comecada || v.x !== 2 && (v.x ? v.g.valemDepois.length > 0 : v.g.valem.length > 0)));
+                .filter(v => v.g && (v.g.comecada || v.x !== 2 && (v.g.soFaltamAulas || (v.x ? v.g.valemDepois.length > 0 : v.g.valem.length > 0))));
             const espera = [], dentro = (g) => vagas.some(v => v.g === g) || espera.includes(g);
             ativos.filter(g => g.comecada && !dentro(g)).forEach(g => {
                 if (vagas.length >= tam) { const i = vagas.map(v => !v.g.comecada).lastIndexOf(true); if (i >= 0) vagas.splice(i, 1); }
                 vagas.push({ g, x: 2 }); // entrou só por causa do que está começado: terminou, a vaga é escolhida de novo
             });
             ativos.filter(g => (g.adiantada || g.temAdiantado) && !dentro(g)).forEach(g => { if (vagas.length < tam) vagas.push({ g, x: g.valem.length ? 0 : 1 }); });
+            ativos.filter(g => g.soFaltamAulas && !dentro(g)).forEach(g => { if (vagas.length < tam) vagas.push({ g, x: 0 }); });
             const sortear = (pesos, serve) => {
                 const livres = ativos.filter(g => !dentro(g) && serve(g));
                 const cs = [...pesos.keys()].filter(c => livres.some(g => nota(g, c) > 0));
@@ -30285,7 +30295,7 @@ function initVesperaImagePasteListeners() {
             };
             // Matéria que só completava vaga sai quando há outra de edital com data esperando.
             const esperandoVaga = ativos.filter(g => !dentro(g) && g.valem.length).length;
-            for (let i = vagas.length - 1, n = esperandoVaga - Math.max(0, tam - vagas.length); i >= 0 && n > 0; i--) if (vagas[i].x === 1 && !vagas[i].g.comecada) { vagas.splice(i, 1); n--; }
+            for (let i = vagas.length - 1, n = esperandoVaga - Math.max(0, tam - vagas.length); i >= 0 && n > 0; i--) if (vagas[i].x === 1 && !vagas[i].g.comecada && !vagas[i].g.soFaltamAulas) { vagas.splice(i, 1); n--; }
             let nova;
             while (vagas.length < tam && (nova = sortear(pesosDaVez, g => g.valem.length > 0))) vagas.push({ g: nova, x: 0 });
             while (vagas.length < tam && (nova = sortear(pesosDeTodos, g => g.valemDepois.length > 0))) vagas.push({ g: nova, x: 1 });
@@ -30297,6 +30307,7 @@ function initVesperaImagePasteListeners() {
             const creditosDaVez = Object.assign({}, creditos), foraDoPool = (g) => !dentro(g) && !pool.includes(g);
             ativos.filter(g => g.comecada && foraDoPool(g)).forEach(g => espera.push(g));
             ativos.filter(g => (g.adiantada || g.temAdiantado) && foraDoPool(g)).forEach(g => espera.push(g));
+            ativos.filter(g => g.soFaltamAulas && foraDoPool(g)).forEach(g => espera.push(g));
             while ((nova = sortear(pesosDaVez, g => g.valem.length > 0 && !pool.includes(g)))) espera.push(nova);
             while ((nova = sortear(pesosDeTodos, g => g.valemDepois.length > 0 && !pool.includes(g)))) espera.push(nova);
             // J22: o que falta para fechar cada matéria nos editais em foco
@@ -30541,6 +30552,12 @@ function initVesperaImagePasteListeners() {
             await gravarAulaCiclo(cursoId, n, { status, em_andamento: false, data_conclusao: status === 'Concluida' ? getTodayStr() : null, origem_conclusao: null });
             showToast(`Aula ${cicloDois(n)} ${{ Concluida: 'concluída', Dispensada: 'dispensada', Pendente: 'de volta à fila' }[status]}`, 'success');
             await renderCicloEstudos();
+        };
+        window.cicloMarcarFim = async (cursoId, marcado) => {
+            await gravarLinhaCiclo(cursoId, { estudar_no_fim: marcado });
+            const c = cicloDados.cursos.find(x => Number(x.id) === Number(cursoId));
+            showToast(marcado ? `As aulas de ${c ? c.nome : 'curso'} entram depois do último assunto da matéria` : 'As aulas voltaram para Aulas que faltam', 'success', 5000);
+            renderCicloEstudos();
         };
         window.cicloEstudarAula = async (cursoId, n, chave) => {
             await gravarAulaCiclo(cursoId, n, { status: 'Pendente', em_andamento: true, data_conclusao: null });
@@ -30830,8 +30847,9 @@ function initVesperaImagePasteListeners() {
         // J22: aviso no último assunto da matéria. Com mais de uma aula, vira "Última aula" quando falta só uma.
         const cicloHtmlUltimo = (item) => {
             const g = item.g, a = item.tipo === 'assunto' ? item.a : item.tipo === 'aula' ? item.porVir.find(x => g.restam.includes(x)) : null;
-            if (!a || item.base || g.discursiva || g.restam.length !== 1 || g.restam[0] !== a) return '';
-            const aulas = g.aulas.filter(x => x.ligados.includes(a)), ultima = !item.fecha && aulas.length > 1 && aulas.filter(x => x.status === 'Pendente').length === 1;
+            const aulaDoFim = item.tipo === 'aula' && g.doFim && g.doFim.length === 1 && g.doFim[0].c === item.c && g.doFim[0].n === item.n && !g.restam.length;
+            if (!aulaDoFim && (!a || item.base || g.discursiva || g.doFim.length || g.restam.length !== 1 || g.restam[0] !== a)) return '';
+            const aulas = g.aulas.filter(x => x.ligados.includes(a)), ultima = aulaDoFim || !item.fecha && aulas.length > 1 && aulas.filter(x => x.status === 'Pendente').length === 1;
             return `<p class="inline-flex items-center gap-2 rounded-lg border px-3 py-2 mb-4 text-sm font-medium" style="color:var(--gold);border-color:var(--gold)"><i data-lucide="trophy" class="w-4 h-4 shrink-0"></i>${ultima ? 'Última aula desta matéria' : 'Último assunto desta matéria'}</p>`;
         };
         // Guarda, só neste aparelho, o que faltava em cada matéria. Quando tudo o que faltava foi estudado, a matéria terminou.
@@ -30839,10 +30857,12 @@ function initVesperaImagePasteListeners() {
         const lerFimCiclo = () => { try { return JSON.parse(localStorage.getItem(CICLO_FIM_KEY)) || {}; } catch (e) { return {}; } };
         const cicloVerFim = (dados) => {
             const antes = lerFimCiclo(), festas = antes.festas || [], pool = dados.pool.map(g => g.chave);
-            const fim = dados.grupos.filter(g => ((antes.restam || {})[g.chave] || []).length && !g.restam.length && !g.pausada && antes.restam[g.chave].every(id => dados.porId.has(id) && !assuntoAEstudar(dados.porId.get(id))));
+            const falta = (g) => g.restam.map(a => Number(a.id)).concat((g.doFim || []).map(x => `${x.c.id}|${x.n}`));
+            const feito = (g, id) => typeof id === 'string' ? g.aulas.some(x => `${x.c.id}|${x.n}` === id && x.status !== 'Pendente') : dados.porId.has(id) && !assuntoAEstudar(dados.porId.get(id));
+            const fim = dados.grupos.filter(g => ((antes.restam || {})[g.chave] || []).length && !falta(g).length && !g.pausada && antes.restam[g.chave].every(id => feito(g, id)));
             const novas = dados.pool.filter(g => !(antes.pool || pool).includes(g.chave));
             fim.forEach((g, i) => festas.push({ nome: g.nome, entrou: novas[i] ? novas[i].nome : '' }));
-            const restam = {}; dados.grupos.forEach(g => { if (g.restam.length) restam[g.chave] = g.restam.map(a => Number(a.id)); });
+            const restam = {}; dados.grupos.forEach(g => { if (falta(g).length) restam[g.chave] = falta(g); });
             const agora = JSON.stringify({ restam, pool, festas });
             if (agora !== localStorage.getItem(CICLO_FIM_KEY)) gravarSoNesteAparelho(CICLO_FIM_KEY, agora);
         };
@@ -30943,7 +30963,7 @@ function initVesperaImagePasteListeners() {
 
         const cicloHtmlLinhaAula = (g, i) => {
             const bt = (acao, texto) => `<button type="button" onclick="${acao}" class="text-xs text-gray-300 hover:text-white bg-gray-700 hover:bg-gray-600 rounded-lg px-3 py-2 transition-colors whitespace-nowrap">${texto}</button>`;
-            const detalhe = i.status === 'Pendente' ? (i.andamento ? 'Começada' : i.espera ? `Espera um edital com ${i.porVir.map(nomeCompletoAssunto).join(' e ')} entrar em foco` : i.porVir.length ? `Entra com o assunto ${i.porVir.map(nomeCompletoAssunto).join(' e ')}` : cicloAvisoVisto(i)) : '';
+            const detalhe = i.status === 'Pendente' ? (i.andamento ? 'Começada' : i.espera ? `Espera um edital com ${i.porVir.map(nomeCompletoAssunto).join(' e ')} entrar em foco` : i.porVir.length ? `Entra com o assunto ${i.porVir.map(nomeCompletoAssunto).join(' e ')}` : i.noFim ? 'Entra depois do último assunto da matéria' : cicloAvisoVisto(i)) : '';
             const acoes = i.status === 'Pendente'
                 ? `${i.andamento ? '' : bt(i.porVir.length && !i.espera && !i.visto ? `cicloIrPara('${g.chave}', ${Number(i.porVir[0].id)})` : `cicloEstudarAula(${i.c.id}, ${i.n}, '${g.chave}')`, 'Estudar')}${bt(`cicloMarcarAula(${i.c.id}, ${i.n}, 'Concluida')`, 'Já estudei')}${i.porVir.length ? '' : bt(`cicloMarcarAula(${i.c.id}, ${i.n}, 'Dispensada')`, 'Dispensar')}`
                 : bt(`cicloMarcarAula(${i.c.id}, ${i.n}, 'Pendente')`, i.status === 'Dispensada' ? 'Voltar para a fila' : 'Desmarcar');
@@ -30958,7 +30978,7 @@ function initVesperaImagePasteListeners() {
             const novas = falta.filter(x => !x.visto || x.andamento || x.porVir.length), vistas = falta.filter(x => !novas.includes(x));
             const lista = (x) => `<ul class="divide-y divide-gray-700">${x.map(i => cicloHtmlLinhaAula(g, i)).join('')}</ul>`;
             const dobra = (id, nome, x) => x.length ? `<details data-ciclo-aberto="${id}" ${cicloAbertos.has(id) ? 'open' : ''} class="border-t border-gray-700"><summary class="cursor-pointer text-sm text-gray-400 hover:text-gray-200 py-3">${nome} (${x.length})</summary>${lista(x)}</details>` : '';
-            return `<div class="pt-5"><div class="flex flex-wrap items-center gap-x-4 gap-y-2"><div class="min-w-0 basis-full sm:basis-0 sm:flex-1"><h4 class="text-sm font-medium text-gray-100 break-words">${escHtml(c.nome)}</h4><p class="text-xs text-gray-400 mt-1">${l.length ? `Aulas ${cicloDois(l[0].n)} a ${cicloDois(l[l.length - 1].n)} · ` : ''}${falta.length ? `${plw(falta.length, 'falta', 'faltam')} ${falta.length} de ${l.length}` : 'todas concluídas'}</p></div><div class="flex flex-wrap items-center gap-2">${cicloBotoesDaLinha(c, cicloDados.colunas)}<span class="flex shrink-0">${cicloBotaoIcone('pencil', `Editar ${escHtml(c.nome)}`, `editarLinhaCiclo(${c.id})`)}${cicloBotaoIcone('trash-2', `Excluir ${escHtml(c.nome)}`, `excluirLinhaCiclo(${c.id})`)}</span></div></div>
+            return `<div class="pt-5"><div class="flex flex-wrap items-center gap-x-4 gap-y-2"><div class="min-w-0 basis-full sm:basis-0 sm:flex-1"><h4 class="text-sm font-medium text-gray-100 break-words">${escHtml(c.nome)}</h4><p class="text-xs text-gray-400 mt-1">${l.length ? `Aulas ${cicloDois(l[0].n)} a ${cicloDois(l[l.length - 1].n)} · ` : ''}${falta.length ? `${plw(falta.length, 'falta', 'faltam')} ${falta.length} de ${l.length}` : 'todas concluídas'}</p></div><div class="flex flex-wrap items-center gap-2">${!g.discursiva && (c.estudar_no_fim || falta.some(cicloAulaAvulsa)) ? `<button type="button" onclick="cicloMarcarFim(${c.id}, ${!c.estudar_no_fim})" aria-pressed="${!!c.estudar_no_fim}" title="As aulas entram no rodízio depois do último assunto da matéria" class="${classeBotao}">${c.estudar_no_fim ? '<i data-lucide="check" class="w-4 h-4" style="color:var(--gold)"></i>' : ''}Estudar no fim da matéria</button>` : ''}${cicloBotoesDaLinha(c, cicloDados.colunas)}<span class="flex shrink-0">${cicloBotaoIcone('pencil', `Editar ${escHtml(c.nome)}`, `editarLinhaCiclo(${c.id})`)}${cicloBotaoIcone('trash-2', `Excluir ${escHtml(c.nome)}`, `excluirLinhaCiclo(${c.id})`)}</span></div></div>
                 ${novas.length ? `<div class="mt-2">${lista(novas)}</div>` : ''}
                 ${dobra(`v${c.id}`, 'Tema já estudado em outro curso', vistas)}${dobra(`d${c.id}`, 'Dispensadas', fora)}${dobra(`f${c.id}`, 'Concluídas', feitas)}</div>`;
         };
