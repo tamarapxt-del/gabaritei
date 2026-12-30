@@ -16083,7 +16083,9 @@ const loadAllData = () => {
             const selectQuestaoAssunto = document.getElementById('select-questao-assunto');
             const selectImportacaoAssunto = document.getElementById('select-importacao-assunto');
             const selectViewBancoAssunto = document.getElementById('select-view-banco-assunto');
-            const selectEditQuestaoAssunto = document.getElementById('select-edit-questao-assunto');
+            // Com a janela Editar Questão aberta, a lista dela não é refeita: refazer apagava o assunto escolhido.
+            const modalEditar = document.getElementById('edit-questao-modal');
+            const selectEditQuestaoAssunto = modalEditar && !modalEditar.classList.contains('hidden') ? null : document.getElementById('select-edit-questao-assunto');
             
             selectQuestaoAssunto.innerHTML = "";
             if (selectImportacaoAssunto) selectImportacaoAssunto.innerHTML = "";
@@ -16710,13 +16712,46 @@ const loadAllData = () => {
                 };
             };
 
-            // Save Google Drive link directly if exists
             const pdfLink = inputPdf.value.trim();
-            if (pdfLink) {
-                saveAssuntoRecord("Link Google Drive", pdfLink);
-            } else {
-                saveAssuntoRecord(null, null);
-            }
+            // J30: assunto que já existe recebe o resumo nele mesmo. Dois iguais faziam a Biblioteca não abrir nenhum.
+            const chave = (v) => String(v || '').trim().toLowerCase();
+            db.transaction(['assuntos'], 'readonly').objectStore('assuntos').getAll().onsuccess = (e) => {
+                const iguais = e.target.result.filter(a => Number(a.materia_id) === materiaId && chave(a.subassunto_1 || a.nome_assunto) === chave(sub1) && chave(a.subassunto_2) === chave(sub2) && chave(a.subassunto_3) === chave(sub3));
+                const existente = iguais.find(assuntoAEstudar) || iguais[0];
+                if (!existente) { saveAssuntoRecord(pdfLink ? "Link Google Drive" : null, pdfLink || null); return; }
+                salvarNoAssuntoExistente(existente.id, { htmlText, resumoVesperaVal, pdfLink }, () => {
+                    document.getElementById('textarea-assunto-html').value = "";
+                    if (elVesp) elVesp.innerHTML = "";
+                    inputPdf.value = "";
+                    inputRevDate.value = "";
+                });
+            };
+        };
+
+        // Só preenche resumo, véspera e link. Situação, nível e revisões do assunto não mudam.
+        const salvarNoAssuntoExistente = (id, novo, limparCampos) => {
+            const loja = () => db.transaction(['assuntos'], 'readwrite').objectStore('assuntos');
+            loja().get(id).onsuccess = (e) => {
+                const a = e.target.result;
+                if (!a) return;
+                const temVespera = (v) => !!String(v || '').replace(/<[^>]*>|&nbsp;/g, '').trim();
+                const trocaResumo = novo.htmlText && String(a.html_conteudo || '').trim() && a.html_conteudo.trim() !== novo.htmlText;
+                const trocaVespera = temVespera(novo.resumoVesperaVal) && temVespera(a.resumo_vespera) && a.resumo_vespera.trim() !== novo.resumoVesperaVal;
+                const nomes = [trocaResumo ? 'resumo' : '', trocaVespera ? 'resumo de véspera' : ''].filter(Boolean).join(' e ');
+                if (nomes && !confirm(`Este assunto já tem ${nomes}. Trocar pelo que você colou agora?`)) return;
+                if (novo.htmlText) a.html_conteudo = novo.htmlText;
+                if (temVespera(novo.resumoVesperaVal)) a.resumo_vespera = novo.resumoVesperaVal;
+                if (novo.pdfLink && !String(a.pdf_data || '').includes(novo.pdfLink)) {
+                    a.pdf_data = [String(a.pdf_data || '').trim(), novo.pdfLink].filter(Boolean).join('\n');
+                    a.pdf_name = a.pdf_name || "Link Google Drive";
+                }
+                loja().put(a).onsuccess = () => {
+                    showToast(novo.htmlText ? "Resumo salvo no assunto que já existia" : "Este assunto já existia. Nenhum repetido foi criado", novo.htmlText ? "success" : "info", 6000);
+                    limparCampos();
+                    invalidateSimuladoCache(); loadAllData();
+                    avancarCadastroGuiadoAposAssunto(id);
+                };
+            };
         };
 
         // CADASTRAR QUESTÃO (Com verificação inteligente anti-duplicidade)
@@ -20678,7 +20713,35 @@ const loadAllData = () => {
                 };
         };
 
-                const abrirEditarQuestaoModal = (id) => {
+        // J31: a janela abre com o assunto atual, nível a nível, e só o que está visível nela vale ao salvar.
+        const preencherAssuntoDaEdicao = (assuntoId) => {
+            const sel = document.getElementById('select-edit-questao-assunto');
+            if (!sel || !sel._cascadeSelect1) return;
+            sel.syncCascade('');
+            const a = (sel._cascadeAssuntos || []).find(x => Number(x.id) === Number(assuntoId));
+            if (!a) return;
+            const escolher = (s, valor) => {
+                if (!valor || ![...s.options].some(o => o.value === valor)) return false;
+                s.value = valor;
+                s.onchange();
+                return true;
+            };
+            escolher(sel._cascadeSelect1, String(a.materia_id || a.materia_l1_id || ''))
+                && escolher(sel._cascadeSelect2, String(a.subassunto_1 || a.nome_assunto || '').trim())
+                && escolher(sel._cascadeSelect3, String(a.subassunto_2 || '').trim())
+                && escolher(sel._cascadeSelect4, String(a.subassunto_3 || '').trim());
+        };
+        // Devolve { id } do assunto escolhido, ou { incompleto } quando os níveis marcados não levam a um só assunto.
+        const lerAssuntoDaEdicao = () => {
+            const sel = document.getElementById('select-edit-questao-assunto');
+            if (!sel || !sel._cascadeSelect1 || !sel._cascadeSelect1.value) return { id: null, incompleto: false };
+            const t = (v) => String(v || '').trim();
+            const [m, s1, s2, s3] = [sel._cascadeSelect1, sel._cascadeSelect2, sel._cascadeSelect3, sel._cascadeSelect4].map(s => t(s.value));
+            const a = s1 && (sel._cascadeAssuntos || []).find(x => String(x.materia_id || x.materia_l1_id || '') === m && t(x.subassunto_1 || x.nome_assunto) === s1 && t(x.subassunto_2) === s2 && t(x.subassunto_3) === s3);
+            return { id: a ? Number(a.id) : null, incompleto: !a };
+        };
+
+        const abrirEditarQuestaoModal = (id) => {
             window.abrirEditarQuestaoModal = abrirEditarQuestaoModal;
             const transaction = db.transaction(['questoes'], 'readonly');
             const store = transaction.objectStore('questoes');
@@ -20694,10 +20757,7 @@ const loadAllData = () => {
                     document.getElementById('edit-questao-comentarios').value = q.comentarios || "";
                     
                     // Sync cascade selection in edit modal (v70)
-                    const selectEdit = document.getElementById('select-edit-questao-assunto');
-                    if (selectEdit && typeof selectEdit.syncCascade === 'function') {
-                        selectEdit.syncCascade(q.assunto_id);
-                    }
+                    preencherAssuntoDaEdicao(q.assunto_id);
                     
                     document.getElementById('edit-questao-modal').classList.remove('hidden');
                     lucide.createIcons();
@@ -20753,7 +20813,7 @@ const loadAllData = () => {
             const enunciado = document.getElementById('edit-questao-enunciado').value.trim();
             const gabarito = document.getElementById('edit-questao-gabarito').value.trim();
             const comentarios = document.getElementById('edit-questao-comentarios').value.trim();
-            const assuntoId = parseInt(document.getElementById('select-edit-questao-assunto').value) || null;
+            const escolhido = lerAssuntoDaEdicao();
 
             if (!enunciado || !gabarito) {
                 showToast("Enunciado e Gabarito são campos obrigatórios", "warning");
@@ -20772,15 +20832,10 @@ const loadAllData = () => {
                     q.enunciado = enunciado;
                     q.gabarito = gabarito;
                     q.comentarios = comentarios;
-                    if (assuntoId && !isNaN(assuntoId) && assuntoId > 0 && String(assuntoId) !== String(q.assunto_id)) {
-                        const selEdit = document.getElementById('select-edit-questao-assunto');
-                        if (selEdit && selEdit.options && selEdit.options.length > 0) {
-                            q.assunto_id = assuntoId;
-                        }
-                    }
+                    if (escolhido.id) q.assunto_id = escolhido.id;
 
                     store.put(q).onsuccess = () => {
-                        showToast("Questão atualizada com sucesso", "success");
+                        showToast(escolhido.incompleto ? "Questão atualizada. O assunto não mudou, porque a escolha ficou incompleta" : "Questão atualizada com sucesso", escolhido.incompleto ? "warning" : "success");
                         fecharEditarQuestaoModal();
 
                         // Real-time active recall session update (v70)
@@ -20793,7 +20848,7 @@ const loadAllData = () => {
                                 sessionQ.enunciado = enunciado;
                                 sessionQ.gabarito = gabarito;
                                 sessionQ.comentarios = comentarios;
-                                if (assuntoId) sessionQ.assunto_id = assuntoId;
+                                sessionQ.assunto_id = q.assunto_id;
                                 renderQuestoesSessao(activeRevisaoAssunto.questoes, true);
                             }
                         }
