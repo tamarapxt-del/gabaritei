@@ -240,7 +240,6 @@ Check your Browserslist config to be sure that your targets are set up correctly
             font-size: 12px !important; padding: 0 !important; font-variant-numeric: tabular-nums;
         }
 
-        #revisao-assunto-hierarquia:empty, #bib-assunto-hierarquia:empty, #teoria-assunto-hierarquia:empty { display: none; }
 
         /* ===== Cabeçalho e menu lateral ===== */
         .brand-mark { width: 20px; height: 20px; border-radius: 50%; background: var(--gold); box-shadow: inset 0 0 0 1.75px var(--text); box-sizing: border-box; }
@@ -3563,9 +3562,6 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <div class="min-w-0">
                                 <span id="revisao-materia-badge" class="bg-blue-950 text-blue-300 border border-blue-800 text-xs font-medium px-2.5 py-1 rounded-full  font-mono">MATÉRIA</span>
                                 <h3 id="revisao-assunto-titulo" class="text-xl font-medium text-white mt-1.5">Título do Assunto</h3>
-                                <p class="text-xs text-gray-400 mt-0.5 flex items-center flex-wrap gap-1.5">
-                                    <span id="revisao-assunto-hierarquia">Hierarquia</span>
-                                </p>
                             </div>
                             <div class="shrink-0 flex items-center flex-wrap justify-end gap-2">
                                 <span id="revisao-assunto-nivel" class="text-xxs bg-gray-750 border border-gray-600 text-gray-300 py-0.5 px-2 rounded font-medium shrink-0">Nível 1</span>
@@ -3888,7 +3884,6 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 <div>
                                     <span id="teoria-materia-badge" class="bg-green-950 text-green-300 text-xs font-medium px-2.5 py-1 rounded  font-mono">MATÉRIA</span>
                                     <h3 id="teoria-assunto-titulo" class="text-lg font-medium text-white mt-1">Título</h3>
-                                    <p id="teoria-assunto-hierarquia" class="text-xs text-gray-400 mt-0.5">Hierarquia</p>
                                 </div>
                                 <div class="flex items-center space-x-2">
                                     <span id="teoria-assunto-taxa" class="text-xs bg-gray-900 border border-gray-750 text-gray-300 py-1.5 px-3 rounded font-mono font-medium">Data Original: --/--/----</span>
@@ -4303,7 +4298,6 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 <div>
                                     <span id="bib-materia-badge" class="bg-blue-900/50 text-blue-300 text-xs font-medium px-2 py-0.5 rounded  font-mono">MATÉRIA</span>
                                     <h3 id="bib-assunto-titulo" class="text-lg font-medium text-white mt-1">Título</h3>
-                                    <p id="bib-assunto-hierarquia" class="text-xs text-gray-400 mt-0.5">Hierarquia</p>
                                 </div>
                                 <div id="btn-container-biblioteca-pdf">
                                     <!-- Download PDF button -->
@@ -4836,6 +4830,9 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         </div>
                     </div>
                 </div>
+
+                <!-- J9: MÍNIMOS DO EDITAL (só aparece quando o concurso tem mínimos cadastrados) -->
+                <div id="diag-minimos" class="hidden bg-gray-800 border border-gray-700 rounded-xl p-5"></div>
 
                 <!-- E2: ASSUNTOS PARA REFORÇAR -->
                 <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-3">
@@ -7797,14 +7794,6 @@ const initDB = () => {
         };
 
         // unslop: um formato só para duração em todo o painel ("1h05m", "45m", "0m")
-        // Linha "Hierarquia": só os níveis preenchidos; some quando repetiria o título do assunto
-        function textoHierarquiaAssunto(ass) {
-            const niveis = [ass.subassunto_1, ass.subassunto_2, ass.subassunto_3]
-                .map(n => String(n || '').trim()).filter(Boolean);
-            if (niveis.length === 0) return '';
-            if (niveis.length === 1 && niveis[0] === String(ass.nome_assunto || '').trim()) return '';
-            return 'Hierarquia: ' + niveis.join(' ➔ ');
-        }
 
         function fmtMinutos(total) {
             const t = Math.max(0, parseInt(total) || 0);
@@ -8328,7 +8317,7 @@ const initDB = () => {
                     const mNome = mat ? mat.nome : "Matéria";
                     
                     document.getElementById('modal-materia-badge').innerText = mNome;
-                    document.getElementById('modal-assunto-titulo').innerText = ass.nome_assunto;
+                    document.getElementById('modal-assunto-titulo').innerText = nomeCompletoAssunto(ass);
             // Populate Fixed Véspera Box (v86.166)
             const vesperaContentDiv = document.getElementById('teoria-vespera-box-content');
             if (vesperaContentDiv) {
@@ -12889,6 +12878,9 @@ const reabrirResultadoSimulado = (simId) => {
                                                     <button onclick="window.editarDataProva(${cId})" class="w-full px-3 py-1.5 text-xs text-left text-gray-200 hover:bg-gray-700 flex items-center space-x-2">
                                                         <span>Data da prova</span>
                                                     </button>
+                                                    <button onclick="window.editarMinimosConcurso(${cId})" class="w-full px-3 py-1.5 text-xs text-left text-gray-200 hover:bg-gray-700 flex items-center space-x-2">
+                                                        <span>Blocos e mínimos</span>
+                                                    </button>
                                                     <button onclick="window.abrirModalEditarConcursoPesos(${cId}, '${safeNome}')" class="w-full px-3 py-1.5 text-xs text-left text-yellow-400 hover:bg-gray-700 flex items-center space-x-2">
                                                         <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
                                                         <span>Editar Nome</span>
@@ -12906,6 +12898,7 @@ const reabrirResultadoSimulado = (simId) => {
                                             <span id="header-total-q-${cId}" class="text-xxs font-mono text-gray-300 bg-gray-900/60 px-2 py-0.5 rounded border border-gray-700 font-medium">${colSum.toFixed(0)} q</span>
                                         </div>
                                         <button type="button" onclick="window.editarDataProva(${cId})" class="block w-full text-xxs font-normal text-gray-400 hover:text-gray-200 transition-colors normal-case">${c.data_prova ? `${concursoEncerrado(c) ? 'Prova feita em' : 'Prova em'} ${c.data_prova.split('-').reverse().join('/')}` : 'Sem data da prova'}</button>
+                                        <button type="button" onclick="window.editarMinimosConcurso(${cId})" class="block w-full text-xxs font-normal text-gray-400 hover:text-gray-200 transition-colors normal-case">Blocos e mínimos</button>
                                     </div>
                                 </th>
                             `;
@@ -16087,8 +16080,9 @@ const loadAllData = () => {
             const modalEditar = document.getElementById('edit-questao-modal');
             const selectEditQuestaoAssunto = modalEditar && !modalEditar.classList.contains('hidden') ? null : document.getElementById('select-edit-questao-assunto');
             
-            selectQuestaoAssunto.innerHTML = "";
-            if (selectImportacaoAssunto) selectImportacaoAssunto.innerHTML = "";
+            // J32: começa sem assunto. Antes valia o primeiro da lista, e a questão ia para ele sem aviso.
+            const jaEscolhido = new Map([selectQuestaoAssunto, selectImportacaoAssunto].filter(Boolean).map(x => [x, lerAssuntoEscolhido(x.id).id || '']));
+            jaEscolhido.forEach((v, x) => { x.innerHTML = '<option value="">-- Escolha o assunto --</option>'; });
             if (selectViewBancoAssunto) selectViewBancoAssunto.innerHTML = `<option value="">-- Escolha um assunto para listar as questões --</option>`;
             if (selectEditQuestaoAssunto) selectEditQuestaoAssunto.innerHTML = "";
             
@@ -16140,6 +16134,8 @@ const loadAllData = () => {
                             selectEditQuestaoAssunto.appendChild(optEdit);
                         }
                     });
+
+                    jaEscolhido.forEach((v, x) => { x.value = [...x.options].some(o => o.value === String(v)) ? String(v) : ''; });
 
                     // Trigger Cascading Dropdowns Setup (v37)
                     initCascadingDropdown('select-questao-assunto', assuntos, fetchedMaterias);
@@ -16764,7 +16760,7 @@ const loadAllData = () => {
             const inputCargo = document.getElementById('input-questao-cargo');
             const inputAno = document.getElementById('input-questao-ano');
 
-            const assuntoId = parseInt(selectAss.value);
+            const escolhido = lerAssuntoEscolhido(selectAss.id), assuntoId = escolhido.id;
             const enunciado = textareaEnun.value.trim();
             const gabarito = inputGab.value.trim();
             const comentarios = textareaComentarios ? textareaComentarios.value.trim() : "";
@@ -16772,7 +16768,11 @@ const loadAllData = () => {
             const cargo = inputCargo ? inputCargo.value.trim() : "";
             const ano = inputAno ? inputAno.value.trim() : "";
 
-            if (!assuntoId || !enunciado || !gabarito) {
+            if (!assuntoId) {
+                showToast(escolhido.incompleto ? "Complete a escolha do assunto até o último nível" : "Escolha o assunto da questão", "warning");
+                return;
+            }
+            if (!enunciado || !gabarito) {
                 showToast("Todos os campos marcados com * são obrigatórios", "warning");
                 return;
             }
@@ -16862,9 +16862,9 @@ const loadAllData = () => {
             const selectAss = document.getElementById('select-importacao-assunto');
             if (!selectAss) return;
 
-            const assuntoId = parseInt(selectAss.value);
+            const escolhido = lerAssuntoEscolhido(selectAss.id), assuntoId = escolhido.id;
             if (!assuntoId) {
-                showToast("Selecione o assunto vinculado para o lote", "warning");
+                showToast(escolhido.incompleto ? "Complete a escolha do assunto até o último nível" : "Escolha o assunto das questões", "warning");
                 return;
             }
 
@@ -17137,10 +17137,9 @@ const loadAllData = () => {
                         if (elEstudoData) elEstudoData.value = getTodayStr();
                         if (elEstudoMin) elEstudoMin.value = "";
                     }
-                    document.getElementById('revisao-assunto-titulo').innerText = ass.nome_assunto;
+                    document.getElementById('revisao-assunto-titulo').innerText = nomeCompletoAssunto(ass);
                     const btnLerResumo = document.getElementById('btn-ler-resumo-revisao');
                     if (btnLerResumo) btnLerResumo.href = `#resumo-${targetAssId}`;
-                    document.getElementById('revisao-assunto-hierarquia').innerText = textoHierarquiaAssunto(ass);
                     document.getElementById('revisao-assunto-nivel').innerText = `Nível ${ass.nivel_revisao || 1}`;
 
                     // Set HTML content
@@ -18826,8 +18825,7 @@ const loadAllData = () => {
 
                     const mNome = indexMateria[ass.materia_id] || "Desconhecida";
                     document.getElementById('bib-materia-badge').innerText = mNome;
-                    document.getElementById('bib-assunto-titulo').innerText = ass.nome_assunto;
-                    document.getElementById('bib-assunto-hierarquia').innerText = textoHierarquiaAssunto(ass);
+                    document.getElementById('bib-assunto-titulo').innerText = nomeCompletoAssunto(ass);
                     document.getElementById('bib-nivel-revisao-txt').innerText = `Nível ${ass.nivel_revisao || 1}`;
                     document.getElementById('bib-nivel-dias-txt').innerText = `(${intervalsMap[ass.nivel_revisao || 1]} dias)`;
 
@@ -19212,10 +19210,9 @@ const loadAllData = () => {
                         if (elEstudoId) elEstudoId.value = rootMatId;
                         if (elEstudoData && !elEstudoData.value) elEstudoData.value = getTodayStr();
                     }
-                    document.getElementById('revisao-assunto-titulo').innerText = ass.nome_assunto;
+                    document.getElementById('revisao-assunto-titulo').innerText = nomeCompletoAssunto(ass);
                     const btnLerResumo2 = document.getElementById('btn-ler-resumo-revisao');
                     if (btnLerResumo2) btnLerResumo2.href = `#resumo-${activeRevisaoAssunto.assunto_id}`;
-                    document.getElementById('revisao-assunto-hierarquia').innerText = textoHierarquiaAssunto(ass);
                     document.getElementById('revisao-assunto-nivel').innerText = `Nível ${ass.nivel_revisao || 1}`;
                     
                     // O container do resumo fica escondido nesta tela e ninguém lê o conteúdo dele; injetar o
@@ -19298,7 +19295,7 @@ const loadAllData = () => {
                     const mNome = mat ? mat.nome : "Matéria";
                     
                     document.getElementById('modal-materia-badge').innerText = mNome;
-                    document.getElementById('modal-assunto-titulo').innerText = ass.nome_assunto;
+                    document.getElementById('modal-assunto-titulo').innerText = nomeCompletoAssunto(ass);
             // Populate Fixed Véspera Box (v86.166)
             const vesperaContentDiv = document.getElementById('teoria-vespera-box-content');
             if (vesperaContentDiv) {
@@ -19340,7 +19337,7 @@ const loadAllData = () => {
                     const mNome = mat ? mat.nome : "Matéria";
                     
                     document.getElementById('modal-materia-badge').innerText = mNome;
-                    document.getElementById('modal-assunto-titulo').innerText = ass.nome_assunto;
+                    document.getElementById('modal-assunto-titulo').innerText = nomeCompletoAssunto(ass);
             // Populate Fixed Véspera Box (v86.166)
             const vesperaContentDiv = document.getElementById('teoria-vespera-box-content');
             if (vesperaContentDiv) {
@@ -19734,7 +19731,7 @@ const loadAllData = () => {
                     const mNome = mat ? mat.nome : "Matéria";
                     
                     document.getElementById('modal-materia-badge').innerText = mNome;
-                    document.getElementById('modal-assunto-titulo').innerText = ass.nome_assunto;
+                    document.getElementById('modal-assunto-titulo').innerText = nomeCompletoAssunto(ass);
             // Populate Fixed Véspera Box (v86.166)
             const vesperaContentDiv = document.getElementById('teoria-vespera-box-content');
             if (vesperaContentDiv) {
@@ -20732,8 +20729,8 @@ const loadAllData = () => {
                 && escolher(sel._cascadeSelect4, String(a.subassunto_3 || '').trim());
         };
         // Devolve { id } do assunto escolhido, ou { incompleto } quando os níveis marcados não levam a um só assunto.
-        const lerAssuntoDaEdicao = () => {
-            const sel = document.getElementById('select-edit-questao-assunto');
+        const lerAssuntoEscolhido = (idSeletor) => {
+            const sel = document.getElementById(idSeletor);
             if (!sel || !sel._cascadeSelect1 || !sel._cascadeSelect1.value) return { id: null, incompleto: false };
             const t = (v) => String(v || '').trim();
             const [m, s1, s2, s3] = [sel._cascadeSelect1, sel._cascadeSelect2, sel._cascadeSelect3, sel._cascadeSelect4].map(s => t(s.value));
@@ -20813,7 +20810,7 @@ const loadAllData = () => {
             const enunciado = document.getElementById('edit-questao-enunciado').value.trim();
             const gabarito = document.getElementById('edit-questao-gabarito').value.trim();
             const comentarios = document.getElementById('edit-questao-comentarios').value.trim();
-            const escolhido = lerAssuntoDaEdicao();
+            const escolhido = lerAssuntoEscolhido('select-edit-questao-assunto');
 
             if (!enunciado || !gabarito) {
                 showToast("Enunciado e Gabarito são campos obrigatórios", "warning");
@@ -23482,9 +23479,7 @@ const loadAllData = () => {
                 const badgeMat = document.getElementById('teoria-materia-badge');
                 if (badgeMat) badgeMat.innerText = indexMateria[ass.materia_id] || "Matéria";
                 const titEl = document.getElementById('teoria-assunto-titulo');
-                if (titEl) titEl.innerText = ass.nome_assunto;
-                const hierEl = document.getElementById('teoria-assunto-hierarquia');
-                if (hierEl) hierEl.innerText = textoHierarquiaAssunto(ass);
+                if (titEl) titEl.innerText = nomeCompletoAssunto(ass);
 
                 const fsBtn = document.getElementById('btn-ler-resumo-teor-fullscreen');
                 if (fsBtn) {
@@ -24269,8 +24264,8 @@ const loadAllData = () => {
                 listContainer.innerHTML += `
                     <div onclick="carregarSessaoTeoria(${ass.id})" class="p-3 border rounded-lg cursor-pointer transition flex justify-between items-center ${activeClass}">
                         <div class="min-w-0 flex-1 pr-2">
-                            <h4 class="text-xs font-medium text-white break-words">${escHtml(ass.nome_assunto)}</h4>
-                            <p class="text-[11px] text-gray-400 mt-0.5 break-words">${escHtml(mNome)} ➔ ${ass.subassunto_1 || "N/A"}</p>
+                            <h4 class="text-xs font-medium text-white break-words">${escHtml(nomeCompletoAssunto(ass))}</h4>
+                            <p class="text-[11px] text-gray-400 mt-0.5 break-words">${escHtml(mNome)}</p>
                         </div>
                         <div class="flex items-center space-x-1.5 shrink-0">
                             <span class="${zoneClass} font-mono text-[9px] font-medium px-1.5 py-0.5 rounded">${pctStr}</span>
@@ -24802,6 +24797,8 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                         if (notaEl) notaEl.textContent = fmtNota(grandTotalScoreEstimated);
                                         const maxEl = document.getElementById('diag-nota-maxima');
                                         if (maxEl) maxEl.textContent = `De ${fmtNota(grandTotalMaxScore)} pontos. Assunto não estudado vale zero`;
+                                        const modoMinimos = targetConcurso.minimos && targetConcurso.minimos.desconta_erro ? 'liquida' : 'padrao';
+                                        renderMinimosDoEdital(targetConcurso, targetConcurso.minimos ? getConcursoDiagnostics(targetConcurso.id, concursoMateriasMap, pesosMap, matMap, allAssuntos, questByAssunto, latestAttemptByQuestaoId, indexMateria, linkedAssuntoIds, linkedMateriaIds, materiaHasAssLinks, modoMinimos).matDiagnostics : []);
                                         renderAssuntosParaReforcar(matDiagnostics, questByAssunto, latestAttemptByQuestaoId, grandTotalMaxScore);
 
                                         // Quanto do edital já foi estudado, pelo peso das matérias. O acerto considera só
@@ -27014,7 +27011,6 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 const feitos = rmSessao.subassuntos.filter(s => s.estado !== 'pendente').length;
                 const pct = total > 0 ? Math.round((feitos / total) * 100) : 0;
                 const nbLink = ctx.rootMat ? (ctx.rootMat.notebook_link || ctx.rootMat.caderno_link || '').trim() : '';
-                const hier = typeof textoHierarquiaAssunto === 'function' && ctx.ass ? textoHierarquiaAssunto(ctx.ass) : '';
                 const links = (ass.pdf_data && String(ass.pdf_data).trim()) ? renderPDFLinks(ass.pdf_data, ass.pdf_name) : '';
                 const fasePassos = sub.questoes.length > 0 ? 2 : 1;
                 const faseTxt = sub.fase === 'questoes' ? `Etapa 1 de ${fasePassos} · Questões` : `Etapa ${fasePassos} de ${fasePassos} · Teoria`;
@@ -27034,8 +27030,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 space-y-3">
                         <div class="flex flex-wrap items-start justify-between gap-2">
                             <div class="min-w-0">
-                                <h3 class="text-xl font-medium text-white">${rmEsc(sub.nome)}</h3>
-                                <p class="text-xs text-gray-400 mt-0.5">${rmEsc(hier)}</p>
+                                <h3 class="text-xl font-medium text-white break-words">${rmEsc(ctx.ass ? nomeCompletoAssunto(ctx.ass) : sub.nome)}</h3>
                             </div>
                             <span class="text-xxs bg-gray-750 border border-gray-600 text-gray-300 py-0.5 px-2 rounded font-medium shrink-0">${faseTxt}</span>
                         </div>
@@ -27430,7 +27425,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 ov.id = 'rm-html-edit-overlay';
                 ov.className = 'fixed inset-0 z-[70] bg-[#0e1117] p-4 flex flex-col gap-2';
                 ov.innerHTML = `
-                    <div class="text-xs text-gray-400 break-words">Editar resumo · ${rmEsc(ass.nome_assunto)}</div>
+                    <div class="text-xs text-gray-400 break-words">Editar resumo · ${rmEsc(nomeCompletoAssunto(ass))}</div>
                     <textarea id="rm-html-edit-ta" spellcheck="false" class="flex-1 w-full min-h-0 bg-gray-900 text-green-400 font-mono text-xs p-3 rounded-lg border border-gray-700 focus:outline-none focus:border-blue-500 custom-scrollbar"></textarea>
                     <div class="flex justify-end gap-2">
                         <button type="button" onclick="rmFecharEditorResumo()" class="bg-gray-700 hover:bg-gray-600 text-white text-xxs font-medium py-1.5 px-3 rounded-lg transition-colors">Cancelar</button>
@@ -29250,7 +29245,7 @@ function abrirModalEditarResumoVespera(assuntoId) {
 
             document.getElementById('hidden-vespera-assunto-id').value = ass.id;
             document.getElementById('lbl-modal-vespera-materia').innerText = mNome;
-            document.getElementById('lbl-modal-vespera-titulo').innerText = ass.nome_assunto || 'Subassunto';
+            document.getElementById('lbl-modal-vespera-titulo').innerText = nomeCompletoAssunto(ass) || 'Subassunto';
             
             const pathParts = [];
             if (mNome) pathParts.push(mNome);
@@ -31189,6 +31184,100 @@ function initVesperaImagePasteListeners() {
             if (!c) return;
             const j = abrirJanelaSimples(`Data da prova de ${escHtml(c.nome)}`, `<label for="janela-data-prova" class="block text-xs text-gray-400 mb-2">Data</label><input type="date" style="color-scheme: dark" id="janela-data-prova" value="${escHtml(c.data_prova || '')}" class="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white"><p class="text-xs text-gray-400 mt-2">No dia seguinte, o concurso sai do foco sozinho. Em branco, ele fica em foco até você tirar</p>`, () => salvarDataProva(id, document.getElementById('janela-data-prova').value));
             j.querySelector('input').focus();
+        };
+
+        // ----- J9: blocos e mínimos do edital -----
+        // concurso.minimos = { blocos: [{ id, nome, min }], total, nao_zerar: '' | 'todas' | idDaMateria, desconta_erro, materias: { idDaMateria: idDoBloco } }
+        window.editarMinimosConcurso = async (id) => {
+            const d = await lerColecoes(['concursos', 'materias', 'concurso_pesos']);
+            const c = d.concursos.find(x => Number(x.id) === Number(id));
+            if (!c) return;
+            const m = c.minimos || {}, nomes = new Map(d.materias.map(x => [Number(x.id), String(x.nome || '').trim().replace(/\.$/, '')]));
+            const materias = [...new Set(d.concurso_pesos.filter(p => Number(p.concurso_id) === Number(id) && parseFloat(p.peso) > 0 && nomes.has(Number(p.materia_id))).map(p => Number(p.materia_id)))].sort((a, b) => nomes.get(a).localeCompare(nomes.get(b)));
+            const campo = 'bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white', rotulo = 'block text-xs text-gray-400 mb-2';
+            const numero = (attr, valor) => `<input type="number" inputmode="numeric" min="0" max="100" step="1" ${attr} value="${valor || valor === 0 ? escHtml(String(valor)) : ''}" class="${campo} w-20 text-right">`;
+            const linhaBloco = (b) => `<div data-bloco="${escHtml(b.id)}" class="flex flex-wrap sm:flex-nowrap items-center gap-2"><input type="text" data-nome maxlength="60" aria-label="Nome do bloco" placeholder="Nome do bloco" value="${escHtml(b.nome || '')}" class="${campo} min-w-0 basis-full sm:basis-0 sm:flex-1">${numero('data-min aria-label="Mínimo do bloco em porcentagem"', b.min)}<span class="text-sm text-gray-400">%</span><button type="button" data-tirar title="Remover bloco" aria-label="Remover bloco" class="w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-100 hover:bg-gray-700 transition-colors"><i data-lucide="x" class="w-4 h-4"></i></button></div>`;
+            const j = abrirJanelaSimples(`Blocos e mínimos de ${escHtml(c.nome)}`, `<div class="max-h-[60vh] overflow-y-auto custom-scrollbar pr-2 space-y-6">
+                <div><p class="${rotulo}">Blocos da prova e mínimo de cada um</p><div id="min-blocos" class="space-y-4 sm:space-y-2"></div><button type="button" id="min-novo" class="${classeBotao} mt-3"><i data-lucide="plus" class="w-4 h-4"></i>Adicionar bloco</button></div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div><label for="min-total" class="${rotulo}">Mínimo na prova toda</label><div class="flex items-center gap-2">${numero('id="min-total"', m.total)}<span class="text-sm text-gray-400">%</span></div></div>
+                    <div><label for="min-zerar" class="${rotulo}">Não pode zerar</label><select id="min-zerar" class="${campo} w-full"><option value="">Sem essa regra</option><option value="todas">Nenhuma disciplina</option>${materias.map(x => `<option value="${x}">Só ${escHtml(nomes.get(x))}</option>`).join('')}</select></div>
+                </div>
+                <label class="flex items-center gap-3 text-sm text-gray-200"><input type="checkbox" id="min-desconta" ${m.desconta_erro ? 'checked' : ''} style="accent-color:var(--gold)" class="w-4 h-4 shrink-0">Questão errada desconta uma certa</label>
+                <div><p class="${rotulo}">Bloco de cada matéria</p>${materias.length ? `<ul class="divide-y divide-gray-700">${materias.map(x => `<li class="py-2 flex flex-col sm:flex-row sm:items-center gap-2"><label for="min-mat-${x}" class="min-w-0 flex-1 text-sm text-gray-200 break-words">${escHtml(nomes.get(x))}</label><select id="min-mat-${x}" data-materia="${x}" class="${campo} w-full sm:w-56"></select></li>`).join('')}</ul>` : '<p class="text-sm text-gray-400">Cadastre os pesos do concurso para escolher o bloco das matérias</p>'}</div>
+            </div>`, async () => {
+                const blocos = lerBlocos();
+                if (blocos.some(b => !b.nome && b.min !== null)) { showToast('Dê um nome para cada bloco', 'warning'); return false; }
+                const comNome = blocos.filter(b => b.nome), total = lerNumero(j.querySelector('#min-total'));
+                if (new Set(comNome.map(b => b.nome.toLowerCase())).size < comNome.length) { showToast('Há dois blocos com o mesmo nome', 'warning'); return false; }
+                if ([total, ...comNome.map(b => b.min)].some(n => n !== null && !(n >= 0 && n <= 100))) { showToast('Os mínimos vão de 0 a 100', 'warning'); return false; }
+                const porMateria = {};
+                j.querySelectorAll('[data-materia]').forEach(s => { if (comNome.some(b => b.id === s.value)) porMateria[s.dataset.materia] = s.value; });
+                const novo = { blocos: comNome, total, nao_zerar: j.querySelector('#min-zerar').value, desconta_erro: j.querySelector('#min-desconta').checked, materias: porMateria };
+                const atual = await concluirPedido(db.transaction(['concursos'], 'readonly').objectStore('concursos').get(Number(id)));
+                if (!atual) return;
+                if (comNome.length || total !== null || novo.nao_zerar) atual.minimos = novo; else delete atual.minimos;
+                await concluirPedido(db.transaction(['concursos'], 'readwrite').objectStore('concursos').put(atual));
+                const semBloco = comNome.length ? materias.filter(x => !porMateria[x]).length : 0;
+                showToast(!atual.minimos ? `${atual.nome} ficou sem mínimos` : semBloco ? `Mínimos salvos. ${semBloco} ${plw(semBloco, 'matéria ficou', 'matérias ficaram')} sem bloco` : 'Mínimos salvos', 'success', 5000);
+                invalidateSimuladoCache();
+                loadAllData();
+            });
+            const lerNumero = (el) => el.value.trim() === '' ? null : Math.round(Number(el.value));
+            const lista = j.querySelector('#min-blocos');
+            const lerBlocos = () => [...lista.children].map(l => ({ id: l.dataset.bloco, nome: l.querySelector('[data-nome]').value.trim(), min: lerNumero(l.querySelector('[data-min]')) }));
+            const refazerOpcoes = () => {
+                const blocos = lerBlocos().filter(b => b.nome);
+                j.querySelectorAll('[data-materia]').forEach(s => {
+                    // Enquanto o nome do bloco é reescrito, a escolha da matéria fica guardada.
+                    const v = s.value || s.dataset.guardado || (m.materias || {})[s.dataset.materia] || '';
+                    s.innerHTML = `<option value="">Sem bloco</option>${blocos.map(b => `<option value="${escHtml(b.id)}">${escHtml(b.nome)}</option>`).join('')}`;
+                    s.value = blocos.some(b => b.id === v) ? v : '';
+                    s.dataset.guardado = v;
+                });
+            };
+            const adicionar = (b) => { lista.insertAdjacentHTML('beforeend', linhaBloco(b)); lucide.createIcons(); };
+            (m.blocos && m.blocos.length ? m.blocos : [{ id: 'b1' }, { id: 'b2' }]).forEach(adicionar);
+            j.querySelector('#min-zerar').value = materias.includes(Number(m.nao_zerar)) || m.nao_zerar === 'todas' ? String(m.nao_zerar) : '';
+            j.querySelector('#min-novo').addEventListener('click', () => { adicionar({ id: 'b' + Date.now() }); lista.lastElementChild.querySelector('input').focus(); });
+            j.addEventListener('change', (e) => { if (e.target.matches('[data-materia]')) e.target.dataset.guardado = e.target.value || '-'; });
+            lista.addEventListener('click', (e) => { const x = e.target.closest('[data-tirar]'); if (x) { x.closest('[data-bloco]').remove(); refazerOpcoes(); } });
+            lista.addEventListener('input', (e) => { if (e.target.matches('[data-nome]')) refazerOpcoes(); });
+            refazerOpcoes();
+        };
+
+        // Mesma conta da Nota Estimada: assunto não estudado vale zero.
+        const calcularMinimosDoEdital = (minimos, diag) => {
+            const prova = diag.filter(x => x.maxScoreMat > 0), porMateria = minimos.materias || {}, temMinimo = (n) => n !== null && n !== undefined;
+            const conta = (nome, min, lista) => {
+                const soma = (campo) => lista.reduce((s, x) => s + x[campo], 0);
+                const max = soma('maxScoreMat'), feitas = soma('totalExecuted'), certas = soma('totalCorrectLatest'), erradas = soma('totalIncorrectLatest');
+                const pct = max > 0 ? soma('estimatedScoreMat') / max * 100 : 0;
+                return { nome, min: temMinimo(min) ? min : null, pct, feitas, acerto: feitas ? Math.max(0, minimos.desconta_erro ? certas - erradas : certas) / feitas * 100 : null, materias: lista.length };
+            };
+            const linhas = (minimos.blocos || []).map(b => conta(b.nome, b.min, prova.filter(x => porMateria[x.mId] === b.id))).filter(l => l.materias);
+            if (temMinimo(minimos.total)) linhas.push(conta('Prova toda', minimos.total, prova));
+            const vigiadas = minimos.nao_zerar === 'todas' ? prova : prova.filter(x => String(x.mId) === String(minimos.nao_zerar));
+            return { linhas, vigiadas: vigiadas.length, zeradas: vigiadas.filter(x => !x.assuntosEstudados).map(x => x.mName), semBloco: (minimos.blocos || []).length ? prova.filter(x => !porMateria[x.mId]).map(x => x.mName) : [] };
+        };
+        const renderMinimosDoEdital = (concurso, diag) => {
+            const el = document.getElementById('diag-minimos');
+            if (!el) return;
+            const r = concurso.minimos ? calcularMinimosDoEdital(concurso.minimos, diag) : null;
+            const vazio = !r || (!r.linhas.length && !r.vigiadas);
+            el.classList.toggle('hidden', vazio);
+            if (vazio) { el.innerHTML = ''; return; }
+            const linha = (l) => {
+                const hoje = Math.floor(l.pct + 1e-9), falta = l.min === null ? 0 : l.min - hoje;
+                const situacao = l.min === null ? '' : falta > 0 ? `<i class="dot dot-neg"></i>${plw(falta, 'Falta', 'Faltam')} ${falta} ${plw(falta, 'ponto percentual', 'pontos percentuais')}` : '<i class="dot dot-pos"></i>No mínimo ou acima';
+                const base = l.feitas ? `${Math.round(l.acerto)}% de acerto${concurso.minimos.desconta_erro ? ' líquido' : ''} em ${l.feitas.toLocaleString('pt-BR')} ${plw(l.feitas, 'questão feita', 'questões feitas')}${l.feitas < getDiagMinQuestoes() ? '. São poucas para confiar no percentual' : ''}` : 'Nenhuma questão feita ainda';
+                return `<li class="py-4"><div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-x-4 gap-y-1"><span class="text-sm text-gray-100 break-words min-w-0">${escHtml(l.nome)}</span><span class="text-sm text-gray-100" style="font-variant-numeric:tabular-nums">${hoje}%${l.min === null ? '' : `<span class="text-gray-400"> de ${l.min}% exigidos</span>`}</span></div>
+                    <div class="relative mt-3"><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, hoje)}%"></div></div>${l.min === null ? '' : `<span class="absolute w-0.5 h-3" style="left:${l.min}%;top:-4px;background:var(--gold)" title="Mínimo de ${l.min}%"></span>`}</div>
+                    <div class="flex flex-col sm:flex-row justify-between gap-x-4 gap-y-1 mt-3 text-xs text-gray-400"><span>${base}</span><span>${situacao}</span></div></li>`;
+            };
+            const zerar = !r.vigiadas ? '' : `<p class="text-xs text-gray-400 pt-4 border-t border-gray-700">${r.zeradas.length ? `<i class="dot dot-neg"></i>Risco de zerar, sem nenhum assunto estudado: <span class="text-gray-100">${r.zeradas.map(escHtml).join(', ')}</span>` : `<i class="dot dot-pos"></i>${concurso.minimos.nao_zerar === 'todas' ? 'Todas as disciplinas têm' : 'A disciplina que não pode zerar tem'} assunto estudado`}</p>`;
+            const semBloco = r.semBloco.length ? `<p class="text-xs text-gray-400 mt-3">Sem bloco: ${r.semBloco.map(escHtml).join(', ')}. Escolha em Editais e Pesos, no botão Blocos e mínimos</p>` : '';
+            el.innerHTML = `<h3 class="text-[16px] leading-6 font-medium text-gray-100">Mínimos do edital</h3><p class="text-xs text-gray-400 mt-1">Se a prova fosse hoje, com assunto não estudado valendo zero</p>${r.linhas.length ? `<ul class="divide-y divide-gray-700 mt-2">${r.linhas.map(linha).join('')}</ul>` : '<div class="h-4"></div>'}${zerar}${semBloco}`;
         };
 
         let cicloRodada = 0;
