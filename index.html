@@ -8578,6 +8578,11 @@ const initDB = () => {
                 }
             });
 
+            // J36: o assunto cobrado em outra matéria continua aparecendo na matéria em que está cadastrado
+            (allAssuntos || []).forEach(a => {
+                if (linkedAIds.has(Number(a.id)) && a.materia_id && !fullMateriaIds.has(Number(a.materia_id))) materiasWithSpecificAssuntos.add(Number(a.materia_id));
+            });
+
             pesosConcurso.forEach(p => {
                 const mId = Number(p.materia_id);
                 if (mId) {
@@ -12185,6 +12190,16 @@ const reabrirResultadoSimulado = (simId) => {
                 }
             });
 
+            // J36: vínculo gravado em outra matéria vale como marcado, e a tela mostra em qual matéria o edital cobra o assunto
+            const materiaNoEdital = criarLeitorDeMateriaNoEdital(links), outraMateria = new Map();
+            allAssuntos.forEach(a => concursos.forEach(c => {
+                const dela = materiaNoEdital(a, c.id);
+                if (dela === Number(a.materia_id || a.materia_l1_id)) return;
+                linkSet.add(`${c.id}_${a.materia_id}_${a.id}`);
+                linkSet.delete(`${c.id}_${dela}_${a.id}`);
+                outraMateria.set(`${c.id}_${a.id}`, String((allMaterias.find(m => Number(m.id) === dela) || {}).nome || '').trim().replace(/\.$/, ''));
+            }));
+
             const rootMaterias = allMaterias.filter(m => !m.parent_id || m.nivel === 1 || m.nivel === "1")
                 .sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' }));
 
@@ -12339,8 +12354,7 @@ const reabrirResultadoSimulado = (simId) => {
 
                             html += `
                                 <td class="p-2 text-center border-r border-b border-gray-800/60 hover:bg-gray-800/50 transition bg-gray-950">
-                                    <input type="checkbox" data-concurso-id="${c.id}" data-materia-id="${m.id}" ${dataAssAttr} ${isChecked ? 'checked' : ''} onchange="onMatrizAssuntoCheckToggle(${c.id}, ${m.id}, '${sub.id || sub.submateria_id}', this.checked)" class="matriz-check-assunto matriz-c-${c.id} matriz-m-${m.id} ${aClass} w-3.5 h-3.5 rounded border-gray-700 bg-gray-900 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
-                                </td>
+                                    <input type="checkbox" data-concurso-id="${c.id}" data-materia-id="${m.id}" ${dataAssAttr} ${isChecked ? 'checked' : ''} onchange="onMatrizAssuntoCheckToggle(${c.id}, ${m.id}, '${sub.id || sub.submateria_id}', this.checked)" class="matriz-check-assunto matriz-c-${c.id} matriz-m-${m.id} ${aClass} w-3.5 h-3.5 rounded border-gray-700 bg-gray-900 text-indigo-600 focus:ring-indigo-500 cursor-pointer">${sub.type === 'assunto' && outraMateria.has(`${c.id}_${sub.id}`) ? `<span class="block text-xs text-gray-400 mt-1 max-w-[140px] mx-auto">Conta em ${escHtml(outraMateria.get(`${c.id}_${sub.id}`))}</span>` : ''}</td>
                             `;
                         });
 
@@ -12473,6 +12487,8 @@ const reabrirResultadoSimulado = (simId) => {
 
             const newRecords = [];
             const addedSet = new Set();
+            // J36: salvar a matriz não pode apagar a matéria em que o edital cobra o assunto
+            const materiaNoEdital = criarLeitorDeMateriaNoEdital(matrizEditaisCache.links), assuntoPorId = new Map(matrizEditaisCache.assuntos.map(a => [Number(a.id), a]));
 
             concursos.forEach(c => {
                 rootMaterias.forEach(m => {
@@ -12486,7 +12502,8 @@ const reabrirResultadoSimulado = (simId) => {
                                     const key = `${c.id}_${m.id}_${aId}`;
                                     if (!addedSet.has(key)) {
                                         addedSet.add(key);
-                                        newRecords.push({ concurso_id: c.id, materia_id: m.id, assunto_id: aId });
+                                        const a = assuntoPorId.get(aId), dela = a ? materiaNoEdital(a, c.id) : 0;
+                                        newRecords.push({ concurso_id: c.id, materia_id: a && dela !== Number(a.materia_id || a.materia_l1_id) ? dela : m.id, assunto_id: aId });
                                     }
                                 } else if (smId) {
                                     const key = `${c.id}_${smId}`;
@@ -13416,6 +13433,7 @@ tbodyHtml += `
 
                 return focoIds.some(concId => {
                     const concIdNum = Number(concId);
+                    if ((globalConcursoMateriaCache || []).some(link => Number(link.concurso_id) === concIdNum && Number(link.assunto_id) === aId)) return true;
                     const linksForPair = (globalConcursoMateriaCache || []).filter(link =>
                         Number(link.concurso_id) === concIdNum && Number(link.materia_id) === mIdNum
                     );
@@ -24417,7 +24435,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
             };
         };
 
-        const getConcursoDiagnostics = (cId, concursoMateriasMap, pesosMap, matMap, allAssuntos, questByAssunto, latestAttemptByQuestaoId, indexMateria, linkedAssuntoIds, linkedMateriaIds, materiaHasAssLinks, mode = 'padrao') => {
+        const getConcursoDiagnostics = (cId, concursoMateriasMap, pesosMap, matMap, allAssuntos, questByAssunto, latestAttemptByQuestaoId, indexMateria, linkedAssuntoIds, linkedMateriaIds, materiaHasAssLinks, materiaNoEdital, mode = 'padrao') => {
             const targetCId = Number(cId);
             const targetL1Map = getUnifiedL1MapForConcurso(targetCId, concursoMateriasMap, pesosMap, matMap);
 
@@ -24426,6 +24444,9 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 const l1Id = l1IdVal;
                 const keyL1 = `${cId}_${l1Id}`;
                 const keyAss = `${cId}_${ass.id}`;
+
+                // J36: cobrado em outra matéria neste edital, conta só nela
+                if (materiaNoEdital(ass, cId) !== Number(ass.materia_id || ass.materia_l1_id)) return materiaNoEdital(ass, cId) === Number(l1Id);
 
                 // 1. Prioridade Absoluta: Se a matéria L1 tem vinculação específica de subassuntos para este concurso
                 if (materiaHasAssLinks.has(keyL1)) {
@@ -24462,7 +24483,8 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     Number(a.materia_l1_id) === l1Id || 
                     Number(a.materia_l2_id) === l1Id || 
                     Number(a.materia_l3_id) === l1Id || 
-                    Number(a.materia_l4_id) === l1Id
+                    Number(a.materia_l4_id) === l1Id ||
+                    materiaNoEdital(a, targetCId) === l1Id
                 );
                 const mAssuntos = mAssuntosAll.filter(ass => isAssuntoInConcurso(ass, targetCId, l1Id));
 
@@ -24675,6 +24697,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
             joinStore.getAll().onsuccess = (eJ) => {
                 const joins = eJ.target.result || [];
+                const materiaNoEdital = criarLeitorDeMateriaNoEdital(joins);
                 const linkedAssuntoIds = new Set();
                 const linkedMateriaIds = new Set();
                 const materiaHasAssLinks = new Set();
@@ -24804,7 +24827,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                         // -----------------------------------------------------
                                         // SEÇÃO 1: MATÉRIAS DO CONCURSO SELECIONADO
                                         // -----------------------------------------------------
-                                        const targetDiag = getConcursoDiagnostics(targetConcurso.id, concursoMateriasMap, pesosMap, matMap, allAssuntos, questByAssunto, latestAttemptByQuestaoId, indexMateria, linkedAssuntoIds, linkedMateriaIds, materiaHasAssLinks, currentVisaoDiagnostico);
+                                        const targetDiag = getConcursoDiagnostics(targetConcurso.id, concursoMateriasMap, pesosMap, matMap, allAssuntos, questByAssunto, latestAttemptByQuestaoId, indexMateria, linkedAssuntoIds, linkedMateriaIds, materiaHasAssLinks, materiaNoEdital, currentVisaoDiagnostico);
 
                                         let matDiagnostics = targetDiag.matDiagnostics;
                                         let grandTotalMaxScore = targetDiag.grandTotalMaxScore;
@@ -24819,7 +24842,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                         const maxEl = document.getElementById('diag-nota-maxima');
                                         if (maxEl) maxEl.textContent = `De ${notaBr(grandTotalMaxScore)} pontos. Assunto não estudado vale zero`;
                                         const modoMinimos = targetConcurso.minimos && targetConcurso.minimos.desconta_erro ? 'liquida' : 'padrao';
-                                        const diagMinimos = !targetConcurso.minimos ? [] : modoMinimos === currentVisaoDiagnostico ? matDiagnostics : getConcursoDiagnostics(targetConcurso.id, concursoMateriasMap, pesosMap, matMap, allAssuntos, questByAssunto, latestAttemptByQuestaoId, indexMateria, linkedAssuntoIds, linkedMateriaIds, materiaHasAssLinks, modoMinimos).matDiagnostics;
+                                        const diagMinimos = !targetConcurso.minimos ? [] : modoMinimos === currentVisaoDiagnostico ? matDiagnostics : getConcursoDiagnostics(targetConcurso.id, concursoMateriasMap, pesosMap, matMap, allAssuntos, questByAssunto, latestAttemptByQuestaoId, indexMateria, linkedAssuntoIds, linkedMateriaIds, materiaHasAssLinks, materiaNoEdital, modoMinimos).matDiagnostics;
                                         renderMinimosDoEdital(targetConcurso, diagMinimos);
                                         renderAssuntosParaReforcar(matDiagnostics, questByAssunto, latestAttemptByQuestaoId, grandTotalMaxScore);
 
@@ -25074,7 +25097,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                                             focusConcursos.forEach(fc => {
                                                 const fcId = Number(fc.id);
-                                                const diag = getConcursoDiagnostics(fcId, concursoMateriasMap, pesosMap, matMap, allAssuntos, questByAssunto, latestAttemptByQuestaoId, indexMateria, linkedAssuntoIds, linkedMateriaIds, materiaHasAssLinks, currentVisaoDiagnostico);
+                                                const diag = getConcursoDiagnostics(fcId, concursoMateriasMap, pesosMap, matMap, allAssuntos, questByAssunto, latestAttemptByQuestaoId, indexMateria, linkedAssuntoIds, linkedMateriaIds, materiaHasAssLinks, materiaNoEdital, currentVisaoDiagnostico);
                                                 fcL1TotalWeight[fcId] = diag.grandTotalMaxScore;
                                             });
 
@@ -25092,8 +25115,9 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                     const qtdConfig = l1Map[l1IdStr] || 0;
                                                     const repPct = totalCWeight > 0 ? ((qtdConfig / totalCWeight) * 100) : 0;
 
-                                                    const mAssuntosAll = allAssuntos.filter(a => Number(a.materia_id) === l1Id || Number(a.materia_l1_id) === l1Id || Number(a.materia_l2_id) === l1Id || Number(a.materia_l3_id) === l1Id || Number(a.materia_l4_id) === l1Id);
+                                                    const mAssuntosAll = allAssuntos.filter(a => Number(a.materia_id) === l1Id || Number(a.materia_l1_id) === l1Id || Number(a.materia_l2_id) === l1Id || Number(a.materia_l3_id) === l1Id || Number(a.materia_l4_id) === l1Id || materiaNoEdital(a, fcId) === l1Id);
                                                     const isAssuntoInConcursoLocal = (ass) => {
+                                                        if (materiaNoEdital(ass, fcId) !== Number(ass.materia_id || ass.materia_l1_id)) return materiaNoEdital(ass, fcId) === l1Id;
                                                         const keyAss = `${fcId}_${ass.id}`;
                                                         const keyL1 = `${fcId}_${l1Id}`;
                                                         if (materiaHasAssLinks.has(keyL1)) {
@@ -25401,7 +25425,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                 tbodyComparativa.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-500">Nenhum concurso cadastrado.</td></tr>`;
                                             } else {
                                                 // J33: nota e edital estudado saem das mesmas contas dos cartões do topo.
-                                                const diagDe = (cId, modo) => getConcursoDiagnostics(cId, concursoMateriasMap, pesosMap, matMap, allAssuntos, questByAssunto, latestAttemptByQuestaoId, indexMateria, linkedAssuntoIds, linkedMateriaIds, materiaHasAssLinks, modo);
+                                                const diagDe = (cId, modo) => getConcursoDiagnostics(cId, concursoMateriasMap, pesosMap, matMap, allAssuntos, questByAssunto, latestAttemptByQuestaoId, indexMateria, linkedAssuntoIds, linkedMateriaIds, materiaHasAssLinks, materiaNoEdital, modo);
                                                 // Prova mais próxima primeiro. Depois, edital sem data e, no fim, prova que já passou.
                                                 const vez = (c) => !c.data_prova ? 1 : concursoEncerrado(c) ? 2 : 0;
                                                 const editais = [...concursos].sort((a, b) => vez(a) - vez(b) || String(a.data_prova || '').localeCompare(String(b.data_prova || '')) || (Number(a.ordem) || 0) - (Number(b.ordem) || 0));
@@ -26720,6 +26744,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     return activeFocusIds.some(cId => {
                         const cmMatched = cmList.filter(cm => Number(cm.concurso_id) === cId);
                         if (cmMatched.length === 0) return !!(focusWeightsMap[mId] && focusWeightsMap[mId] > 0);
+                        if (cmMatched.some(cm => Number(cm.assunto_id) === Number(a.id))) return true;
                         const temVinculoAssunto = cmMatched.some(cm => cm.assunto_id && (Number(cm.materia_id) === mId || aMatIds.includes(Number(cm.materia_id))));
                         if (temVinculoAssunto) {
                             return cmMatched.some(cm => {
@@ -29839,6 +29864,17 @@ function initVesperaImagePasteListeners() {
             };
         };
 
+        // J36: o assunto fica cadastrado em uma matéria só, mas o edital pode cobrá-lo em outra. A matéria gravada no vínculo diz em qual ele conta naquele edital.
+        const criarLeitorDeMateriaNoEdital = (joins) => {
+            const porVinculo = new Map();
+            (joins || []).forEach(j => { if (j.assunto_id && j.materia_id) porVinculo.set(`${Number(j.concurso_id)}_${Number(j.assunto_id)}`, Number(j.materia_id)); });
+            return (a, concursoId) => {
+                const propria = Number(a.materia_id || a.materia_l1_id), dela = porVinculo.get(`${Number(concursoId)}_${Number(a.id)}`);
+                return !dela || [a.materia_id, a.materia_l1_id, a.materia_l2_id, a.materia_l3_id, a.materia_l4_id].some(id => Number(id) === dela) ? propria : dela;
+            };
+        };
+        window.criarLeitorDeMateriaNoEdital = criarLeitorDeMateriaNoEdital;
+
         // J4: assunto ainda não estudado cujos editais estão todos fora de foco. Espera fora da fila até um deles entrar em foco.
         // Sem edital nenhum, continua a estudar. Aula já começada também. Nada é gravado: a resposta é calculada na hora.
         const criarLeitorDeEspera = (d) => {
@@ -30119,10 +30155,10 @@ function initVesperaImagePasteListeners() {
         // Aula que falta e não entra junto com um assunto a estudar.
         const cicloAulaAvulsa = (i) => i.status === 'Pendente' && !i.porVir.length;
         // Regras do rodízio (J21):
-        //   1. As vagas são divididas entre os editais em foco com data da prova, pela ordem deles: o último vale 1, o penúltimo 2, e assim por diante.
+        //   1. As vagas são divididas entre os editais em foco, pela ordem deles: o último vale 1, o penúltimo 2, e assim por diante. Ter data da prova não muda nada (J35).
         //   2. Em cada vez entra a matéria com mais pontos por assunto a estudar. Ela fica até acabarem os assuntos desses editais.
         //   3. O assunto que depende de outro espera. Se o anterior for de outra matéria, ele é estudado na vaga de quem precisa dele.
-        //   4. Assunto começado não sai da fila. Edital sem data só completa as vagas que sobrarem.
+        //   4. Assunto começado não sai da fila.
         const montarCiclo = (d, estado) => {
             estado = estado || lerVezDoCiclo();
             const teste = criarFiltroMateriaTeste(d.materias);
@@ -30133,7 +30169,7 @@ function initVesperaImagePasteListeners() {
             const chaveDe = (a) => chaveNoCiclo(materiaPorId, a);
             const foco = new Set(getConcursosFocoIdsAtivos(d.concursos).map(Number));
             const concursos = d.concursos.filter(c => foco.has(Number(c.id))).sort(compararConcursosPorOrdem);
-            const pertence = criarLeitorDeConcursos(d.concurso_materia);
+            const pertence = criarLeitorDeConcursos(d.concurso_materia), materiaNoEdital = criarLeitorDeMateriaNoEdital(d.concurso_materia);
             const fases = [];
             if (concursos.length > 1) fases.push({ id: 1, nome: concursos.length === 2 ? 'Nos dois editais' : 'Em mais de um edital' });
             concursos.forEach((c, i) => fases.push({ id: 2 + i, nome: concursos.length > 1 ? `Só ${c.nome}` : c.nome }));
@@ -30217,10 +30253,10 @@ function initVesperaImagePasteListeners() {
             // Quanto vale cada assunto em cada edital: pontos da matéria divididos pelos assuntos dela. Sem peso cadastrado, entra por último.
             const pontos = new Map(), quantos = new Map();
             d.concurso_pesos.forEach(p => { const k = `${Number(p.concurso_id)}|${Number(p.materia_id)}`; pontos.set(k, (pontos.get(k) || 0) + (parseFloat(p.peso) || 0)); });
-            assuntos.forEach(a => editaisDo.get(Number(a.id)).forEach(c => { const k = `${Number(c.id)}|${Number(a.materia_id)}`; quantos.set(k, (quantos.get(k) || 0) + 1); }));
+            assuntos.forEach(a => editaisDo.get(Number(a.id)).forEach(c => { const k = `${Number(c.id)}|${materiaNoEdital(a, c.id)}`; quantos.set(k, (quantos.get(k) || 0) + 1); }));
             const valorEm = (a, c) => {
                 if (!editaisDo.get(Number(a.id)).includes(c)) return 0;
-                const k = `${Number(c.id)}|${Number(a.materia_id)}`;
+                const k = `${Number(c.id)}|${materiaNoEdital(a, c.id)}`;
                 return Math.max((pontos.get(k) || 0) / quantos.get(k), 0.0001);
             };
             const vale = (a, pesos) => { let t = 0; pesos.forEach((w, c) => { t += w * valorEm(a, c); }); return t; };
@@ -30233,8 +30269,7 @@ function initVesperaImagePasteListeners() {
             const esperaDireta = (a) => idsEstudarAntes(a).filter(x => trava.has(x));
             const distribuir = (l) => new Map(l.map((c, i) => [c, l.length - i]));
             const comAssunto = (l) => l.filter(c => disputam.some(a => editaisDo.get(Number(a.id)).includes(c)));
-            const comData = comAssunto(concursos.filter(c => c.data_prova));
-            const pesosDaVez = distribuir(comData.length ? comData : comAssunto(concursos)), pesosDeTodos = distribuir(comAssunto(concursos));
+            const pesosDaVez = distribuir(comAssunto(concursos)), pesosDeTodos = pesosDaVez;
             const heranca = (pesos) => {
                 const h = new Map();
                 disputam.forEach(a => { const v = vale(a, pesos); if (v) [Number(a.id), ...cadeia.get(Number(a.id))].forEach(x => h.set(x, (h.get(x) || 0) + v)); });
@@ -30312,7 +30347,7 @@ function initVesperaImagePasteListeners() {
                 g.valemDepois = meus.filter(a => vale(a, pesosDeTodos) > 0);
                 emOrdem(g, restantes.filter(a => a.adiantado), herdaDeTodos, feitos, g.fila);
                 emOrdem(g, restantes.filter(a => g.valem.includes(a)), herda, feitos, g.fila);
-                // J26: as aulas marcadas para o fim vêm depois do último assunto dos editais com data. Sem nenhum desses, depois dos outros editais em foco.
+                // J26: as aulas marcadas para o fim vêm depois do último assunto dos editais em foco.
                 const comEditalDaVez = g.assuntos.some(a => vale(a, pesosDaVez) > 0);
                 g.soFaltamAulas = fim.length + andando.filter(x => x.noFim).length > 0 && !g.valem.length && (comEditalDaVez || !g.valemDepois.length);
                 if (comEditalDaVez) g.fila.push(...fim);
@@ -30320,7 +30355,7 @@ function initVesperaImagePasteListeners() {
                 emOrdem(g, restantes.filter(a => g.valemDepois.includes(a)), herdaDeTodos, feitos, g.fila);
                 if (!comEditalDaVez) g.fila.push(...fim);
                 emOrdem(g, restantes, new Map(), feitos, g.fila);
-                g.fila.slice(k).filter(i => i.a).forEach(i => { i.depois = comData.length > 0 && !i.base; });
+                g.fila.slice(k).filter(i => i.a).forEach(i => { i.depois = pesosDaVez.size > 0 && !i.base; });
                 g.fila = g.fila.concat(avulsas, tarde);
                 if (g.pausada) g.assuntos.filter(a => naFila(a) && !a.turno_discursiva).forEach(a => g.fila.unshift(itemAssunto(a)));
             });
@@ -30351,7 +30386,7 @@ function initVesperaImagePasteListeners() {
                 creditos[c.id] -= cs.reduce((t, x) => t + pesos.get(x), 0);
                 return livres.filter(g => nota(g, c) > 0).reduce((m, g) => nota(g, c) > nota(m, c) + 1e-9 ? g : m);
             };
-            // Matéria que só completava vaga sai quando há outra de edital com data esperando.
+            // Matéria que só completava vaga sai quando há outra de edital em foco esperando.
             const esperandoVaga = ativos.filter(g => !dentro(g) && g.valem.length).length;
             for (let i = vagas.length - 1, n = esperandoVaga - Math.max(0, tam - vagas.length); i >= 0 && n > 0; i--) if (vagas[i].x === 1 && !vagas[i].g.comecada && !vagas[i].g.soFaltamAulas) { vagas.splice(i, 1); n--; }
             let nova;
@@ -30381,7 +30416,7 @@ function initVesperaImagePasteListeners() {
             const incompletos = concursos.map(c => ({ c, semPeso: !d.concurso_pesos.some(p => Number(p.concurso_id) === Number(c.id) && parseFloat(p.peso) > 0), semAssunto: !assuntos.some(a => editaisDo.get(Number(a.id)).includes(c)) })).filter(x => x.semPeso || x.semAssunto);
             return {
                 grupos: todos, pool, fases, faseDe, mapa, raizes, porId, editais: concursos, discursiva: discursiva && !discursiva.pausada ? discursiva : null,
-                vagas: vagas.map(v => v.x ? { k: v.g.chave, x: v.x } : { k: v.g.chave }), creditos: creditosDaVez, espera, chaveDe, pesosDaVez, comData, incompletos, notaGeral, esperaDireta, naFila,
+                vagas: vagas.map(v => v.x ? { k: v.g.chave, x: v.x } : { k: v.g.chave }), creditos: creditosDaVez, espera, chaveDe, pesosDaVez, incompletos, notaGeral, esperaDireta, naFila,
                 atividades, rodizio: atividades.filter(l => !l.pausada), antigas: linhas.filter(l => cicloTipo(l) === 'antiga'), cursos: linhas.filter(l => cicloTipo(l) === 'curso')
             };
         };
@@ -31072,11 +31107,11 @@ function initVesperaImagePasteListeners() {
             const editais = cicloDados.editais, lugar = (g) => { const i = cicloDados.pool.indexOf(g), e = cicloDados.espera.indexOf(g); return i >= 0 ? i : e >= 0 ? 100 + e : 999; };
             const th = (t, x) => `<th class="p-3 font-normal ${x || ''}">${t}</th>`;
             const tabela = (cab, corpo) => `<div class="overflow-x-auto"><table class="cartoes-ciclo ciclo-tres w-full text-left text-sm text-gray-300"><thead class="text-gray-400 text-xs border-b border-gray-700"><tr>${cab}</tr></thead><tbody class="divide-y divide-gray-700">${corpo}</tbody></table></div>`;
-            const soma = [...cicloDados.pesosDaVez.values()].reduce((t, w) => t + w, 0), datados = cicloDados.comData.length > 0;
+            const soma = [...cicloDados.pesosDaVez.values()].reduce((t, w) => t + w, 0);
             const parte = (c) => {
                 const w = cicloDados.pesosDaVez.get(c);
                 if (w) return cicloDados.pesosDaVez.size === 1 ? 'Todas as vagas do rodízio' : `${w} de cada ${soma} matérias que entram`;
-                return datados && !c.data_prova ? 'Sem data da prova: completa as vagas que sobrarem' : 'Nenhum assunto a estudar';
+                return 'Nenhum assunto a estudar';
             };
             return {
                 editais: !editais.length ? '<p class="text-sm text-gray-400 mt-1">Nenhum edital em foco. O foco é marcado em Editais & Pesos</p>'
