@@ -702,7 +702,7 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
             }
             .tabela-cartoes tbody tr.linha-cartao > td { display: block; padding: 0 !important; text-align: left !important; border: 0; }
             .tabela-cartoes tbody tr.linha-cartao > td:first-child { grid-column: 1 / -1; }
-            .tabela-cartoes tbody tr.linha-cartao > td[data-rot="Status"] { grid-column: 1 / -1; }
+            .tabela-cartoes tbody tr.linha-cartao > td:is([data-rot="Status"], [data-rot="Situação"]) { grid-column: 1 / -1; }
             .tabela-cartoes tbody tr.linha-cartao > td[data-rot]::before {
                 content: attr(data-rot); display: block; margin-bottom: 2px;
                 font-size: 11px; line-height: 16px; color: #8b93a1;
@@ -4856,7 +4856,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                         </div>
                     </div>
                     <div id="diag-tabela-wrapper-1">
-                        
+                        <p id="diag-aviso-blocos" class="hidden text-xs text-gray-400 mb-3"></p>
                         <div class="overflow-x-auto">
                             <table class="tabela-cartoes w-full text-left text-xs min-w-[700px] bg-gray-900">
                                 <thead class="bg-gray-750 text-gray-300  font-mono border-b border-gray-700">
@@ -4954,18 +4954,18 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <i data-lucide="bar-chart-2" class="w-5 h-5 text-gray-400"></i>
                             <span>Matriz Comparativa de Prontidão (Todos os Editais)</span>
                         </h3>
-                        <p class="text-xs text-gray-400 mt-1">Visão geral comparativa do seu desempenho projetado em cada concurso cadastrado no sistema.</p>
+                        <p class="text-xs text-gray-400 mt-1">Se a prova fosse hoje, em ordem da data da prova. A situação mostra o bloco mais distante do mínimo do edital</p>
                     </div>
                     
 <div class="overflow-x-auto">
                         <table class="tabela-cartoes w-full text-left text-xs min-w-[700px] bg-gray-900">
                             <thead class="bg-gray-750 text-gray-300  font-mono border-b border-gray-700">
                                 <tr>
-                                    <th class="p-3">Concurso Cadastrado</th>
-                                    <th class="p-3 text-center">Nota Máxima</th>
-                                    <th class="p-3 text-center">Nota Estimada</th>
-                                    <th class="p-3 text-center">% de Prontidão</th>
-                                    <th class="p-3 text-center">Ação</th>
+                                    <th class="p-3">Concurso</th>
+                                    <th class="p-3 text-right">Prova</th>
+                                    <th class="p-3 text-right">Edital estudado</th>
+                                    <th class="p-3 text-right">Nota estimada</th>
+                                    <th class="p-3 pl-8">Situação</th>
                                 </tr>
                             </thead>
                             <tbody id="tbody-diag-matriz-comparativa" class="divide-y divide-gray-750 bg-gray-900">
@@ -24395,6 +24395,28 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
         window.gerarRevisaoDiretaGrade = gerarRevisaoDiretaGrade;
         window.renderDiagnosticoProva = renderDiagnosticoProva;
 
+        const notaBr = (n) => n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        const pontosBr = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+        // Quanto do edital já foi estudado, pelo peso das matérias. O acerto considera só
+        // matérias com questões respondidas, para a falta de questões não contar como erro.
+        const calcularEditalEstudado = (diag) => {
+            let pontosEstudados = 0, pontosComQuestoes = 0, total = 0, feitos = 0;
+            diag.matDiagnostics.forEach(m => {
+                const n = m.mAssuntos.length;
+                if (!n) return;
+                const pontos = m.maxScoreMat * m.assuntosEstudados / n;
+                total += n;
+                feitos += m.assuntosEstudados;
+                pontosEstudados += pontos;
+                if (m.totalExecuted > 0) pontosComQuestoes += pontos;
+            });
+            return {
+                total, feitos,
+                pct: diag.grandTotalMaxScore > 0 ? Math.round(pontosEstudados / diag.grandTotalMaxScore * 100) : 0,
+                acerto: pontosComQuestoes > 0 ? Math.round(diag.grandTotalScoreEstimated / pontosComQuestoes * 100) : null
+            };
+        };
+
         const getConcursoDiagnostics = (cId, concursoMateriasMap, pesosMap, matMap, allAssuntos, questByAssunto, latestAttemptByQuestaoId, indexMateria, linkedAssuntoIds, linkedMateriaIds, materiaHasAssLinks, mode = 'padrao') => {
             const targetCId = Number(cId);
             const targetL1Map = getUnifiedL1MapForConcurso(targetCId, concursoMateriasMap, pesosMap, matMap);
@@ -24793,33 +24815,21 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                         matDiagnostics.sort((a, b) => b.maxScoreMat - a.maxScoreMat);
 
                                         const notaEl = document.getElementById('diag-nota-estimada');
-                                        const fmtNota = (n) => n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-                                        if (notaEl) notaEl.textContent = fmtNota(grandTotalScoreEstimated);
+                                        if (notaEl) notaEl.textContent = notaBr(grandTotalScoreEstimated);
                                         const maxEl = document.getElementById('diag-nota-maxima');
-                                        if (maxEl) maxEl.textContent = `De ${fmtNota(grandTotalMaxScore)} pontos. Assunto não estudado vale zero`;
+                                        if (maxEl) maxEl.textContent = `De ${notaBr(grandTotalMaxScore)} pontos. Assunto não estudado vale zero`;
                                         const modoMinimos = targetConcurso.minimos && targetConcurso.minimos.desconta_erro ? 'liquida' : 'padrao';
-                                        renderMinimosDoEdital(targetConcurso, targetConcurso.minimos ? getConcursoDiagnostics(targetConcurso.id, concursoMateriasMap, pesosMap, matMap, allAssuntos, questByAssunto, latestAttemptByQuestaoId, indexMateria, linkedAssuntoIds, linkedMateriaIds, materiaHasAssLinks, modoMinimos).matDiagnostics : []);
+                                        const diagMinimos = !targetConcurso.minimos ? [] : modoMinimos === currentVisaoDiagnostico ? matDiagnostics : getConcursoDiagnostics(targetConcurso.id, concursoMateriasMap, pesosMap, matMap, allAssuntos, questByAssunto, latestAttemptByQuestaoId, indexMateria, linkedAssuntoIds, linkedMateriaIds, materiaHasAssLinks, modoMinimos).matDiagnostics;
+                                        renderMinimosDoEdital(targetConcurso, diagMinimos);
                                         renderAssuntosParaReforcar(matDiagnostics, questByAssunto, latestAttemptByQuestaoId, grandTotalMaxScore);
 
-                                        // Quanto do edital já foi estudado, pelo peso das matérias. O acerto considera só
-                                        // matérias com questões respondidas, para a falta de questões não contar como erro.
                                         const pctEl = document.getElementById('diag-pct-estudado');
                                         const estudadoEl = document.getElementById('diag-estudado-detalhe');
                                         if (pctEl && estudadoEl) {
-                                            let pontosEstudados = 0, pontosComQuestoes = 0, assuntosTotal = 0, assuntosFeitos = 0;
-                                            matDiagnostics.forEach(m => {
-                                                const total = m.mAssuntos.length;
-                                                if (!total) return;
-                                                const pontos = m.maxScoreMat * m.assuntosEstudados / total;
-                                                assuntosTotal += total;
-                                                assuntosFeitos += m.assuntosEstudados;
-                                                pontosEstudados += pontos;
-                                                if (m.totalExecuted > 0) pontosComQuestoes += pontos;
-                                            });
-                                            const acerto = pontosComQuestoes > 0 ? Math.round(grandTotalScoreEstimated / pontosComQuestoes * 100) : null;
-                                            pctEl.textContent = (grandTotalMaxScore > 0 ? Math.round(pontosEstudados / grandTotalMaxScore * 100) : 0) + '%';
-                                            estudadoEl.textContent = `${assuntosFeitos} de ${assuntosTotal} ${plw(assuntosTotal, 'assunto', 'assuntos')}`
-                                                + (acerto === null ? '' : `, com ${acerto}% de acerto${currentVisaoDiagnostico === 'liquida' ? ' líquido' : ''}`);
+                                            const e = calcularEditalEstudado(targetDiag);
+                                            pctEl.textContent = e.pct + '%';
+                                            estudadoEl.textContent = `${e.feitos} de ${e.total} ${plw(e.total, 'assunto', 'assuntos')}`
+                                                + (e.acerto === null ? '' : `, com ${e.acerto}% de acerto${currentVisaoDiagnostico === 'liquida' ? ' líquido' : ''}`);
                                         }
 
                                         const badgeEl = document.getElementById('diag-status-badge');
@@ -24845,11 +24855,24 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                         const pontosScatter1 = [];
 
                                         if (matDiagnostics.length === 0) {
-                                            tbodyMaterias.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-500">Nenhuma matéria cadastrada no sistema.</td></tr>`;
+                                            tbodyMaterias.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-gray-500">Nenhuma matéria cadastrada no sistema.</td></tr>`;
                                         } else {
                                             tbodyMaterias.innerHTML = "";
+                                            const grupos = agruparPorBloco(targetConcurso.minimos, matDiagnostics, diagMinimos);
+                                            const avisoBlocos = document.getElementById('diag-aviso-blocos');
+                                            if (avisoBlocos) {
+                                                avisoBlocos.classList.toggle('hidden', !grupos || modoMinimos === currentVisaoDiagnostico);
+                                                avisoBlocos.textContent = modoMinimos === 'liquida'
+                                                    ? 'Neste edital, cada erro desconta um acerto. A nota de cada bloco já tem o desconto. A das matérias não tem, por isso a soma não é igual'
+                                                    : 'Neste edital, o erro não desconta. A nota de cada bloco está sem desconto. A das matérias está na Visão Líquida, por isso a soma não é igual';
+                                            }
+                                            const tituloDoBloco = new Map();
+                                            if (grupos) {
+                                                matDiagnostics = grupos.flatMap(g => g.itens);
+                                                grupos.forEach(g => tituloDoBloco.set(g.itens[0].mId, htmlTituloDoBloco(g, modoMinimos === 'liquida')));
+                                            }
                                             matDiagnostics.forEach(item => {
-                                                const weightTag = item.qtdConfig > 0 ? `<span class="bg-blue-900/40 text-blue-300 border border-blue-700/60 text-xxs px-2 py-0.5 rounded font-mono font-medium">${item.qtdConfig.toFixed(1)} pts</span>` : `<span class="bg-gray-800 text-gray-400 border border-gray-700 text-xxs px-2 py-0.5 rounded font-mono"><i class="dot dot-off"></i>Pendente</span>`;
+                                                const weightTag = item.qtdConfig > 0 ? `<span class="bg-blue-900/40 text-blue-300 border border-blue-700/60 text-xxs px-2 py-0.5 rounded font-mono font-medium">${pontosBr(item.qtdConfig)} pts</span>` : `<span class="bg-gray-800 text-gray-400 border border-gray-700 text-xxs px-2 py-0.5 rounded font-mono"><i class="dot dot-off"></i>Pendente</span>`;
 
                                                 pontosScatter1.push({
                                                     label: item.mName,
@@ -24987,7 +25010,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                     });
                                                 }
 
-                                                tbodyMaterias.innerHTML += `
+                                                tbodyMaterias.innerHTML += `${tituloDoBloco.get(item.mId) || ''}
                                                     <tr class="hover:bg-gray-750 transition border-b border-gray-750/50">
                                                         <td class="p-3 font-semibold text-white">
                                                             <button onclick="window.toggleDiagSubRows('${item.mId}')" class="text-blue-400 hover:text-blue-300 font-medium mr-1 focus:outline-none">▶</button>
@@ -24995,7 +25018,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                         </td>
                                                         <td class="p-3 text-center font-mono text-gray-300" title="Assuntos estudados do edital">${item.assuntosEstudados} de ${item.mAssuntos.length}</td>
                                                         <td class="p-3 text-center">${weightTag}</td>
-                                                        <td class="p-3 text-center font-mono text-green-400 font-medium">${item.estimatedScoreMat.toFixed(1)} pts</td>
+                                                        <td class="p-3 text-center font-mono text-green-400 font-medium">${notaBr(item.estimatedScoreMat)} pts</td>
                                                         <td class="p-3 text-center ${matColorClass}">${matPctText}</td>
                                                         <td class="p-3 text-center">${statusBadge1}</td>
                                                     </tr>
@@ -25377,41 +25400,26 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                             if (concursos.length === 0) {
                                                 tbodyComparativa.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-500">Nenhum concurso cadastrado.</td></tr>`;
                                             } else {
-                                                // Ajuste validado (item 17): ordenar pela coluna "% de Prontidão", da maior pra menor.
-                                                const comparativaRows = concursos.map(c => {
-                                                    const cId = Number(c.id);
-                                                    const diagComp = getConcursoDiagnostics(cId, concursoMateriasMap, pesosMap, matMap, allAssuntos, questByAssunto, latestAttemptByQuestaoId, indexMateria, linkedAssuntoIds, linkedMateriaIds, materiaHasAssLinks, currentVisaoDiagnostico);
-                                                    return { c, cId, cMax: diagComp.grandTotalMaxScore, cEst: diagComp.grandTotalScoreEstimated, cPct: diagComp.overallPct };
-                                                });
-                                                comparativaRows.sort((a, b) => b.cPct - a.cPct);
+                                                // J33: nota e edital estudado saem das mesmas contas dos cartões do topo.
+                                                const diagDe = (cId, modo) => getConcursoDiagnostics(cId, concursoMateriasMap, pesosMap, matMap, allAssuntos, questByAssunto, latestAttemptByQuestaoId, indexMateria, linkedAssuntoIds, linkedMateriaIds, materiaHasAssLinks, modo);
+                                                // Prova mais próxima primeiro. Depois, edital sem data e, no fim, prova que já passou.
+                                                const vez = (c) => !c.data_prova ? 1 : concursoEncerrado(c) ? 2 : 0;
+                                                const editais = [...concursos].sort((a, b) => vez(a) - vez(b) || String(a.data_prova || '').localeCompare(String(b.data_prova || '')) || (Number(a.ordem) || 0) - (Number(b.ordem) || 0));
 
-                                                comparativaRows.forEach(row => {
-                                                    const { c, cId, cMax, cEst, cPct } = row;
-
-                                                    const isFocus = activeFocusIds.includes(cId);
-                                                    const focusBadge = isFocus ? `<span class="ml-2 bg-red-900/60 text-red-300 border border-red-700 text-xxs px-1.5 py-0.5 rounded font-medium font-mono">FOCO</span>` : "";
-
-                                                    let statusBadgeComp = "";
-                                                    if (cMax === 0) {
-                                                        statusBadgeComp = `<span class="inline-block text-xxs font-medium font-mono py-0.5 px-2 rounded-full bg-gray-900 text-gray-400 border border-gray-750"><i class="dot dot-off"></i>Sem dados</span>`;
-                                                    } else if (cPct >= 80) {
-                                                        statusBadgeComp = `<span class="inline-block text-xxs font-medium font-mono py-0.5 px-2 rounded-full bg-green-950 text-green-300 border border-green-800"><i class="dot dot-pos"></i>Competitivo (≥ 80%)</span>`;
-                                                    } else if (cPct >= 60) {
-                                                        statusBadgeComp = `<span class="inline-block text-xxs font-medium font-mono py-0.5 px-2 rounded-full bg-yellow-950 text-yellow-300 border border-yellow-800"><i class="dot dot-warn"></i>Em Evolução (60–79%)</span>`;
-                                                    } else {
-                                                        statusBadgeComp = `<span class="inline-block text-xxs font-medium font-mono py-0.5 px-2 rounded-full bg-red-950 text-red-300 border border-red-800"><i class="dot dot-neg"></i>Atenção (< 60%)</span>`;
-                                                    }
+                                                editais.forEach(c => {
+                                                    const cId = Number(c.id), diagComp = diagDe(cId, currentVisaoDiagnostico);
+                                                    const modo = c.minimos && c.minimos.desconta_erro ? 'liquida' : 'padrao';
+                                                    const situacao = diagComp.grandTotalMaxScore === 0 ? '<i class="dot dot-off"></i>Sem pesos cadastrados'
+                                                        : situacaoDoEdital(c.minimos, c.minimos ? (modo === currentVisaoDiagnostico ? diagComp : diagDe(cId, modo)).matDiagnostics : []);
+                                                    const prova = c.data_prova ? String(c.data_prova).split('-').reverse().join('/') : '<span class="text-gray-400">Sem data</span>';
 
                                                     tbodyComparativa.innerHTML += `
-                                                        <tr class="hover:bg-gray-750 transition border-b border-gray-750/50">
-                                                            <td class="p-3 font-semibold text-white flex items-center">
-                                                                <span>${escHtml(c.nome)}</span>
-                                                                ${focusBadge}
-                                                            </td>
-                                                            <td class="p-3 text-center font-mono text-yellow-400 font-medium">${cMax.toFixed(1)} pts</td>
-                                                            <td class="p-3 text-center font-mono text-green-400 font-medium">${cEst.toFixed(1)} pts</td>
-                                                            <td class="p-3 text-center font-mono font-medium text-purple-400">${cPct}%</td>
-                                                            <td class="p-3 text-center">${statusBadgeComp}</td>
+                                                        <tr class="hover:bg-gray-750 transition-colors border-b border-gray-750/50" style="font-variant-numeric:tabular-nums">
+                                                            <td class="p-3 font-medium text-gray-100">${escHtml(c.nome)}${activeFocusIds.includes(cId) ? '<span class="ml-2 text-xxs font-normal text-gray-400">em foco</span>' : ''}</td>
+                                                            <td class="p-3 text-right text-gray-300 whitespace-nowrap">${prova}</td>
+                                                            <td class="p-3 text-right text-gray-300">${calcularEditalEstudado(diagComp).pct}%</td>
+                                                            <td class="p-3 text-right font-medium text-gray-100">${notaBr(diagComp.grandTotalScoreEstimated)}</td>
+                                                            <td class="p-3 pl-8 text-gray-300">${situacao}</td>
                                                         </tr>
                                                     `;
                                                 });
@@ -29761,7 +29769,7 @@ function initVesperaImagePasteListeners() {
     const TABELAS = {
         'tbody-diag-materias': [null, ['Assuntos estudados'], ['Pontuação máx.', 1], ['Nota estimada', 1], ['Desempenho'], ['Status']],
         'tbody-diag-matriz-consolidada': [null, ['Resoluções'], ['Peso consolidado', 1], ['Nota estimada', 1], ['Desempenho'], ['Status']],
-        'tbody-diag-matriz-comparativa': [null, ['Nota máxima', 1], ['Nota estimada', 1], ['Prontidão'], [null]]
+        'tbody-diag-matriz-comparativa': [null, ['Prova'], ['Edital estudado'], ['Nota estimada'], ['Situação']]
     };
     function rotular(tbody, cols) {
         tbody.querySelectorAll(':scope > tr').forEach(tr => {
@@ -31253,12 +31261,47 @@ function initVesperaImagePasteListeners() {
                 const soma = (campo) => lista.reduce((s, x) => s + x[campo], 0);
                 const max = soma('maxScoreMat'), feitas = soma('totalExecuted'), certas = soma('totalCorrectLatest'), erradas = soma('totalIncorrectLatest');
                 const pct = max > 0 ? soma('estimatedScoreMat') / max * 100 : 0;
-                return { nome, min: temMinimo(min) ? min : null, pct, feitas, acerto: feitas ? Math.max(0, minimos.desconta_erro ? certas - erradas : certas) / feitas * 100 : null, materias: lista.length };
+                return { nome, min: temMinimo(min) ? min : null, pct, pontos: soma('estimatedScoreMat'), max, feitas, acerto: feitas ? Math.max(0, minimos.desconta_erro ? certas - erradas : certas) / feitas * 100 : null, materias: lista.length };
             };
-            const linhas = (minimos.blocos || []).map(b => conta(b.nome, b.min, prova.filter(x => porMateria[x.mId] === b.id))).filter(l => l.materias);
+            const linhas = (minimos.blocos || []).map(b => conta(b.nome, b.min, prova.filter(x => porMateria[x.mId] === b.id))).map((l, i) => ({ ...l, id: minimos.blocos[i].id })).filter(l => l.materias);
             if (temMinimo(minimos.total)) linhas.push(conta('Prova toda', minimos.total, prova));
             const vigiadas = minimos.nao_zerar === 'todas' ? prova : prova.filter(x => String(x.mId) === String(minimos.nao_zerar));
             return { linhas, vigiadas: vigiadas.length, zeradas: vigiadas.filter(x => !x.assuntosEstudados).map(x => x.mName), semBloco: (minimos.blocos || []).length ? prova.filter(x => !porMateria[x.mId]).map(x => x.mName) : [] };
+        };
+        // Percentual inteiro, sem arredondar para cima, para 49,9% não parecer que chegou em 50%.
+        const hojeDoMinimo = (l) => Math.floor(l.pct + 1e-9);
+        const faltaDoMinimo = (l) => l.min === null ? 0 : Math.max(0, l.min - hojeDoMinimo(l));
+        const textoDoMinimo = (l) => {
+            const falta = faltaDoMinimo(l);
+            return l.min === null ? '' : falta ? `<i class="dot dot-neg"></i>${plw(falta, 'Falta', 'Faltam')} ${falta} ${plw(falta, 'ponto percentual', 'pontos percentuais')}` : '<i class="dot dot-pos"></i>No mínimo ou acima';
+        };
+        // Uma frase por edital: o bloco mais distante do mínimo e, sem nenhum abaixo, o risco de zerar.
+        const situacaoDoEdital = (minimos, diag) => {
+            const r = minimos ? calcularMinimosDoEdital(minimos, diag) : null;
+            if (!r || (!r.linhas.length && !r.vigiadas)) return '<i class="dot dot-off"></i>Sem mínimos cadastrados';
+            const pior = r.linhas.reduce((p, l) => faltaDoMinimo(l) > (p ? faltaDoMinimo(p) : 0) ? l : p, null);
+            if (pior) return `<i class="dot dot-neg"></i>${escHtml(pior.nome)}: ${plw(faltaDoMinimo(pior), 'falta', 'faltam')} ${faltaDoMinimo(pior)} ${plw(faltaDoMinimo(pior), 'ponto percentual', 'pontos percentuais')}`;
+            if (r.zeradas.length) return `<i class="dot dot-neg"></i>Risco de zerar: ${r.zeradas.map(escHtml).join(', ')}`;
+            return '<i class="dot dot-pos"></i>No mínimo ou acima';
+        };
+        // Matérias da tabela separadas pelos blocos do edital, com a que tem mais pontos a ganhar primeiro.
+        const agruparPorBloco = (minimos, itens, diagMinimos) => {
+            if (!minimos || !(minimos.blocos || []).length) return null;
+            const porMateria = minimos.materias || {}, linhas = calcularMinimosDoEdital(minimos, diagMinimos).linhas;
+            const aGanhar = (x) => x.maxScoreMat - x.estimatedScoreMat;
+            const grupos = minimos.blocos.map(b => ({ linha: linhas.find(l => l.id === b.id), nome: b.nome, itens: itens.filter(x => porMateria[x.mId] === b.id) }));
+            const usados = new Set(grupos.flatMap(g => g.itens));
+            const fora = itens.filter(x => !usados.has(x));
+            grupos.push({ linha: null, nome: 'Sem bloco', dica: 'Escolha o bloco em Editais e Pesos, no botão Blocos e mínimos', itens: fora.filter(x => x.maxScoreMat > 0) });
+            grupos.push({ linha: null, nome: 'Sem pontos neste edital', dica: '', itens: fora.filter(x => !(x.maxScoreMat > 0)) });
+            grupos.forEach(g => g.itens.sort((a, b) => aGanhar(b) - aGanhar(a)));
+            return grupos.filter(g => g.itens.length);
+        };
+        const htmlTituloDoBloco = (g, liquida) => {
+            const l = g.linha;
+            const direita = l ? `<span class="text-gray-100">${notaBr(l.pontos)} de ${pontosBr(l.max)} pontos${liquida ? ' líquidos' : ''}</span><span>${hojeDoMinimo(l)}%${l.min === null ? '' : ` de ${l.min}% exigidos`}</span><span>${textoDoMinimo(l)}</span>`
+                : `<span>${g.dica}</span>`;
+            return `<tr class="bg-gray-800"><th colspan="6" scope="colgroup" class="px-4 sm:px-3 pt-6 pb-3 text-left font-normal"><div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-x-6 gap-y-2"><span class="text-sm font-medium text-gray-100">${escHtml(g.nome)}</span><span class="flex flex-wrap gap-x-6 gap-y-1 text-xs text-gray-400" style="font-variant-numeric:tabular-nums">${direita}</span></div></th></tr>`;
         };
         const renderMinimosDoEdital = (concurso, diag) => {
             const el = document.getElementById('diag-minimos');
@@ -31268,8 +31311,7 @@ function initVesperaImagePasteListeners() {
             el.classList.toggle('hidden', vazio);
             if (vazio) { el.innerHTML = ''; return; }
             const linha = (l) => {
-                const hoje = Math.floor(l.pct + 1e-9), falta = l.min === null ? 0 : l.min - hoje;
-                const situacao = l.min === null ? '' : falta > 0 ? `<i class="dot dot-neg"></i>${plw(falta, 'Falta', 'Faltam')} ${falta} ${plw(falta, 'ponto percentual', 'pontos percentuais')}` : '<i class="dot dot-pos"></i>No mínimo ou acima';
+                const hoje = hojeDoMinimo(l), situacao = textoDoMinimo(l);
                 const base = l.feitas ? `${Math.round(l.acerto)}% de acerto${concurso.minimos.desconta_erro ? ' líquido' : ''} em ${l.feitas.toLocaleString('pt-BR')} ${plw(l.feitas, 'questão feita', 'questões feitas')}${l.feitas < getDiagMinQuestoes() ? '. São poucas para confiar no percentual' : ''}` : 'Nenhuma questão feita ainda';
                 return `<li class="py-4"><div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-x-4 gap-y-1"><span class="text-sm text-gray-100 break-words min-w-0">${escHtml(l.nome)}</span><span class="text-sm text-gray-100" style="font-variant-numeric:tabular-nums">${hoje}%${l.min === null ? '' : `<span class="text-gray-400"> de ${l.min}% exigidos</span>`}</span></div>
                     <div class="relative mt-3"><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, hoje)}%"></div></div>${l.min === null ? '' : `<span class="absolute w-0.5 h-3" style="left:${l.min}%;top:-4px;background:var(--gold)" title="Mínimo de ${l.min}%"></span>`}</div>
