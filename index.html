@@ -3495,7 +3495,11 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             Cadastre a quantidade de questões de cada Matéria Principal cobrada em cada concurso. As matérias ficam fixas à esquerda e todos os concursos em colunas à direita.
                         </p>
                     </div>
-                    <div class="flex items-center space-x-2 shrink-0">
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <button type="button" onclick="abrirIncidencias()" class="bg-gray-700 hover:bg-gray-600 text-gray-100 font-medium py-2 px-4 rounded-xl text-xs transition-colors flex items-center gap-2">
+                            <i data-lucide="percent" class="w-4 h-4"></i>
+                            <span>Incidência dos assuntos</span>
+                        </button>
                         <button onclick="salvarTodosOsPesosMatriz()" class="bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 px-4 rounded-xl text-xs transition flex items-center space-x-1.5 shadow-md">
                             <i data-lucide="save" class="w-4 h-4"></i>
                             <span>Salvar Todos os Pesos</span>
@@ -9352,7 +9356,7 @@ const initDB = () => {
                         return false;
                     });
 
-                    // Algoritmo de Sorteio Circular (Round-Robin por Subassunto - v86.244)
+                    // Sorteio por subassunto (v86.244). J42: o que mais cai tem mais chance, e quem já saiu perde chance na próxima rodada.
                     const selectRoundRobin = (questList, neededCount) => {
                         if (!questList || questList.length === 0 || neededCount <= 0) return [];
                         const buckets = {};
@@ -9365,14 +9369,15 @@ const initDB = () => {
                             buckets[aId].sort((a, b) => scoreQuestion(b) - scoreQuestion(a));
                         });
                         const picked = [];
-                        const keys = Object.keys(buckets).sort((a, b) => a.localeCompare(b));
-                        let idx = 0;
-                        while (picked.length < neededCount && keys.some(k => buckets[k].length > 0)) {
-                            const activeKey = keys[idx % keys.length];
-                            if (buckets[activeKey].length > 0) {
-                                picked.push(buckets[activeKey].shift());
-                            }
-                            idx++;
+                        const keys = Object.keys(buckets), tirados = {};
+                        const partes = partesPorIncidencia(keys.map(k => assMap[k] || { id: Number(k) }));
+                        while (picked.length < neededCount) {
+                            const chances = keys.filter(k => buckets[k].length > 0).map(k => [k, partes.get(Number(k)) / (2 * (tirados[k] || 0) + 1)]);
+                            if (!chances.length) break;
+                            let sorte = Math.random() * chances.reduce((t, c) => t + c[1], 0);
+                            const [k] = chances.find(c => (sorte -= c[1]) < 0) || chances[chances.length - 1];
+                            picked.push(buckets[k].shift());
+                            tirados[k] = (tirados[k] || 0) + 1;
                         }
                         return picked;
                     };
@@ -12972,6 +12977,7 @@ tbodyHtml += `
                        class="flex-1 min-w-0 bg-gray-900 border border-gray-700 text-gray-200 text-xxs rounded px-1.5 py-0.5 font-mono focus:border-purple-500 focus:outline-none"
                        title="Cole aqui o link do Caderno NotebookLM desta matéria">
             </div>
+            <button type="button" onclick="abrirIncidencias(${mId})" class="self-start text-xxs font-normal text-gray-400 hover:text-gray-200 transition-colors mt-1">Incidência dos assuntos</button>
         </div>
     </td>
 `;
@@ -16230,11 +16236,14 @@ const loadAllData = () => {
             const tableDash = document.getElementById('table-revisoes-hoje');
             if (tableDash) tableDash.innerHTML = "";
 
-            const transaction = db.transaction(['materias', 'assuntos', 'revisoes', 'questoes'], 'readonly');
+            const transaction = db.transaction(['materias', 'assuntos', 'revisoes', 'questoes', 'concursos', 'concurso_pesos'], 'readonly');
             const matStore = transaction.objectStore('materias');
             const assStore = transaction.objectStore('assuntos');
             const revStore = transaction.objectStore('revisoes');
             const questStore = transaction.objectStore('questoes');
+            let concursosRev = [], pesosRev = [], materiasRev = [], assuntosRev = [];
+            transaction.objectStore('concursos').getAll().onsuccess = (e) => { concursosRev = e.target.result || []; };
+            transaction.objectStore('concurso_pesos').getAll().onsuccess = (e) => { pesosRev = e.target.result || []; };
 
             let qCountByAssunto = {};
             questStore.getAll().onsuccess = (eQuest) => {
@@ -16244,11 +16253,13 @@ const loadAllData = () => {
 
                 let indexMateria = {};
                 matStore.getAll().onsuccess = (e) => {
-                    e.target.result.forEach(m => { indexMateria[m.id] = m.nome; });
+                    materiasRev = e.target.result;
+                    materiasRev.forEach(m => { indexMateria[m.id] = m.nome; });
 
                     let indexAssunto = {};
                     assStore.getAll().onsuccess = (eAss) => {
-                        eAss.target.result.forEach(a => { indexAssunto[a.id] = a; });
+                        assuntosRev = eAss.target.result;
+                        assuntosRev.forEach(a => { indexAssunto[a.id] = a; });
 
                         let listRevisoes = [];
 
@@ -16268,8 +16279,10 @@ const loadAllData = () => {
                                 }
                                 cursor.continue();
                             } else {
-                                // Sort by date (oldest first/delayed)
-                                // Sort with Materia Rotation priority (v59)
+                                // Rodízio de matérias (v59). J42: depois, as vencidas há mais de 15 dias e, entre elas,
+                                // o assunto que mais cai (peso da matéria nos editais em foco x incidência). Empate: a mais antiga.
+                                const pesoRev = window.criarPesoDaMateria(concursosRev, pesosRev, materiasRev), incRev = criarLeitorDeIncidencia(assuntosRev);
+                                const valorRev = new Map(listRevisoes.map(r => { const a = indexAssunto[r.assunto_id]; return [r.id, pesoRev(a.materia_id) * incRev(a).parte]; }));
                                 const lastMateriaId = localStorage.getItem('last_completed_materia_id');
                                 listRevisoes.sort((a, b) => {
                                     const assA = indexAssunto[a.assunto_id] || {};
@@ -16285,7 +16298,9 @@ const loadAllData = () => {
                                             return isLastA ? 1 : -1;
                                         }
                                     }
-                                    return a.data_agendada.localeCompare(b.data_agendada);
+                                    return revisaoMuitoVencida(b.data_agendada, todayStr) - revisaoMuitoVencida(a.data_agendada, todayStr)
+                                        || valorRev.get(b.id) - valorRev.get(a.id)
+                                        || a.data_agendada.localeCompare(b.data_agendada);
                                 });
                                 const elCountRev = document.getElementById('count-rev-hoje'); if (elCountRev) elCountRev.innerText = listRevisoes.length * 5;
 
@@ -18471,11 +18486,13 @@ const loadAllData = () => {
                         }
                     });
 
-                    // E1: já em revisão (Etapa 2 em diante), depois matéria de maior peso, depois o mais antigo.
+                    // E1 e J42: já em revisão (Etapa 2 em diante), depois matéria de maior peso, assunto que mais cai e o mais antigo.
                     const pesoDaMateria = criarPesoDaMateria(concursosData, concursoPesosData, materiasData);
                     const pesoErro = new Map(errosPendentes.map(e => [e.id, pesoDaMateria(e._ass.materia_id)]));
+                    const incErro = criarLeitorDeIncidencia(assuntosData);
                     errosPendentes.sort((a, b) => ((b.nivel_revisao || 1) >= 2) - ((a.nivel_revisao || 1) >= 2)
                         || pesoErro.get(b.id) - pesoErro.get(a.id)
+                        || incErro(b._ass).parte - incErro(a._ass).parte
                         || String(a.proxima_revisao || "").localeCompare(String(b.proxima_revisao || "")) || a.id - b.id);
 
                     const countBadge = document.getElementById('count-err-hoje');
@@ -23261,6 +23278,7 @@ const loadAllData = () => {
 
                             let listAguardando = [];
                             const emEspera = window.leitorDeEsperaDaTela();
+                            const incTeoria = criarLeitorDeIncidencia(assuntos);
 
                             assuntos.forEach(ass => {
                                 const assId = ass.id;
@@ -23315,7 +23333,9 @@ const loadAllData = () => {
                                         const lastDateRef = ass.proxima_revisao_teorica_manual || ass.ultima_revisao_teorica || ass.data_cadastro || "2026-08-21";
                                         const daysElapsed = Math.max(1, (new Date(todayStr) - new Date(lastDateRef)) / (1000 * 60 * 60 * 24));
                                         const antiguidadeUrgency = Math.min(60, daysElapsed * 2);
-                                        const prioridadeScore = (pesoFactor * 50) + rateUrgency + antiguidadeUrgency;
+                                        // J42: assunto com incidência na média da matéria soma 25. Com o dobro da média ou mais, 50.
+                                        const incidenciaUrgency = Math.min(50, incTeoria(ass).relativa * 25);
+                                        const prioridadeScore = (pesoFactor * 50) + rateUrgency + antiguidadeUrgency + incidenciaUrgency;
 
                                         listDue.push({
                                             assunto: ass,
@@ -23338,8 +23358,8 @@ const loadAllData = () => {
 
                             populateFiltrosTeoriaAguardando();
 
-                            // Sort due list descending by prioridadeScore (Fórmula Tripla v77)
-                            listDue.sort((a, b) => b.prioridadeScore - a.prioridadeScore);
+                            // Vencida há mais de 15 dias primeiro (J42). Depois, a maior prioridade (v77).
+                            listDue.sort((a, b) => revisaoMuitoVencida(b.dueDate, todayStr) - revisaoMuitoVencida(a.dueDate, todayStr) || b.prioridadeScore - a.prioridadeScore);
 
                             globalTeoriaListDue = listDue;
                             if (typeof atualizarLabelTeoriaFila === 'function') atualizarLabelTeoriaFila();
@@ -24428,16 +24448,62 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
         window.gerarRevisaoDiretaGrade = gerarRevisaoDiretaGrade;
         window.renderDiagnosticoProva = renderDiagnosticoProva;
 
+        // ----- J42: incidência dos assuntos -----
+        // assuntos.incidencia: inteiro, e a soma da matéria é 100. assuntos.incidencia_origem: 'passo', 'estimada' ou 'editada'.
+        // Assunto ainda sem número vale metade da média da matéria. Sem nenhum número, todos valem igual.
+        const lerIncidencia = (a) => { const n = Number(a && a.incidencia); return n > 0 ? n : 0; };
+        const incidenciaDeQuemFalta = (lista) => {
+            const com = lista.map(lerIncidencia).filter(n => n > 0);
+            return com.length ? com.reduce((t, n) => t + n, 0) / com.length / 2 : 1;
+        };
+        // Parte de cada assunto entre os que foram passados, de 0 a 1. Em cada edital a conta é refeita só com os assuntos dele.
+        const partesPorIncidencia = (lista) => {
+            const falta = incidenciaDeQuemFalta(lista), soma = lista.reduce((t, a) => t + (lerIncidencia(a) || falta), 0);
+            return new Map(lista.map(a => [Number(a.id), (lerIncidencia(a) || falta) / soma]));
+        };
+        // Para ordenar as revisões: parte do assunto na matéria inteira dele.
+        const criarLeitorDeIncidencia = (assuntos) => {
+            const porMateria = new Map(), partes = new Map();
+            assuntos.forEach(a => { const k = Number(a.materia_id); if (!porMateria.has(k)) porMateria.set(k, []); porMateria.get(k).push(a); });
+            porMateria.forEach(lista => partesPorIncidencia(lista).forEach((v, id) => partes.set(id, { parte: v, relativa: v * lista.length })));
+            return (a) => partes.get(Number(a && a.id)) || { parte: 0, relativa: 0 };
+        };
+        window.criarLeitorDeIncidencia = criarLeitorDeIncidencia;
+        // Revisão vencida há mais de 15 dias fica na frente, para assunto que cai pouco não ser adiado sem fim.
+        const revisaoMuitoVencida = (data, hoje) => String(data) < addDaysToLocalStr(hoje, -15);
+        const MIN_QUESTOES_ACERTO_ASSUNTO = 10;
+        // Quanto da matéria ela já garante: soma dos assuntos estudados, cada um com a incidência e o acerto dele.
+        // Com menos de 10 questões feitas, o assunto usa o acerto geral da matéria.
+        const aproveitamentoDaMateria = (lista, questByAssunto, ultimaPorQuestao, mode, acertoGeral) => {
+            const partes = partesPorIncidencia(lista);
+            let estudado = 0, nota = 0;
+            lista.forEach(a => {
+                if (assuntoAEstudar(a)) return;
+                let feitas = 0, certas = 0, erradas = 0;
+                (questByAssunto[a.id] || []).forEach(q => {
+                    const r = ultimaPorQuestao[q.id];
+                    if (!r) return;
+                    feitas++;
+                    if (r === 'Correto' || r === 'Correta' || r === true || r === 1) certas++;
+                    else if (r === 'Errado' || r === 'Incorreto' || r === false || r === 0) erradas++;
+                });
+                const acerto = feitas < MIN_QUESTOES_ACERTO_ASSUNTO ? acertoGeral : Math.max(0, mode === 'liquida' ? certas - erradas : certas) / feitas;
+                estudado += partes.get(Number(a.id));
+                nota += partes.get(Number(a.id)) * acerto;
+            });
+            return { estudado, nota, partes };
+        };
+
         const notaBr = (n) => n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
         const pontosBr = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-        // Quanto do edital já foi estudado, pelo peso das matérias. O acerto considera só
+        // Quanto do edital já foi estudado, pelo peso das matérias e pela incidência dos assuntos. O acerto considera só
         // matérias com questões respondidas, para a falta de questões não contar como erro.
         const calcularEditalEstudado = (diag) => {
             let pontosEstudados = 0, pontosComQuestoes = 0, total = 0, feitos = 0;
             diag.matDiagnostics.forEach(m => {
                 const n = m.mAssuntos.length;
                 if (!n) return;
-                const pontos = m.maxScoreMat * m.assuntosEstudados / n;
+                const pontos = m.maxScoreMat * m.parteEstudada;
                 total += n;
                 feitos += m.assuntosEstudados;
                 pontosEstudados += pontos;
@@ -24532,9 +24598,10 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     yieldRate = totalExecuted > 0 ? (totalCorrectLatest / totalExecuted) : 0;
                 }
                 const maxScoreMat = qtdConfig;
-                // I18: uma nota só. Assunto não estudado vale zero; dentro da matéria, os assuntos pesam igual
+                // I18 e J42: uma nota só. Assunto não estudado vale zero; dentro da matéria, cada assunto pesa pela incidência
                 const assuntosEstudados = mAssuntos.filter(a => !assuntoAEstudar(a)).length;
-                const estimatedScoreMat = mAssuntos.length > 0 ? yieldRate * maxScoreMat * (assuntosEstudados / mAssuntos.length) : 0;
+                const aproveitamento = aproveitamentoDaMateria(mAssuntos, questByAssunto, latestAttemptByQuestaoId, mode, yieldRate);
+                const estimatedScoreMat = maxScoreMat * aproveitamento.nota;
 
                 grandTotalMaxScore += maxScoreMat;
                 grandTotalScoreEstimated += estimatedScoreMat;
@@ -24551,6 +24618,8 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     yieldRate: yieldRate,
                     estimatedScoreMat: estimatedScoreMat,
                     assuntosEstudados: assuntosEstudados,
+                    parteEstudada: aproveitamento.estudado,
+                    partes: aproveitamento.partes,
                     mAssuntos: mAssuntos
                 });
             });
@@ -24948,10 +25017,11 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                 item.mAssuntos.forEach(ass => {
                                                     const subName = getFullSubassuntoName(ass);
                                                     if (!subMap[subName]) {
-                                                        subMap[subName] = { assId: ass.id, name: subName, qCount: 0, executed: 0, correct: 0, incorrect: 0 };
+                                                        subMap[subName] = { assId: ass.id, name: subName, qCount: 0, executed: 0, correct: 0, incorrect: 0, parte: 0 };
                                                     }
                                                     const qList = questByAssunto[ass.id] || [];
                                                     subMap[subName].qCount += qList.length;
+                                                    subMap[subName].parte += item.partes.get(Number(ass.id)) || 0;
                                                     qList.forEach(q => {
                                                         let res = latestAttemptByQuestaoId[q.id];
                                                         if (res) {
@@ -24977,8 +25047,6 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                     return a.localeCompare(b);
                                                 });
 
-                                                const numSubInMat = sortedSubNames.length || 1;
-                                                const subValInExam = item.qtdConfig / numSubInMat;
 
                                                 if (sortedSubNames.length === 0) {
                                                     subRowsHtml = `<div class="text-xs text-gray-400 py-1.5 px-3 bg-gray-950/60 rounded-lg border border-gray-800 flex items-center space-x-2"><span>ℹ️</span><span>Nenhum subassunto desta matéria foi vinculado a este concurso na Matriz de Editais.</span></div>`;
@@ -24994,7 +25062,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                         const subErrors = sub.executed > sub.correct ? (sub.executed - sub.correct) : 0;
 
                                                         if (sub.executed > 0 && errPct > 0 && sub.assId) {
-                                                            const realPotentialGain = subValInExam * (errPct / 100.0);
+                                                            const realPotentialGain = item.qtdConfig * sub.parte * (errPct / 100.0);
 
                                                             impactCandidatesSel.push({
                                                                 assId: sub.assId,
@@ -25109,11 +25177,13 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                             tbodyConsolidada.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-gray-500">Nenhum concurso em foco selecionado.<br>Marque ao menos um concurso como foco na aba <strong>Cadastros ➔ Editais & Pesos</strong> ou em <strong>Configurações</strong>.</td></tr>`;
                                         } else {
                                             let fcL1TotalWeight = {};
+                                            const notaPorEdital = new Map();
 
                                             focusConcursos.forEach(fc => {
                                                 const fcId = Number(fc.id);
                                                 const diag = getConcursoDiagnostics(fcId, concursoMateriasMap, pesosMap, matMap, allAssuntos, questByAssunto, latestAttemptByQuestaoId, indexMateria, linkedAssuntoIds, linkedMateriaIds, materiaHasAssLinks, materiaNoEdital, currentVisaoDiagnostico);
                                                 fcL1TotalWeight[fcId] = diag.grandTotalMaxScore;
+                                                notaPorEdital.set(fcId, new Map(diag.matDiagnostics.map(m => [m.mId, m.maxScoreMat > 0 ? m.estimatedScoreMat / m.maxScoreMat : 0])));
                                             });
 
                                             let consolidatedMap = {};
@@ -25148,7 +25218,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                     };
                                                     const mAssuntos = mAssuntosAll.filter(ass => isAssuntoInConcursoLocal(ass));
 
-                                                    const repEstudado = mAssuntos.length ? repPct * mAssuntos.filter(a => !assuntoAEstudar(a)).length / mAssuntos.length : 0;
+                                                    const repNota = repPct * (notaPorEdital.get(fcId).get(l1Id) || 0);
 
                                                     if (!consolidatedMap[l1Id]) {
                                                         const mName = indexMateria[l1Id] || ("Matéria #" + l1Id);
@@ -25156,14 +25226,14 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                             mId: l1Id,
                                                             mName: mName,
                                                             totalRepPctSum: repPct,
-                                                            repEstudadoSum: repEstudado,
+                                                            repNotaSum: repNota,
                                                             fcCount: 1,
                                                             qtdConfigSum: qtdConfig,
                                                             mAssuntos: [...mAssuntos]
                                                         };
                                                     } else {
                                                         consolidatedMap[l1Id].totalRepPctSum += repPct;
-                                                        consolidatedMap[l1Id].repEstudadoSum += repEstudado;
+                                                        consolidatedMap[l1Id].repNotaSum += repNota;
                                                         consolidatedMap[l1Id].qtdConfigSum += qtdConfig;
                                                         consolidatedMap[l1Id].fcCount += 1;
                                                         mAssuntos.forEach(ass => {
@@ -25177,6 +25247,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                                             // 2nd Pass for Consolidated: ComputeExecuted/Yield across all merged mAssuntos
                                             Object.values(consolidatedMap).forEach(item => {
+                                                item.partes = partesPorIncidencia(item.mAssuntos);
                                                 let totalExecuted = 0;
                                                 let totalCorrectLatest = 0;
                                                 let totalIncorrectLatest = 0;
@@ -25235,7 +25306,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                     const avgRepPct = item.fcCount > 0 ? (item.totalRepPctSum / focusConcursos.length) : 0;
                                                     const yieldPct = Math.round(item.yieldRate * 100);
                                                 const assuntosEstudadosCons = item.mAssuntos.filter(a => !assuntoAEstudar(a)).length;
-                                                    const weightedScoreMat = item.yieldRate * item.repEstudadoSum / focusConcursos.length;
+                                                    const weightedScoreMat = item.repNotaSum / focusConcursos.length;
 
                                                     pontosScatter2.push({
                                                         label: item.mName,
@@ -25252,10 +25323,11 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                     item.mAssuntos.forEach(ass => {
                                                         const subName = getFullSubassuntoName(ass);
                                                         if (!subMap[subName]) {
-                                                            subMap[subName] = { assId: ass.id, name: subName, qCount: 0, executed: 0, correct: 0, incorrect: 0 };
+                                                            subMap[subName] = { assId: ass.id, name: subName, qCount: 0, executed: 0, correct: 0, incorrect: 0, parte: 0 };
                                                         }
                                                         const qList = questByAssunto[ass.id] || [];
                                                         subMap[subName].qCount += qList.length;
+                                                    subMap[subName].parte += item.partes.get(Number(ass.id)) || 0;
                                                         qList.forEach(q => {
                                                             let res = latestAttemptByQuestaoId[q.id];
                                                             if (res) {
@@ -25281,8 +25353,6 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                         return a.localeCompare(b);
                                                     });
 
-                                                    const numSubInMat = sortedSubNames.length || 1;
-                                                    const subValCons = avgRepPct / numSubInMat;
 
                                                     if (sortedSubNames.length === 0) {
                                                         subRowsConsHtml = `<div class="text-xs text-gray-500 py-1 px-2">Nenhum sub-assunto cadastrado para esta matéria.</div>`;
@@ -25298,7 +25368,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                             const subErrors = sub.executed > sub.correct ? (sub.executed - sub.correct) : 0;
 
                                                             if (sub.executed > 0 && errPctCons > 0 && sub.assId) {
-                                                                const realPotentialGainCons = subValCons * (errPctCons / 100.0);
+                                                                const realPotentialGainCons = avgRepPct * sub.parte * (errPctCons / 100.0);
 
                                                                 impactCandidatesCons.push({
                                                                     assId: sub.assId,
@@ -28418,8 +28488,9 @@ function processVesperaRender(assuntos, materias, concursos, cmList, questoes, c
 
     // v-redesign: trilha única rolante — todas as matérias e assuntos aparecem em sequência
     // (sem paginação "uma matéria por vez"), ordenados por peso da matéria no edital e,
-    // dentro de cada matéria, por assunto em ordem alfabética.
+    // dentro de cada matéria, pelo assunto que mais cai (J42).
     let cardsHtml = "";
+    const incVespera = window.criarLeitorDeIncidencia(assuntos);
 
     sortedMateriaIds.forEach(mId => {
         const mNome = matMap[mId] || "Matéria";
@@ -28429,7 +28500,7 @@ function processVesperaRender(assuntos, materias, concursos, cmList, questoes, c
         subAssuntos.sort((a, b) => {
             const nameA = (typeof getFullSubassuntoName === 'function' ? getFullSubassuntoName(a) : (a.nome_assunto || '')).toLowerCase();
             const nameB = (typeof getFullSubassuntoName === 'function' ? getFullSubassuntoName(b) : (b.nome_assunto || '')).toLowerCase();
-            return nameA.localeCompare(nameB);
+            return incVespera(b).parte - incVespera(a).parte || nameA.localeCompare(nameB);
         });
 
         cardsHtml += `
@@ -30158,14 +30229,17 @@ function initVesperaImagePasteListeners() {
             const mapa = new Map();
             assuntos.forEach(a => linksDoAssunto(a).forEach(k => {
                 const r = cicloLerNomeLink(k.nome);
-                if (!r || !r.inteira) return;
-                const chave = `${r.curso}|${r.n}`;
+                const chave = r && r.inteira ? `${r.curso}|${r.n}` : `nome|${chaveAssunto(k.nome)}`;
                 if (!mapa.has(chave)) mapa.set(chave, []);
                 if (!mapa.get(chave).includes(a)) mapa.get(chave).push(a);
             }));
             return mapa;
         };
-        const cicloAssuntosDaAula = (mapa, c, n) => (c.nomes_link || []).flatMap(x => mapa.get(`${String(x).toLowerCase()}|${n}`) || []);
+        // Aula com nome próprio (06.1, 05-II, Extra) é achada pelo nome inteiro do link.
+        const cicloAssuntosDaAula = (mapa, c, n) => {
+            const rot = (c.nomes_link || []).length ? cicloInfoAula(c, n).rot : null, proprio = rot ? mapa.get(`nome|${chaveAssunto(rot)}`) || [] : [];
+            return [...new Set((c.nomes_link || []).flatMap(x => mapa.get(`${String(x).toLowerCase()}|${n}`) || []).concat(proprio))];
+        };
 
         // ----- J21: o que estudar antes -----
         // assuntos.estudar_antes guarda os ids dos assuntos que vêm antes. O assunto espera enquanto um deles estiver a estudar.
@@ -30255,10 +30329,15 @@ function initVesperaImagePasteListeners() {
                 if (!partesDe.has(Number(c.materia_oficial_id))) return true;
                 const partes = partesDoCurso(c).map(p => 'm' + Number(p.id));
                 if (partes.length < 2) return true;
-                for (let k = n; k >= cicloFaixa(c).ini; k--) {
-                    const l = cicloAssuntosDaAula(mapa, c, k).filter(a => partes.includes(chaveDe(a))), a = l.find(assuntoAEstudar) || l[0];
-                    if (a) return chaveDe(a) === g.chave;
-                }
+                // Aula de assunto já estudado não tem link: vale o assunto marcado na lista do curso.
+                const parteDaAula = (k) => {
+                    const base = porId.get(Number(cicloInfoAula(c, k).a));
+                    const l = cicloAssuntosDaAula(mapa, c, k).concat(base || []).filter(a => partes.includes(chaveDe(a))), a = l.find(assuntoAEstudar) || l[0];
+                    return a ? chaveDe(a) : null;
+                };
+                const f = cicloFaixa(c);
+                for (let k = n; k >= f.ini; k--) { const p = parteDaAula(k); if (p) return p === g.chave; }
+                for (let k = n + 1; k <= f.fim; k++) { const p = parteDaAula(k); if (p) return p === g.chave; }
                 return partes[0] === g.chave;
             };
             linhas.filter(l => cicloTipo(l) !== 'atividade').forEach(l => {
@@ -30347,6 +30426,8 @@ function initVesperaImagePasteListeners() {
                 g.cursos.forEach(c => {
                     const f = cicloFaixa(c), info = new Map((c.aulas_lista || []).map(x => [Number(x.n), x]));
                     for (let n = f.ini; n <= f.fim; n++) {
+                        // J43: número que não existe na numeração do curso (ex.: pula da Aula 04 para a 06)
+                        if ((c.aulas_fora || []).includes(n)) continue;
                         if (!daParte(g, c, n)) continue;
                         const reg = situacao.get(`${Number(c.id)}|${n}`), i = info.get(n) || {};
                         const ligados = cicloAssuntosDaAula(mapa, c, n);
@@ -30570,9 +30651,12 @@ function initVesperaImagePasteListeners() {
             const d = await lerColecoes(['planejamento_materias', 'planejamento_aulas', 'assuntos']);
             const mapa = cicloMapaDeLinks(d.assuntos), feitas = [];
             for (const k of linksDoAssunto(assunto)) {
-                const r = cicloLerNomeLink(k.nome);
-                if (!r || !r.inteira) continue;
-                const c = d.planejamento_materias.find(l => (l.nomes_link || []).some(x => String(x).toLowerCase() === r.curso) && r.n >= cicloFaixa(l).ini && r.n <= cicloFaixa(l).fim);
+                let r = cicloLerNomeLink(k.nome), c = null;
+                if (r && r.inteira) c = d.planejamento_materias.find(l => (l.nomes_link || []).some(x => String(x).toLowerCase() === r.curso) && r.n >= cicloFaixa(l).ini && r.n <= cicloFaixa(l).fim);
+                else for (const l of d.planejamento_materias) {
+                    const x = (l.nomes_link || []).length && (l.aulas_lista || []).find(y => y.rot && chaveAssunto(y.rot) === chaveAssunto(k.nome));
+                    if (x) { c = l; r = { n: Number(x.n) }; break; }
+                }
                 if (!c || cicloAssuntosDaAula(mapa, c, r.n).some(a => Number(a.id) !== Number(assunto.id) && a.status_estudo_teorico === 'aguardando_estudo')) continue;
                 if (d.planejamento_aulas.some(x => Number(x.materia_id) === Number(c.id) && parseInt(x.numero_aula) === r.n && x.status === 'Concluida')) continue;
                 await gravarAulaCiclo(c.id, r.n, { status: 'Concluida', em_andamento: false, data_conclusao: getTodayStr(), origem_conclusao: `assunto:${assunto.id}` });
@@ -31325,6 +31409,96 @@ function initVesperaImagePasteListeners() {
             refazerOpcoes();
         };
 
+        // ----- J42: incidência de cada assunto, por matéria -----
+        // Inteiros que somam 100, com mínimo de 1, na mesma proporção dos valores recebidos.
+        const ajustarPara100 = (valores) => {
+            if (!valores.length || valores.length > 100) return valores;
+            const soma = valores.reduce((t, v) => t + Math.max(v, 0), 0), alvo = valores.map(v => soma > 0 ? Math.max(v, 0) / soma * 100 : 100 / valores.length);
+            const r = alvo.map(v => Math.max(1, Math.floor(v)));
+            let falta = 100 - r.reduce((t, v) => t + v, 0);
+            while (falta !== 0) {
+                const passo = falta > 0 ? 1 : -1;
+                let i = -1;
+                r.forEach((v, k) => { if (passo < 0 && v <= 1) return; if (i < 0 || (alvo[k] - v) * passo > (alvo[i] - r[i]) * passo) i = k; });
+                r[i] += passo; falta -= passo;
+            }
+            return r;
+        };
+        window.abrirIncidencias = async (materiaId) => {
+            const d = await lerColecoes(['assuntos', 'materias']);
+            const porMateria = new Map();
+            d.assuntos.forEach(a => { const k = Number(a.materia_id); if (!porMateria.has(k)) porMateria.set(k, []); porMateria.get(k).push(a); });
+            const materias = d.materias.filter(m => porMateria.has(Number(m.id))).map(m => [Number(m.id), String(m.nome || '').trim().replace(/\.$/, '')]).sort((a, b) => a[1].localeCompare(b[1]));
+            if (!materias.length) { showToast('Nenhum assunto cadastrado', 'warning'); return; }
+            porMateria.forEach(l => l.sort((a, b) => cicloOrdemNatural(nomeCompletoAssunto(a), nomeCompletoAssunto(b))));
+            if (materiaId && !porMateria.has(Number(materiaId))) { showToast('Esta matéria ainda não tem assuntos', 'warning'); return; }
+            let atual = materiaId ? Number(materiaId) : materias[0][0];
+            // O que foi digitado continua guardado ao trocar de matéria. Só vai para o sistema no Salvar.
+            const digitado = new Map(), origem = { passo: '', estimada: 'Estimada', editada: 'Editada por você' };
+            const sugeridos = new Map();
+            porMateria.forEach(l => { const falta = incidenciaDeQuemFalta(l); if (l.some(a => !lerIncidencia(a))) { const v = l.some(lerIncidencia) ? l.map(() => Math.max(1, Math.round(falta))) : ajustarPara100(l.map(() => 1)); l.forEach((a, i) => { if (!lerIncidencia(a)) sugeridos.set(Number(a.id), v[i]); }); } });
+            const valorDe = (a) => digitado.has(Number(a.id)) ? digitado.get(Number(a.id)) : String(lerIncidencia(a) || sugeridos.get(Number(a.id)));
+            const valido = (v) => /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 100;
+            const totalDe = (m) => porMateria.get(m).reduce((t, a) => t + (Number(valorDe(a)) || 0), 0);
+            const mudou = (a) => Number(valorDe(a)) !== lerIncidencia(a);
+            const legenda = (a) => digitado.has(Number(a.id)) && mudou(a) ? origem.editada : !lerIncidencia(a) ? 'Assunto novo, com valor sugerido' : origem[a.incidencia_origem] || '';
+            const campo = 'bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white';
+            const j = abrirJanelaSimples('Incidência dos assuntos', `
+                <p class="text-xs text-gray-400">Quanto cada assunto cai dentro da matéria. Vale para todos os editais, e a soma da matéria é 100%. Os números sem aviso vêm do Passo Estratégico</p>
+                <label for="inc-materia" class="block text-xs text-gray-400 mt-4 mb-2">Matéria</label>
+                <select id="inc-materia" class="${campo} w-full">${materias.map(([i, n]) => `<option value="${i}" ${i === atual ? 'selected' : ''}>${escHtml(n)}</option>`).join('')}</select>
+                <ul id="inc-lista" class="divide-y divide-gray-700 mt-4 max-h-[42vh] overflow-y-auto custom-scrollbar pr-2"></ul>
+                <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-4 border-t border-gray-700 min-h-[49px]"><p id="inc-total" class="text-sm text-gray-100" style="font-variant-numeric:tabular-nums" aria-live="polite"></p><button type="button" id="inc-ajustar" class="${classeBotao}">Ajustar para 100%</button></div>`, async () => {
+                const tocadas = materias.filter(([m]) => m === atual || porMateria.get(m).some(a => digitado.has(Number(a.id)) && valorDe(a) !== String(lerIncidencia(a))));
+                for (const [m, nome] of tocadas) {
+                    if (porMateria.get(m).every(a => valido(valorDe(a))) && totalDe(m) === 100) continue;
+                    if (m !== atual) { atual = m; j.querySelector('#inc-materia').value = m; desenhar(); }
+                    showToast(porMateria.get(m).every(a => valido(valorDe(a))) ? `${nome} soma ${totalDe(m)}%. Ajuste para 100% antes de salvar` : `Em ${nome}, use números inteiros de 1 a 100`, 'warning', 5000);
+                    return false;
+                }
+                const mudancas = tocadas.flatMap(([m]) => porMateria.get(m)).filter(mudou);
+                if (!mudancas.length) return;
+                await new Promise((ok, erro) => {
+                    const t = db.transaction(['assuntos'], 'readwrite'), loja = t.objectStore('assuntos');
+                    mudancas.forEach(a => { loja.get(a.id).onsuccess = (e) => { const r = e.target.result; if (!r) return; r.incidencia = Number(valorDe(a)); r.incidencia_origem = digitado.has(Number(a.id)) ? 'editada' : 'estimada'; loja.put(r); }; });
+                    t.oncomplete = ok; t.onerror = erro;
+                });
+                showToast(`Incidência de ${mudancas.length} ${plw(mudancas.length, 'assunto salva', 'assuntos salva')}`, 'success');
+                invalidateSimuladoCache();
+                loadAllData();
+            });
+            const lista = j.querySelector('#inc-lista');
+            const pintarTotal = () => {
+                const t = totalDe(atual), certo = t === 100;
+                j.querySelector('#inc-total').innerHTML = `<i class="dot ${certo ? 'dot-pos' : 'dot-neg'}"></i>Soma: ${t}%${certo ? '' : `<span class="text-gray-400">. ${t < 100 ? `${plw(100 - t, 'Falta', 'Faltam')} ${100 - t}` : `${plw(t - 100, 'Passa', 'Passam')} ${t - 100}`}</span>`}`;
+                j.querySelector('#inc-ajustar').classList.toggle('hidden', certo);
+            };
+            const desenhar = () => {
+                const varios = porMateria.get(atual).some(a => a.subassunto_2);
+                lista.innerHTML = porMateria.get(atual).map(a => {
+                    const partes = nomeCompletoAssunto(a).split(' › '), folha = partes.pop();
+                    return `<li class="py-3 flex items-center gap-4"><label for="inc-${a.id}" class="min-w-0 flex-1">${varios && partes.length ? `<span class="block text-xs text-gray-400 break-words">${escHtml(partes.join(' › '))}</span>` : ''}<span class="block text-sm text-gray-100 break-words">${escHtml(folha)}</span><span data-origem="${a.id}" class="block text-xs text-gray-400 mt-1 empty:hidden">${legenda(a)}</span></label><span class="flex items-center gap-2 shrink-0"><input type="number" inputmode="numeric" min="1" max="100" step="1" id="inc-${a.id}" data-inc="${a.id}" value="${escHtml(valorDe(a))}" class="${campo} w-20 text-right"><span class="text-sm text-gray-400">%</span></span></li>`;
+                }).join('');
+                lista.scrollTop = 0;
+                pintarTotal();
+            };
+            lista.addEventListener('input', (e) => {
+                const id = Number(e.target.dataset.inc);
+                if (!id) return;
+                digitado.set(id, e.target.value.trim());
+                lista.querySelector(`[data-origem="${id}"]`).textContent = legenda(porMateria.get(atual).find(a => Number(a.id) === id));
+                pintarTotal();
+            });
+            j.querySelector('#inc-materia').addEventListener('change', (e) => { atual = Number(e.target.value); desenhar(); });
+            j.querySelector('#inc-ajustar').addEventListener('click', () => {
+                const l = porMateria.get(atual), novos = ajustarPara100(l.map(a => Number(valorDe(a)) || 0)), topo = lista.scrollTop;
+                l.forEach((a, i) => { if (String(novos[i]) !== valorDe(a)) digitado.set(Number(a.id), String(novos[i])); });
+                desenhar();
+                lista.scrollTop = topo;
+            });
+            desenhar();
+        };
+
         // Mesma conta da Nota Estimada: assunto não estudado vale zero.
         const calcularMinimosDoEdital = (minimos, diag) => {
             const prova = diag.filter(x => x.maxScoreMat > 0), porMateria = minimos.materias || {}, temMinimo = (n) => n !== null && n !== undefined;
@@ -31524,7 +31698,7 @@ function initVesperaImagePasteListeners() {
                         ${semana || cadernoSoSemana ? `<button type="button" onclick="alternarErrosDaSemana()" aria-pressed="${cadernoSoSemana}" class="${classeBotao} self-start sm:self-auto">
                             <i data-lucide="${cadernoSoSemana ? 'list' : 'calendar-days'}" class="w-4 h-4"></i>${cadernoSoSemana ? 'Ver a fila completa' : `Erros da semana (${semana})`}</button>` : ''}
                     </div>
-                    <p class="text-xs text-gray-400 mt-3">${cadernoSoSemana ? 'Mostrando só os erros dos últimos 7 dias que já estão no prazo' : 'Primeiro os erros já em revisão, depois as matérias que valem mais pontos'}</p>`;
+                    <p class="text-xs text-gray-400 mt-3">${cadernoSoSemana ? 'Mostrando só os erros dos últimos 7 dias que já estão no prazo' : 'Primeiro os erros já em revisão, depois as matérias que valem mais pontos e os assuntos que mais caem'}</p>`;
                 redesenharIcones();
             };
         };
@@ -31608,7 +31782,7 @@ function initVesperaImagePasteListeners() {
                 if (feitas < 5 || !m.qtdConfig) return;
                 const pct = certas / feitas;
                 if (pct >= 0.8) return;
-                lista.push({ a, m, feitas, pct, valor: m.qtdConfig * (1 - pct) / Math.max(1, m.mAssuntos.length) });
+                lista.push({ a, m, feitas, pct, valor: m.qtdConfig * (1 - pct) * (m.partes.get(Number(a.id)) || 0) });
             }));
             lista.sort((x, y) => y.valor - x.valor);
             const faixa = (v) => { const p = total > 0 ? v / total : 0; return p >= 0.1 ? 'peso alto' : p >= 0.05 ? 'peso médio' : 'peso baixo'; };
