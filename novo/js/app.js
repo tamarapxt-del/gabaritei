@@ -8,9 +8,11 @@ import * as praticar from './telas/praticar.js';
 import * as crono from './crono.js';
 import * as diagnostico from './telas/diagnostico.js';
 import * as biblioteca from './telas/biblioteca.js';
+import * as tarefas from './telas/tarefas.js';
+import * as config from './telas/configuracoes.js';
 
 const ATUAL = '../';
-const TELAS = { inicio, estudar, revisar, praticar, diagnostico, biblioteca };
+const TELAS = { inicio, estudar, revisar, praticar, diagnostico, biblioteca, tarefas, config };
 const MENU = [['inicio', 'Início', 'inicio'], ['estudar', 'Estudar', 'estudar'], ['revisar', 'Revisar', 'revisar'], ['praticar', 'Praticar', 'praticar'], ['diagnostico', 'Diagnóstico', 'diagnostico'], ['biblioteca', 'Biblioteca', 'biblioteca'], ['tarefas', 'Tarefas e anotações', 'tarefas'], ['config', 'Configurações', 'config']];
 const BAIXO = [['inicio', 'Início', 'inicio'], ['praticar', 'Aleatórias', 'aleatorias', 'aleatorias'], ['tarefas', 'Tarefas', 'tarefas'], ['diagnostico', 'Diagnóstico', 'diagnostico']];
 const raiz = document.getElementById('raiz');

@@ -10,6 +10,7 @@ export const COLECOES = ['concursos', 'materias', 'concurso_materia', 'assuntos'
 export const PROPRIAS = ['sessoes', 'ajustes', 'lixeira'];
 export const D = {};
 [...COLECOES, ...PROPRIAS].forEach(n => { D[n] = []; });
+export const conexao = { nuvem: null };
 export const estado = { uid: null, versao: 0, avisos: [], origem: '' };
 const ouvintes = new Set();
 export const aoMudarDados = (fn) => { ouvintes.add(fn); return () => ouvintes.delete(fn); };
@@ -83,7 +84,7 @@ function publicar(nomes, quieto) {
 }
 
 export async function abrir(uid, nuvem, aviso) {
-    estado.uid = uid;
+    estado.uid = uid; conexao.nuvem = nuvem;
     await abrirProprio(uid);
     (await pedir(proprio.transaction('local').objectStore('local').getAll())).forEach(r => locais.set(r.chave, r));
     let c = await copiaDoSistemaEmUso(uid).catch(() => null);

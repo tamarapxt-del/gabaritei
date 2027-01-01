@@ -1,3 +1,4 @@
+import { tarefasDeHoje } from './tarefas.js';
 import { D, gravar, excluir } from '../dados.js';
 import * as C from '../calculos.js';
 import { preferencia, armazem } from '../config.js';
@@ -22,7 +23,7 @@ function numeros() {
     </dl>`;
 }
 function hoje() {
-    const c = C.ciclo(), i = c.daVez, q = C.filaQuestoes(), e = C.filaErros(), t = C.filaTeoria();
+    const c = C.ciclo(), i = c.daVez, q = C.filaQuestoes(), e = C.filaErros(), t = C.filaTeoria(), th = tarefasDeHoje();
     const nomeDe = (x) => x.tipo === 'atividade' ? x.l.nome : x.g ? x.g.nome : '';
     const aulas = i ? C.aulasDoItem(i) : [];
     const ass = (id) => C.porId('assuntos').get(Number(id));
@@ -38,6 +39,7 @@ function hoje() {
             ${linha('Questões', q.questoes, 'na fila', a0 ? `${C.nomeMateria(a0.materia_id)}: ${C.nomeAssunto(a0)}` : 'Nenhuma revisão para hoje', a0 ? `Nível ${a0.nivel_revisao || 1}, sessão de ${q.sessao} questões` : '', 'Responder', 'questoes')}
             ${linha('Erros', e.length, 'na fila', e0 ? `${C.nomeMateria((e0.a || {}).materia_id)}: ${C.nomeAssunto(e0.a)}` : 'Nenhum erro para rever', e0 ? [`Etapa ${e0.e.nivel_revisao || 1}`, e0.e.tipo_erro].filter(Boolean).join(', ') : '', 'Rever', 'erros')}
             ${linha('Revisão teórica', t.length, 'na fila', t0 ? `${C.nomeMateria(t0.a.materia_id)}: ${C.nomeAssunto(t0.a)}` : 'Nenhuma teoria para hoje', t0 ? (t0.taxa === null ? 'Sem questões respondidas' : `${Math.round(t0.taxa)}% de acerto`) : '', 'Ler resumo', 'teoria')}
+            ${th.length ? `<article class="linha"><div><p class="pq t2">Tarefas <span class="t3">· ${num(th.length)} ${pl(th.length, 'para hoje ou atrasada', 'para hoje ou atrasadas')}</span></p><h3>${esc(th[0].titulo)}</h3><p class="pq t3">${th[0].data_entrega === C.getTodayStr() ? 'Hoje' : `Era para ${dia(th[0].data_entrega)}`}</p></div><button type="button" class="bt" data-ir="tarefas" data-sub="tarefas">Ver tarefas</button></article>` : ''}
         </div></div></section>`;
 }
 // Os dois gráficos da semana têm a mesma altura: título, barras e andamento da meta

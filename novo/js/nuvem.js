@@ -1,6 +1,6 @@
 // Conta e nuvem. Nesta etapa o sistema novo só LÊ os dados do sistema em uso. Não há nenhuma gravação na nuvem.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, signInWithEmailAndPassword, EmailAuthProvider, linkWithCredential } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
 import { getFirestore, collection, getDocsFromServer, query, where, Timestamp, getCountFromServer } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js';
 
 const app = initializeApp({
@@ -16,6 +16,8 @@ const auth = getAuth(app), banco = getFirestore(app);
 export const aoMudarConta = (fn) => onAuthStateChanged(auth, fn);
 export const entrarComGoogle = () => signInWithPopup(auth, new GoogleAuthProvider());
 export const entrarComEmail = (email, senha) => signInWithEmailAndPassword(auth, email, senha);
+export const conta = () => auth.currentUser ? { email: auth.currentUser.email || '', formas: auth.currentUser.providerData.map(p => p.providerId) } : null;
+export const criarLoginEmail = (email, senha) => linkWithCredential(auth.currentUser, EmailAuthProvider.credential(email, senha));
 export const sair = () => signOut(auth);
 
 const colecao = (uid, nome) => collection(banco, 'users', uid, nome);

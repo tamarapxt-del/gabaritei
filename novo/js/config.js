@@ -12,7 +12,7 @@ export const armazem = {
         try { return localStorage.getItem(chave); } catch (e) { return null; }
     },
     setItem(chave, valor) { daqui.set(chave, String(valor)); return aoGravar ? aoGravar(chave, String(valor)) : null; },
-    campo(chave) { return daConta[chave]; }
+    campo(chave) { if (daqui.has(chave)) { try { return JSON.parse(daqui.get(chave)); } catch (e) { return daqui.get(chave); } } return daConta[chave]; }
 };
 // Preferências só deste aparelho, com nome próprio para não misturar com o sistema em uso.
 export const preferencia = {
