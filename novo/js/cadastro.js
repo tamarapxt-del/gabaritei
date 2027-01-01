@@ -1,5 +1,5 @@
 // O que é gravado nos cadastros. Toda mudança pode ser desfeita, e toda exclusão passa pela lixeira.
-import { D, lote } from './dados.js';
+import { D, lote, novoId, COLECOES } from './dados.js';
 import { porId, nomeMateria, lembrar } from './calculos.js';
 import * as R from './regras-base.js';
 import { recado, janela, esc } from './ui.js';
@@ -119,8 +119,8 @@ export async function novaMateria(nome) {
 }
 // Cria assuntos a partir da prévia de planejarAssuntos. estudado: entra no ciclo de revisão em vez de A estudar
 export async function criarAssuntos(itens, estudado, primeira, extras = [], texto) {
-    const ops = [], proximo = {}, mats = D.materias.slice(), vinc = D.concurso_materia.slice(), ids = [];
-    const id = (n) => { if (!proximo[n]) proximo[n] = D[n].reduce((m, x) => Math.max(m, Number(x.id) || 0), 0); return ++proximo[n]; };
+    const ops = [], mats = D.materias.slice(), vinc = D.concurso_materia.slice(), ids = [];
+    const id = novoId;
     const por = (n, r) => { const x = Object.assign({ id: id(n) }, r); ops.push([n, x]); return x; };
     const no = (nome, nivel, pai) => { const a = mats.find(m => Number(m.nivel) === nivel && Number(m.parent_id) === Number(pai) && R.chaveAssunto(m.nome) === R.chaveAssunto(nome)); if (a) return a.id; const r = por('materias', { nome, nivel, parent_id: Number(pai) }); mats.push(r); return r.id; };
     const hoje = R.getTodayStr(); let criados = 0, vinculados = 0;
@@ -235,4 +235,18 @@ export function textoJson(t) {
         // Resposta em partes: vários arrays seguidos
         const r = JSON.parse('[' + t.replace(/\]\s*\[/g, '],[') + ']'); return r.flat();
     }
+}
+
+// ----- Backup -----
+// Compara um arquivo de backup com os dados atuais. Aceita o do sistema anterior e o deste
+export function lerBackup(texto) {
+    const j = JSON.parse(texto), d = j && j.dados ? j.dados : j; if (!d || !Array.isArray(d.questoes) || !Array.isArray(d.assuntos) || !d.assuntos.length) return null;
+    const ordem = (x) => JSON.stringify(x, (k, y) => y && typeof y === 'object' && !Array.isArray(y) ? Object.fromEntries(Object.entries(y).filter(([c]) => !['_ass', '_q', '_mNome', '_nbLink'].includes(c)).sort(([a], [b]) => a < b ? -1 : 1)) : y);
+    const ops = [], conta = { muda: 0, volta: 0, sai: 0 };
+    COLECOES.filter(n => n !== 'config_usuario' && Array.isArray(d[n])).forEach(n => {
+        const a = new Map(D[n].map(r => [String(r.id), r])), vistos = new Set();
+        d[n].forEach(r => { if (r.id === undefined) return; const k = String(r.id), x = a.get(k); vistos.add(k); if (!x) { conta.volta++; ops.push([n, r]); } else if (ordem(x) !== ordem(r)) { conta.muda++; ops.push([n, r]); } });
+        a.forEach((r, k) => { if (!vistos.has(k)) { conta.sai++; ops.push([n, r.id, null]); } });
+    });
+    return { ops, conta, quando: j.data || '' };
 }
