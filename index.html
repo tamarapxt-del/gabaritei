@@ -5315,7 +5315,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                     <i data-lucide="calendar" class="w-5 h-5 text-gray-400"></i>
                                     <span>Matérias e prazos de revisão</span>
                                 </h3>
-                                <p class="text-xs text-gray-400 mt-0.5">Matérias vencidas aparecem primeiro. Ajuste a próxima revisão ou inicie uma revisão a qualquer momento.</p>
+                                <p class="text-xs text-gray-400 mt-0.5">A matéria entra quando você conclui o último assunto. Ajuste a próxima revisão ou inicie uma revisão a qualquer momento</p>
                             </div>
                             <button onclick="window.checkMateriasManutencaoPendentes()" class="bg-gray-700 hover:bg-gray-600 text-gray-200 text-xs font-medium py-1.5 px-3 rounded-lg transition flex items-center space-x-1.5">
                                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
@@ -5327,7 +5327,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <table class="rm-tabela w-full text-left text-xs select-none">
                                 <thead class="bg-gray-900 text-gray-400 font-mono text-xxs border-b border-gray-700">
                                     <tr>
-                                        <th class="p-3">Matéria concluída</th>
+                                        <th class="p-3">Matéria</th>
                                         <th class="p-3 text-center">Última revisão / ref.</th>
                                         <th class="p-3 text-center">Intervalo Foco</th>
                                         <th class="p-3 text-center">Próxima revisão prevista</th>
@@ -12956,7 +12956,8 @@ tbodyHtml += `
                        onblur="window.salvarDataConclusaoTeoria(${mId}, this.value)"
                        onchange="window.salvarDataConclusaoTeoria(${mId}, this.value)"
                        class="bg-gray-900 border border-gray-700 text-gray-200 text-xxs rounded px-1.5 py-0.5 font-mono focus:border-blue-500 focus:outline-none"
-                       title="Preencha a data em que concluiu a teoria para ativar o agendamento da Revisão por matéria">
+                       title="O sistema preenche quando você conclui o último assunto. Se quiser, digite outra data">
+                <span id="nota-date-mat-${mId}" class="text-xxs text-gray-400 font-sans whitespace-nowrap"></span>
             </div>
             <div class="flex items-center space-x-1.5 font-normal mt-1">
                 <span class="text-xxs text-purple-400 font-sans font-medium" title="Link do Caderno NotebookLM">Caderno:</span>
@@ -13007,6 +13008,7 @@ tbodyHtml += `
                         tfootHtml += `</tr></tfoot>`;
 
                         table.innerHTML = theadHtml + tbodyHtml + tfootHtml;
+                        rmPintarConclusoes();
 
                         if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
                     };
@@ -26626,6 +26628,8 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
             if (isNaN(mId)) return;
 
             const trimmed = dateVal ? dateVal.trim() : "";
+            // Sair do campo sem mudar a data automática não a transforma em digitada
+            if (trimmed !== "" && trimmed === document.getElementById(`input-date-mat-${mId}`)?.dataset.auto) return;
             if (trimmed !== "" && trimmed.length !== 10) {
                 return;
             }
@@ -26637,16 +26641,11 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 if (mat) {
                     const oldVal = mat.data_conclusao_teoria || null;
                     const newVal = trimmed !== "" ? trimmed : null;
-                    if (oldVal === newVal) return;
+                    if (oldVal === newVal) { rmPintarConclusoes(); return; }
 
                     mat.data_conclusao_teoria = newVal;
                     store.put(mat).onsuccess = () => {
                         if (typeof showToast === 'function') showToast("Data de conclusão teórica salva", "success");
-
-                        const iconEl = document.getElementById(`status-icon-mat-${mId}`);
-                        if (iconEl) {
-                            iconEl.innerHTML = newVal ? '<span class="text-xxs text-green-400 font-medium" title="Teoria Concluída"><i class="dot dot-pos"></i></span>' : '<span class="text-xxs text-gray-500" title="Teoria em Andamento"><i class="dot dot-off"></i></span>';
-                        }
 
                         if (typeof checkMateriasManutencaoPendentes === 'function') checkMateriasManutencaoPendentes();
                     };
@@ -26780,7 +26779,12 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 }
                 interval = Math.max(15, Math.min(120, interval));
 
-                const concl = (m.data_conclusao_teoria || "").trim();
+                // J39: a data digitada vale mais. Sem ela, a matéria conclui sozinha quando não sobra assunto a estudar
+                // nos concursos foco, no dia em que o último foi concluído. É calculada, não gravada.
+                const faltam = eligible.filter(assuntoAEstudar).length;
+                const digitada = (m.data_conclusao_teoria || "").trim();
+                const automatica = digitada || faltam ? "" : eligible.map(a => String(a.data_primeiro_estudo || a.data_cadastro || "").slice(0, 10)).sort().pop() || "";
+                const concl = digitada || automatica;
                 const temConcl = concl !== "";
                 let ultimaRev = "";
                 concluidas.filter(s => Number(s.materia_id) === mId).forEach(s => {
@@ -26789,7 +26793,8 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                 });
                 let ref = concl;
                 if (ultimaRev && (!ref || ultimaRev > ref)) ref = ultimaRev;
-                const manual = (m.data_proxima_varredura_manual || "").trim();
+                let manual = (m.data_proxima_varredura_manual || "").trim();
+                if (automatica && manual <= automatica) manual = ""; // prazo de antes da conclusão não vale mais
                 const proxima = temConcl ? (manual || addDaysToLocalStr(ref, interval)) : null;
                 const vencida = temConcl && todayStr >= proxima;
                 const pausada = emAndamento.find(s => Number(s.materia_id) === mId) || null;
@@ -26800,7 +26805,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     materia_nome: m.nome,
                     subassuntos_foco: eligible,
                     n_sub: eligible.length,
-                    interval, temConcl, ref, proxima, vencida,
+                    interval, temConcl, concl, automatica: automatica !== "", faltam, ref, proxima, vencida,
                     pausada,
                     pausadaFeitos: subs.filter(s => s.estado !== 'pendente').length,
                     pausadaTotal: subs.length
@@ -26808,19 +26813,35 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
             });
 
             rows.sort((a, b) => {
-                const rank = (r) => r.vencida ? 0 : (r.temConcl ? 1 : 2);
+                const rank = (r) => r.pausada ? -1 : r.vencida ? 0 : (r.temConcl ? 1 : 2);
                 const ra = rank(a), rb = rank(b);
                 if (ra !== rb) return ra - rb;
-                if (ra < 2 && a.proxima !== b.proxima) return a.proxima < b.proxima ? -1 : 1;
+                if (ra < 2 && a.proxima !== b.proxima) return (a.proxima || '9') < (b.proxima || '9') ? -1 : 1;
                 return String(a.materia_nome).localeCompare(String(b.materia_nome), 'pt-BR', { sensitivity: 'base' });
             });
             return { rows, historico: concluidas };
         };
 
+        // Campo "Teoria" em Editais & Pesos: data, de onde ela veio e quantos assuntos faltam
+        const rmPintarConclusoes = () => {
+            rmLista.forEach(r => {
+                const campo = document.getElementById(`input-date-mat-${r.materia_id}`);
+                if (!campo) return;
+                if (document.activeElement !== campo) campo.value = r.concl;
+                if (r.automatica) campo.dataset.auto = r.concl; else delete campo.dataset.auto;
+                const nota = document.getElementById(`nota-date-mat-${r.materia_id}`);
+                if (nota) nota.textContent = r.automatica ? 'automática' : rmTextoFaltam(r.faltam);
+                const icone = document.getElementById(`status-icon-mat-${r.materia_id}`);
+                if (icone) icone.innerHTML = r.temConcl ? '<span class="text-xxs text-green-400 font-medium" title="Teoria Concluída"><i class="dot dot-pos"></i></span>' : '<span class="text-xxs text-gray-500" title="Teoria em Andamento"><i class="dot dot-off"></i></span>';
+            });
+        };
+        const rmTextoFaltam = (n) => n ? `${plw(n, 'falta', 'faltam')} ${n} ${plw(n, 'assunto', 'assuntos')}` : '';
+
         window.checkMateriasManutencaoPendentes = () => {
             rmCarregar((d) => {
                 const res = rmCalcular(d);
                 rmLista = res.rows;
+                rmPintarConclusoes();
                 rmHistorico = res.historico;
                 const n = rmLista.filter(r => r.vencida).length;
                 const badge = document.getElementById('badge-revisao-materia');
@@ -26838,7 +26859,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
             if (r.pausada) return `<span class="bg-amber-950 text-amber-300 border border-amber-800 text-xxs font-medium px-2.5 py-1 rounded-full inline-flex items-center whitespace-nowrap"><i class="dot dot-warn"></i>Pausada · ${r.pausadaFeitos} de ${r.pausadaTotal}</span>`;
             if (r.vencida) return `<span class="bg-red-950 text-red-300 border border-red-800 text-xxs font-medium px-2.5 py-1 rounded-full inline-flex items-center whitespace-nowrap"><i class="dot dot-neg"></i>Vencida</span>`;
             if (r.temConcl) return `<span class="bg-green-950 text-green-300 border border-green-800 text-xxs font-medium px-2.5 py-1 rounded-full inline-flex items-center whitespace-nowrap"><i class="dot dot-pos"></i>Em dia</span>`;
-            return `<span class="bg-blue-950 text-blue-300 border border-blue-800 text-xxs font-medium px-2.5 py-1 rounded-full inline-flex items-center whitespace-nowrap"><i class="dot dot-off"></i>Aguardando agendamento</span>`;
+            return `<span class="bg-blue-950 text-blue-300 border border-blue-800 text-xxs font-medium px-2.5 py-1 rounded-full inline-flex items-center whitespace-nowrap"><i class="dot dot-off"></i>Teoria em andamento</span>`;
         };
 
         const rmRenderLista = () => {
@@ -26851,12 +26872,12 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     const refTxt = r.ref ? rmFmt(r.ref) : '<span class="text-gray-500">Em andamento</span>';
                     const dataCampo = r.temConcl
                         ? `<input type="date" id="rm-data-${r.materia_id}" value="${r.proxima}" class="bg-gray-950 border border-gray-700 rounded-lg p-1.5 text-xs text-white focus:outline-none focus:border-blue-500 font-mono text-center">`
-                        : `<div class="text-gray-500 font-mono">—</div><input type="date" disabled id="rm-data-${r.materia_id}" title="Preencha a conclusão da teoria em Cadastros" class="mt-1 bg-gray-950 border border-gray-800 rounded-lg p-1.5 text-xs text-gray-600 font-mono text-center opacity-50 cursor-not-allowed"><div class="text-xxs text-gray-500 mt-1">Preencha a conclusão da teoria em Cadastros</div>`;
+                        : `<div class="text-xxs text-gray-400">Ao concluir ${r.faltam === 1 ? 'o assunto que falta' : `os ${r.faltam} assuntos que faltam`}</div>`;
                     return `
                         <tr class="rm-linha hover:bg-gray-800/60 transition">
                             <td class="p-3">
                                 <div class="font-medium text-white text-xs">${rmEsc(r.materia_nome)}</div>
-                                <div class="text-xxs text-gray-400 font-mono mt-0.5">Subassuntos no Foco: <strong class="text-indigo-300">${r.n_sub}</strong></div>
+                                <div class="text-xxs text-gray-400 font-mono mt-0.5">Subassuntos no Foco: <strong class="text-indigo-300">${r.n_sub}</strong>${r.temConcl && r.faltam ? ` · ${rmTextoFaltam(r.faltam)}` : ''}</div>
                             </td>
                             <td data-rot="Última revisão" class="p-3 text-center font-mono text-gray-300 text-xs">${refTxt}</td>
                             <td data-rot="Intervalo" class="p-3 text-center font-mono text-amber-300 text-xs font-medium">${r.interval} dias</td>
