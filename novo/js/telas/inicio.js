@@ -40,25 +40,26 @@ function hoje() {
             ${linha('Revisão teórica', t.length, 'na fila', t0 ? `${C.nomeMateria(t0.a.materia_id)}: ${C.nomeAssunto(t0.a)}` : 'Nenhuma teoria para hoje', t0 ? (t0.taxa === null ? 'Sem questões respondidas' : `${Math.round(t0.taxa)}% de acerto`) : '', 'Ler resumo', 'teoria')}
         </div></div></section>`;
 }
-function metas() {
-    const m = C.metas(), bloco = (nome, x, escrever, metaTxt) => `<div><div class="entre"><span>${nome}</span><span>${escrever(x.total)}${x.meta ? ` <span class="t3">de ${metaTxt}</span>` : ''}</span></div>${x.meta ? `${barra(x.total / x.meta * 100)}<p class="pq ${x.noRitmo ? 'pos' : 'neg'}" style="margin-top:8px">${x.noRitmo ? 'No ritmo' : 'Abaixo do ritmo'}</p>` : ''}</div>`;
-    const k = C.constancia();
-    return `<div style="display:flex;flex-direction:column;gap:16px"><h2 style="min-height:44px;display:flex;align-items:center">Metas da semana</h2>
-        ${m.tempo ? bloco('Tempo', m.tempo, min, `${m.tempo.meta / 60}h`) : ''}
-        ${m.questoes ? bloco('Questões', m.questoes, num, num(m.questoes.meta)) + `<div><p class="pq t3" style="margin-bottom:4px">Questões por dia</p>${colunas(m.questoes.porDia, String, hojeIdx(), true)}</div>` : ''}
-        ${m.tempo || m.questoes ? '' : '<p class="t2">Nenhuma meta ativa. As metas ficam em Configurações</p>'}
-        <div style="padding-top:20px;border-top:1px solid var(--lin)"><div class="entre" style="margin-bottom:12px"><h2>Constância</h2><span>${k.pct}% <span class="t3">dos últimos 30 dias</span></span></div>
-        <div class="bolhas" role="img" aria-label="${k.trinta.filter(x => x.estudou).length} dias estudados nos últimos 30">${k.trinta.map((x, i) => `<i class="${x.estudou ? 'on' : ''}${i === 29 ? ' h' : ''}" title="${dia(x.dia)}${x.estudou ? ', estudou' : ''}"></i>`).join('')}</div>
-        <p class="pq t3" style="margin-top:12px">${num(k.total)} ${pl(k.total, 'dia', 'dias')} de estudo no total. Recorde de ${num(k.recorde)} ${pl(k.recorde, 'dia seguido', 'dias seguidos')}</p></div></div>`;
-}
+// Os dois gráficos da semana têm a mesma altura: título, barras e andamento da meta
+const semanal = (titulo, x, escrever, metaTxt, barras, lado) => `<article class="cartao semanal"><div class="entre"><h2>${titulo}</h2><div style="text-align:right"><p>${escrever(x ? x.total : 0)}${x && x.meta ? ` <span class="t3">de ${metaTxt}</span>` : ''}</p>${x && x.meta ? `<p class="pq ${x.noRitmo ? 'pos' : 'neg'}">${x.noRitmo ? 'No ritmo' : 'Abaixo do ritmo'}</p>` : '<p class="pq t3">Sem meta ativa</p>'}</div></div>${lado || ''}${barras}${x && x.meta ? barra(x.total / x.meta * 100) : ''}</article>`;
+const f2 = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+function metas() { const q = C.metas().questoes; return semanal('Questões na semana', q, num, q ? num(q.meta) : '', colunas(q && q.porDia ? q.porDia : [0, 0, 0, 0, 0, 0, 0], String, hojeIdx())); }
 function tempo() {
-    const t = C.tempo(v.p), r = C.getWeekRangeWithOffset(v.semana), f = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const porDia = v.tempo !== 'materia';
-    return `<div style="display:flex;flex-direction:column;gap:16px"><div class="entre" style="flex-wrap:wrap;align-items:center"><h2>Tempo de estudo</h2><div class="fila"><button type="button" class="bt" data-ac="historico">Histórico</button><button type="button" class="bt" data-ac="registrar">Registrar sessão</button></div></div>
-        <div class="entre" style="flex-wrap:wrap;align-items:center">${abas('tempo', [['dia', 'Por dia'], ['materia', 'Por matéria']], porDia ? 'dia' : 'materia', 'Ver o tempo')}
-        ${porDia ? `<div class="fila pq t2"><button type="button" class="bt so liso" data-ac="semana" data-v="-1" aria-label="Semana anterior">${ic('ant')}</button><span>${v.semana ? '' : 'Esta semana, '}${f(r.monday)} a ${f(r.sunday)}</span><button type="button" class="bt so liso" data-ac="semana" data-v="1" aria-label="Próxima semana"${v.semana >= 0 ? ' disabled' : ''}>${ic('prox')}</button></div>` : ''}</div>
-        ${porDia ? colunas(C.tempoPorDia(v.semana), min, v.semana ? -1 : hojeIdx()) : t.porMateria.length ? `<div>${t.porMateria.map(m => `<div style="padding:8px 0"><div class="entre"><span>${esc(m.nome)}</span><span style="white-space:nowrap">${min(m.min)} <span class="t3">${m.pct}%</span></span></div>${barra(m.min / t.porMateria[0].min * 100)}</div>`).join('')}</div>` : '<p class="vazio">Nenhuma sessão no período</p>'}
-        ${t.sessoes.length ? `<div><p class="pq t3" style="margin-bottom:8px">Sessões de hoje</p><ul class="fichas">${t.sessoes.map(s => `<li>${esc(s.nome)} <span class="t3">${min(s.min)}</span></li>`).join('')}</ul></div>` : ''}</div>`;
+    const t = C.metas().tempo, r = C.getWeekRangeWithOffset(v.semana), dias = C.tempoPorDia(v.semana), passada = v.semana < 0;
+    const x = passada || !t ? { total: dias.reduce((a, b) => a + b, 0) } : t;
+    return semanal(`<span class="nav-s">Tempo na semana<button type="button" class="bt so liso" data-ac="semana" data-v="-1" aria-label="Semana anterior">${ic('ant')}</button><button type="button" class="bt so liso" data-ac="semana" data-v="1" aria-label="Próxima semana"${passada ? '' : ' disabled'}>${ic('prox')}</button></span>`, x, min, t ? `${t.meta / 60}h` : '', colunas(dias, min, passada ? -1 : hojeIdx())).replace('Sem meta ativa', passada ? `${f2(r.monday)} a ${f2(r.sunday)}` : 'Sem meta ativa');
+}
+function sessoes() {
+    const t = C.tempo(v.p);
+    return `<div class="entre" style="align-items:center;flex-wrap:wrap"><h2>Sessões de estudo</h2><div class="fila"><button type="button" class="bt" data-ac="historico">Histórico</button><button type="button" class="bt" data-ac="registrar">Registrar sessão</button></div></div>
+        ${t.sessoes.length ? `<p class="pq t3" style="margin:14px 0 8px">Hoje</p><ul class="fichas">${t.sessoes.map(s => `<li>${esc(s.nome)} <span class="t3">${min(s.min)}</span></li>`).join('')}</ul>` : '<p class="pq t3" style="margin-top:14px">Nenhuma sessão hoje</p>'}
+        ${t.porMateria.length ? `<details style="margin-top:12px"><summary class="tab"><span>Tempo por matéria</span><span class="v2 pq t3">${ONDE[v.p.tipo]}</span></summary>${t.porMateria.map(m => `<div style="padding:8px 0"><div class="entre"><span>${esc(m.nome)}</span><span style="white-space:nowrap">${min(m.min)} <span class="t3">${m.pct}%</span></span></div>${barra(m.min / t.porMateria[0].min * 100)}</div>`).join('')}</details>` : ''}`;
+}
+function constancia() {
+    const k = C.constancia();
+    return `<div class="entre" style="align-items:center;min-height:44px"><h2>Constância</h2><span>${k.pct}% <span class="t3">dos últimos 30 dias</span></span></div>
+        <div class="bolhas" style="margin-top:14px" role="img" aria-label="${k.trinta.filter(x => x.estudou).length} dias estudados nos últimos 30">${k.trinta.map((x, i) => `<i class="${x.estudou ? 'on' : ''}${i === 29 ? ' h' : ''}" title="${dia(x.dia)}${x.estudou ? ', estudou' : ''}"></i>`).join('')}</div>
+        <p class="pq t3" style="margin-top:12px">${num(k.total)} ${pl(k.total, 'dia', 'dias')} de estudo no total. Recorde de ${num(k.recorde)} ${pl(k.recorde, 'dia seguido', 'dias seguidos')}</p>`;
 }
 function desempenho() {
     const d = C.desempenho(v.p, visao()), q = (o) => visao() === 'liquida' ? `${o.pontos} pts de ${o.total}` : `${o.certas} de ${o.total}`;
@@ -88,7 +89,7 @@ function cobertura() {
         ${c.length > 5 ? `<button type="button" class="bt" data-ac="todas" style="margin-top:12px">${v.todas ? 'Ver menos' : 'Ver todas as matérias'}</button>` : ''}</div>`;
 }
 
-const PARTES = { numeros, hoje, metas, tempo, desempenho, evolucao, cobertura };
+const PARTES = { constancia, sessoes, numeros, hoje, metas, tempo, desempenho, evolucao, cobertura };
 export const titulo = 'Início';
 export function desenhar(el) {
     const foco = C.concursosEmFoco(), data = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/ 1 de /, ' 1º de ');
@@ -96,22 +97,21 @@ export function desenhar(el) {
         <div class="fila"><label class="fila pq t2">Período <select data-mu="periodo">${opcoes(PERIODOS, v.p.tipo)}</select></label>
         ${v.p.tipo === 'escolher' ? `<input type="date" data-mu="de" value="${v.p.de}" aria-label="De"><input type="date" data-mu="ate" value="${v.p.ate}" aria-label="Até">` : ''}</div></header>
         <div data-parte="numeros"></div><div data-parte="hoje"></div>
-        <section class="sec duas"><div data-parte="metas"></div><div data-parte="tempo"></div></section>
+        <section class="sec semanas"><div data-parte="metas"></div><div data-parte="tempo"></div><div class="cartao baixo-s" data-parte="sessoes"></div><div class="cartao baixo-s" data-parte="constancia"></div></section>
         <section class="sec duas"><div data-parte="desempenho"></div><div><div data-parte="evolucao"></div><div data-parte="cobertura"></div></div></section>`;
     Object.keys(PARTES).forEach(n => parte(el, n));
 }
 const parte = (el, n) => { el.querySelector(`[data-parte=${n}]`).innerHTML = PARTES[n](); };
 
 export const acoes = {
-    tempo(el, b) { v.tempo = b.dataset.v; preferencia.gravar('tempo', v.tempo); parte(el, 'tempo'); },
     semana(el, b) { v.semana = Math.min(0, v.semana + Number(b.dataset.v)); parte(el, 'tempo'); },
     todas(el) { v.todas = !v.todas; parte(el, 'cobertura'); },
     registrar() { formTempo(); }, historico() { historico(); }
 };
 export const mudancas = {
     periodo(el, s) { v.p = { tipo: s.value, de: v.p.de, ate: v.p.ate }; desenhar(el); },
-    de(el, s) { v.p = { ...v.p, de: s.value }; ['numeros', 'tempo', 'desempenho'].forEach(n => parte(el, n)); },
-    ate(el, s) { v.p = { ...v.p, ate: s.value }; ['numeros', 'tempo', 'desempenho'].forEach(n => parte(el, n)); },
+    de(el, s) { v.p = { ...v.p, de: s.value }; ['numeros', 'sessoes', 'desempenho'].forEach(n => parte(el, n)); },
+    ate(el, s) { v.p = { ...v.p, ate: s.value }; ['numeros', 'sessoes', 'desempenho'].forEach(n => parte(el, n)); },
     visao(el, s) { v.visao = s.value; parte(el, 'numeros'); parte(el, 'desempenho'); },
     grupo(el, s) { v.grupo = s.value; parte(el, 'evolucao'); },
     materia(el, s) { v.materia = s.value; parte(el, 'evolucao'); }

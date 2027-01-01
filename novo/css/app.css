@@ -113,3 +113,4 @@ details>summary{list-style:none;cursor:pointer}details>summary::-webkit-details-
 .linha>.fila,.linha>.lb{flex:none}#abas{position:relative}.curso>.entre{margin-bottom:12px}.curso .linha:first-of-type{border-top:1px solid var(--lin)}
 @media(max-width:760px){#corpo .linha{flex-wrap:wrap}#corpo .linha>div:not(.fila){flex:1 1 calc(100% - 60px)}#corpo .linha>.fila{margin-left:auto}#lista-f .linha>div:not(.fila){flex-basis:100%}#corpo .lista-m .linha>div{flex-basis:100%}#corpo .linha>.fila .bt{flex:none}}
 a.bt.mini{white-space:normal;text-align:left;max-width:100%;padding-top:6px;padding-bottom:6px;line-height:18px}
+@media(max-width:360px){.semanal .entre{flex-wrap:wrap}.semanal .entre>div{text-align:left!important}}
