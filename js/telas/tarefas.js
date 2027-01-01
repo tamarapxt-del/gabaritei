@@ -17,7 +17,7 @@ const linhaT = (t, h) => `<div class="l-tar${t.concluida ? ' feita' : ''}"><labe
 function tarefas() {
     const h = R.getTodayStr(), l = D.tarefas.slice().sort((a, b) => String(a.data_entrega || '9').localeCompare(String(b.data_entrega || '9')) || a.id - b.id), ab = l.filter(t => !t.concluida), f = l.filter(t => t.concluida).reverse();
     const g = [['Atrasadas', ab.filter(t => t.data_entrega && t.data_entrega < h)], ['Hoje', ab.filter(t => t.data_entrega === h)], ['Próximas', ab.filter(t => t.data_entrega && t.data_entrega > h)], ['Sem data', ab.filter(t => !t.data_entrega)]].filter(x => x[1].length);
-    return `<form id="rapida" class="rapida"><input name="t" placeholder="Nova tarefa" aria-label="Nova tarefa" maxlength="200"><input type="date" name="d" aria-label="Data"><button class="bt pri">Adicionar</button></form>
+    return `<form id="rapida" class="rapida"><input name="t" placeholder="Nova tarefa" aria-label="Nova tarefa" maxlength="200"><label class="com-data">Data <input type="date" name="d"></label><button class="bt pri">Adicionar</button></form>
         ${g.map(([t, x]) => `<section class="g-tar"><h3>${t} <span class="t3">${x.length}</span></h3>${x.map(y => linhaT(y, h)).join('')}</section>`).join('') || '<p class="vazio">Nenhuma tarefa aberta</p>'}
         ${f.length ? `<section class="g-tar">${bt('tFeitas', '', `${v.feitas ? 'Esconder' : 'Ver'} ${f.length} ${pl(f.length, 'concluída', 'concluídas')}`, 'liso')}${v.feitas ? f.map(y => linhaT(y, h)).join('') : ''}</section>` : ''}`;
 }

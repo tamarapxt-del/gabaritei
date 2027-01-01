@@ -1,5 +1,5 @@
 // Deixa o Gabaritei abrir sem internet. Busca sempre a versão nova e usa a guardada só quando não há conexão.
-const NOME = 'gabaritei-2-v3';
+const NOME = 'gabaritei-2-v4';
 // Letras, ícones e estilos que os resumos buscam fora. Ficam guardados entre uma versão e outra
 const FORA = 'gabaritei-2-fora';
 const FORA_DE = ['www.gstatic.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];

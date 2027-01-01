@@ -99,7 +99,7 @@ export function desenhar(el) {
     const foco = C.concursosEmFoco(), data = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/ 1 de /, ' 1º de ');
     el.innerHTML = `<header class="cab"><div><h1>Início</h1><p class="t2">${data[0].toUpperCase() + data.slice(1)}</p><p class="pq t3">${foco.length ? `Em foco: ${esc(foco.map(c => c.nome).join(', '))}` : 'Nenhum concurso em foco'}</p></div>
         <div class="fila"><label class="fila pq t2">Período <select data-mu="periodo">${opcoes(PERIODOS, v.p.tipo)}</select></label>
-        ${v.p.tipo === 'escolher' ? `<input type="date" data-mu="de" value="${v.p.de}" aria-label="De"><input type="date" data-mu="ate" value="${v.p.ate}" aria-label="Até">` : ''}</div></header>
+        ${v.p.tipo === 'escolher' ? `<label class="com-data">De <input type="date" data-mu="de" value="${v.p.de}"></label><label class="com-data">Até <input type="date" data-mu="ate" value="${v.p.ate}"></label>` : ''}</div></header>
         <div data-parte="numeros"></div><div data-parte="hoje"></div>
         <section class="sec semanas"><div data-parte="metas"></div><div data-parte="tempo"></div><div class="cartao baixo-s" data-parte="sessoes"></div><div class="cartao baixo-s" data-parte="constancia"></div></section>
         <section class="sec duas"><div data-parte="desempenho"></div><div><div data-parte="evolucao"></div><div data-parte="cobertura"></div></div></section>`;
