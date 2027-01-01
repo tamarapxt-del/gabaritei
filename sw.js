@@ -1,67 +1,19 @@
-// Service Worker do Gabaritei - Sistema de Estudos
-// Guarda o app em cache para funcionar offline, mas SEMPRE tenta buscar a
-// versão mais nova na internet primeiro (network-first). Isso evita o problema
-// de "atualizei o index.html mas no celular continua aparecendo a versão antiga
-// até recarregar 2 vezes" - agora uma recarga já é suficiente quando há internet.
-// Só usa a versão em cache se estiver offline (sem internet).
-
-const CACHE_NAME = 'gabaritei-cache-v3';
-const APP_SHELL = ['./', './index.html'];
-
-self.addEventListener('install', (event) => {
-    event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL.map((u) => new Request(u, { cache: 'no-store' }))))
-    );
-    self.skipWaiting();
-});
-
-self.addEventListener('activate', (event) => {
-    event.waitUntil(
-        caches.keys().then((names) =>
-            Promise.all(names.filter((n) => n !== CACHE_NAME).map((n) => caches.delete(n)))
-        )
-    );
-    self.clients.claim();
-});
-
-self.addEventListener('fetch', (event) => {
-    const req = event.request;
-    if (req.method !== 'GET') return;
-    // Só cuida de pedidos http/https. Pedidos de extensões do Chrome (chrome-extension://) e
-    // outros esquemas não podem ser guardados em cache e geravam erro no console.
-    const url = new URL(req.url);
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
-
-    // Biblioteca do Firebase: o endereço tem a versão e o conteúdo nunca muda, então vale a
-    // cópia guardada. Evita uma ida à internet a cada abertura.
-    if (url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/')) {
-        event.respondWith(
-            caches.match(req).then((guardado) => guardado || fetch(req).then((resp) => {
-                if (resp && resp.status === 200) {
-                    const clone = resp.clone();
-                    caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
-                }
-                return resp;
-            }))
-        );
+// Deixa o Gabaritei abrir sem internet. Busca sempre a versão nova e usa a guardada só quando não há conexão.
+const NOME = 'gabaritei-2-v1';
+// Letras, ícones e estilos que os resumos buscam fora. Ficam guardados entre uma versão e outra
+const FORA = 'gabaritei-2-fora';
+const FORA_DE = ['www.gstatic.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const ARQUIVOS = ['./', 'css/app.css', 'fontes/hanken.woff2', 'icone.png', 'manifest.webmanifest', 'js/app.js', 'js/config.js', 'js/dados.js', 'js/nuvem.js', 'js/formato.js', 'js/regras-base.js', 'js/calculos.js', 'js/ui.js', 'js/questao.js', 'js/estudo.js', 'js/resumo.js', 'js/telas/inicio.js', 'js/telas/revisar.js', 'js/telas/diagnostico.js', 'js/ciclo.js', 'js/assuntos.js', 'js/discursivas.js', 'js/telas/estudar.js', 'js/crono.js', 'js/simulado.js', 'js/telas/praticar.js', 'js/cadastro.js', 'js/prompts.js', 'js/telas/biblioteca.js', 'js/telas/bib-assuntos.js', 'js/telas/bib-questoes.js', 'js/telas/bib-editais.js', 'js/telas/tarefas.js', 'js/telas/configuracoes.js'];
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(NOME).then(c => c.addAll(ARQUIVOS.map(u => new Request(u, { cache: 'no-store' }))))); self.skipWaiting(); });
+// Apaga só o que é deste sistema e do anterior neste endereço. O da pasta antigo/ tem nome próprio
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then(ns => Promise.all(ns.filter(n => (/^(gabaritei-2-|gabaritei-cache-|gabnovo-)/.test(n)) && n !== NOME && n !== FORA).map(n => caches.delete(n))))); self.clients.claim(); });
+self.addEventListener('fetch', (e) => {
+    const r = e.request, u = new URL(r.url); if (r.method !== 'GET') return;
+    if (u.origin !== location.origin) {
+        if (!FORA_DE.includes(u.hostname)) return;
+        e.respondWith(caches.open(FORA).then(c => c.match(r).then(g => g || fetch(r).then(x => { if (x.ok || x.type === 'opaque') c.put(r, x.clone()).catch(() => {}); return x; }))));
         return;
     }
-
-    // O arquivo do app (index.html) é buscado sempre com cache: 'no-store', para o navegador
-    // nunca reaproveitar uma cópia antiga (o GitHub Pages manda max-age=600).
-    const ehApp = req.mode === 'navigate' || (url.origin === self.location.origin && /\/(index\.html)?$/.test(url.pathname));
-    const pedido = ehApp ? new Request(req, { cache: 'no-store' }) : req;
-
-    event.respondWith(
-        // Tenta a internet primeiro. Só cai pro cache se a internet falhar (modo offline).
-        fetch(pedido)
-            .then((networkResponse) => {
-                if (networkResponse && networkResponse.status === 200) {
-                    const clone = networkResponse.clone();
-                    caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
-                }
-                return networkResponse;
-            })
-            .catch(() => caches.match(req))
-    );
+    if (u.pathname.includes('/antigo/')) return;
+    e.respondWith(fetch(new Request(r.url, { cache: 'no-store' })).then(x => { if (x.ok) { const c = x.clone(); caches.open(NOME).then(k => k.put(r, c)).catch(() => {}); } return x; }).catch(() => caches.match(r, { ignoreSearch: true }).then(g => g || (r.mode === 'navigate' ? caches.match('./') : Response.error()))));
 });
