@@ -695,7 +695,9 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
            status à vista; o resto abre ao tocar). No computador continua tabela. */
         @media (max-width: 639px) {
             .tabela-cartoes { min-width: 0 !important; }
+            .tabela-cartoes, .tabela-cartoes > tbody { display: block; width: 100%; }
             .tabela-cartoes thead { display: none; }
+            .tabela-cartoes > tbody > tr:not(.linha-cartao):not(.hidden), .tabela-cartoes > tbody > tr:not(.linha-cartao) > td { display: block; }
             .tabela-cartoes tbody tr.linha-cartao {
                 display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px;
                 padding: 12px 16px; cursor: pointer;
@@ -710,6 +712,13 @@ lucide.createIcons({icons});\``);if(typeof d>"u")throw new Error("`createIcons()
             .tabela-cartoes tbody tr.linha-cartao > td[data-sec] { display: none; }
             .tabela-cartoes tbody tr.linha-cartao.aberto > td[data-sec] { display: block; }
             .tabela-cartoes tbody tr:not(.linha-cartao) > td { padding-left: 16px !important; }
+            .tabela-cartoes tbody tr.linha-cartao.cartao-fixo { cursor: default; }
+            .tabela-cartoes tbody tr.linha-cartao > td[data-rot]:first-child { grid-column: auto; }
+            .tabela-cartoes tbody tr.linha-cartao.cartao-fixo > td.acao-cartao { align-self: end; text-align: right !important; }
+            /* J38: o nome do assunto ocupa a linha toda; desempenho e botões ficam embaixo */
+            .linha-assunto-diag { flex-wrap: wrap; row-gap: 4px; padding-left: 0 !important; padding-right: 0 !important; }
+            .linha-assunto-diag > span { flex: 1 0 100%; }
+            .linha-assunto-diag > div { flex: 1 0 100%; justify-content: space-between; margin-left: 0 !important; }
         }
 
         /* Cronômetro no celular: barra acima do menu de baixo */
@@ -4929,6 +4938,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                                 <thead class="bg-gray-750 text-gray-300  font-mono border-b border-gray-700">
                                     <tr>
                                         <th class="p-3">Matéria</th>
+                                        <th class="p-3 text-center">Assuntos</th>
                                         <th class="p-3 text-center">Resoluções Totais</th>
                                         <th class="p-3 text-center">Peso Consolidado (%)</th>
                                         <th class="p-3 text-center">Nota Estimada (%)</th>
@@ -5338,7 +5348,7 @@ if(typeof initKaTeXAutoRender==='function') initKaTeXAutoRender();
                             <span>Histórico de revisões por matéria</span>
                         </h3>
                         <div class="overflow-x-auto custom-scrollbar">
-                            <table class="w-full text-left text-xs select-none">
+                            <table class="tabela-cartoes w-full text-left text-xs select-none">
                                 <thead class="bg-gray-900 text-gray-400 font-mono text-xxs border-b border-gray-700">
                                     <tr>
                                         <th class="p-3">Data</th>
@@ -20212,18 +20222,18 @@ const loadAllData = () => {
                     return;
                 }
                 const G = 'bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 font-medium py-1 px-2.5 rounded shadow transition text-xxs inline-flex items-center space-x-1.5';
-                box.innerHTML = `<div class="overflow-x-auto"><table class="w-full text-left text-xs min-w-[640px] bg-gray-900">
+                box.innerHTML = `<div class="overflow-x-auto"><table class="tabela-cartoes w-full text-left text-xs min-w-[640px] bg-gray-900">
                     <thead class="bg-gray-750 text-gray-300 font-mono border-b border-gray-700"><tr>
                         <th class="p-3">Assunto</th><th class="p-3 text-center">Tentativas</th><th class="p-3 text-center">Começo → atual</th><th class="p-3 text-center">Próxima revisão da teoria</th><th class="p-3"></th>
                     </tr></thead>
                     <tbody class="divide-y divide-gray-750">` + linhas.map(l => {
                         const atraso = typeof textoAtrasoRevisao === 'function' ? textoAtrasoRevisao(l.due) : { texto: '', atrasada: false };
-                        return `<tr class="hover:bg-gray-800/50">
+                        return `<tr class="linha-cartao cartao-fixo hover:bg-gray-800/50">
                             <td class="p-3"><div class="font-medium text-gray-100">${escHtmlEstag(l.materia || l.nome)}</div>${l.materia ? `<div class="text-xxs text-gray-500">${escHtmlEstag(l.nome)}</div>` : ''}</td>
-                            <td class="p-3 text-center font-mono">${l.n}</td>
-                            <td class="p-3 text-center font-mono">${l.inicio}% → ${l.atual}%</td>
-                            <td class="p-3 text-center font-mono">${safeFormatDate(l.due)}${atraso.texto ? `<div class="text-xxs ${atraso.atrasada ? 'text-red-400' : 'text-gray-500'}">${atraso.texto}</div>` : ''}</td>
-                            <td class="p-3 text-right"><button type="button" onclick="carregarSessaoTeoria(${l.aid})" class="${G}"><i data-lucide="book-open" class="w-3.5 h-3.5 text-gray-400"></i><span>Revisar teoria</span></button></td>
+                            <td class="p-3 text-center font-mono" data-rot="Tentativas">${l.n}</td>
+                            <td class="p-3 text-center font-mono" data-rot="Começo → atual">${l.inicio}% → ${l.atual}%</td>
+                            <td class="p-3 text-center font-mono" data-rot="Próxima revisão">${safeFormatDate(l.due)}${atraso.texto ? `<div class="text-xxs ${atraso.atrasada ? 'text-red-400' : 'text-gray-500'}">${atraso.texto}</div>` : ''}</td>
+                            <td class="p-3 text-right acao-cartao"><button type="button" onclick="carregarSessaoTeoria(${l.aid})" class="${G}"><i data-lucide="book-open" class="w-3.5 h-3.5 text-gray-400"></i><span>Revisar teoria</span></button></td>
                         </tr>`;
                     }).join('') + `</tbody></table></div>`;
                 if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
@@ -24906,7 +24916,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                 
                                                 let statusBadge1 = "";
                                                 if (item.totalExecuted === 0) {
-                                                    statusBadge1 = `<span class="inline-block text-xxs font-medium font-mono py-0.5 px-2 rounded-full bg-gray-900 text-gray-400 border border-gray-750"><i class="dot dot-off"></i>Não Estudado</span>`;
+                                                    statusBadge1 = `<span class="inline-block text-xxs font-medium font-mono py-0.5 px-2 rounded-full bg-gray-900 text-gray-400 border border-gray-750"><i class="dot dot-off"></i>${item.assuntosEstudados > 0 ? 'Sem questões' : 'Não Estudado'}</span>`;
                                                 } else if (item.totalExecuted < getDiagMinQuestoes()) {
                                                     statusBadge1 = `<span class="inline-block text-xxs font-medium font-mono py-0.5 px-2 rounded-full bg-gray-900 text-gray-400 border border-gray-750"><i class="dot dot-off"></i>Poucos dados</span>`;
                                                 } else {
@@ -25022,7 +25032,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                         ` : "";
 
                                                         subRowsHtml += `
-                                                            <div class="flex items-center justify-between text-xs py-1.5 px-2.5 hover:bg-gray-800/80 rounded-lg transition border border-transparent hover:border-gray-750">
+                                                            <div class="linha-assunto-diag flex items-center justify-between text-xs py-1.5 px-2.5 hover:bg-gray-800/80 rounded-lg transition border border-transparent hover:border-gray-750">
                                                                 <span class="text-gray-300 font-medium break-words min-w-0" title="${subName}">↳ ${subName}</span>
                                                                 <div class="flex items-center space-x-2 shrink-0 ml-2">
                                                                     <span class="font-mono text-xs">Desempenho: ${subTag}</span>
@@ -25091,7 +25101,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                         let impactCandidatesCons = [];
                                         
                                         if (focusConcursos.length === 0) {
-                                            tbodyConsolidada.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-gray-500">Nenhum concurso em foco selecionado.<br>Marque ao menos um concurso como foco na aba <strong>Cadastros ➔ Editais & Pesos</strong> ou em <strong>Configurações</strong>.</td></tr>`;
+                                            tbodyConsolidada.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-gray-500">Nenhum concurso em foco selecionado.<br>Marque ao menos um concurso como foco na aba <strong>Cadastros ➔ Editais & Pesos</strong> ou em <strong>Configurações</strong>.</td></tr>`;
                                         } else {
                                             let fcL1TotalWeight = {};
 
@@ -25211,7 +25221,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                             const pontosScatter2 = [];
 
                                             if (consList.length === 0) {
-                                                tbodyConsolidada.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-gray-500">Nenhuma matéria cadastrada no sistema.</td></tr>`;
+                                                tbodyConsolidada.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-gray-500">Nenhuma matéria cadastrada no sistema.</td></tr>`;
                                             } else {
                                                 consList.forEach(item => {
                                                     consExecutedSum += item.totalExecuted;
@@ -25219,6 +25229,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                                                     const avgRepPct = item.fcCount > 0 ? (item.totalRepPctSum / focusConcursos.length) : 0;
                                                     const yieldPct = Math.round(item.yieldRate * 100);
+                                                const assuntosEstudadosCons = item.mAssuntos.filter(a => !assuntoAEstudar(a)).length;
                                                     const weightedScoreMat = item.yieldRate * item.repEstudadoSum / focusConcursos.length;
 
                                                     pontosScatter2.push({
@@ -25305,7 +25316,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                                 else if (pctSub >= 60) subColor = "text-yellow-400 font-medium";
                                                                 else subColor = "text-red-400 font-medium";
                                                             }
-                                                            const subTag = sub.executed > 0 ? `<span class="${subColor}">${pctSub}%</span>` : `<span class="text-gray-500">0% (Não Estudado)</span>`;
+                                                            const subTag = sub.executed > 0 ? `<span class="${subColor}">${pctSub}%</span>` : `<span class="text-gray-500">${assuntoAEstudar(allAssuntos.find(a => a.id === sub.assId)) ? (window.leitorDeEsperaDaTela()(allAssuntos.find(a => a.id === sub.assId)) ? 'Não estudado' : 'A estudar') : 'Sem questões respondidas'}</span>`;
 
                                                             const actionsToolbarCons = sub.assId ? `
                                                                 <div class="flex items-center space-x-1 bg-gray-900/80 p-0.5 rounded-lg border border-gray-750 shrink-0 ml-1">
@@ -25325,7 +25336,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                             ` : "";
 
                                                             subRowsConsHtml += `
-                                                                <div class="flex items-center justify-between text-xs py-1.5 px-2.5 hover:bg-gray-800/80 rounded-lg transition border border-transparent hover:border-gray-750">
+                                                                <div class="linha-assunto-diag flex items-center justify-between text-xs py-1.5 px-2.5 hover:bg-gray-800/80 rounded-lg transition border border-transparent hover:border-gray-750">
                                                                     <span class="text-gray-300 font-medium break-words min-w-0" title="${subName}">↳ ${subName}</span>
                                                                     <div class="flex items-center space-x-3 shrink-0 ml-2">
                                                                         <span class="font-mono text-xs">Desempenho: ${subTag}</span>
@@ -25345,7 +25356,7 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
 
                                                     let statusBadge2 = "";
                                                     if (item.totalExecuted === 0) {
-                                                        statusBadge2 = `<span class="inline-block text-xxs font-medium font-mono py-0.5 px-2 rounded-full bg-gray-900 text-gray-400 border border-gray-750"><i class="dot dot-off"></i>Não Estudado</span>`;
+                                                        statusBadge2 = `<span class="inline-block text-xxs font-medium font-mono py-0.5 px-2 rounded-full bg-gray-900 text-gray-400 border border-gray-750"><i class="dot dot-off"></i>${assuntosEstudadosCons > 0 ? 'Sem questões' : 'Não Estudado'}</span>`;
                                                     } else if (item.totalExecuted < getDiagMinQuestoes()) {
                                                         statusBadge2 = `<span class="inline-block text-xxs font-medium font-mono py-0.5 px-2 rounded-full bg-gray-900 text-gray-400 border border-gray-750"><i class="dot dot-off"></i>Poucos dados</span>`;
                                                     } else {
@@ -25364,14 +25375,15 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                                                                 <button onclick="window.toggleDiagConsSubRows('${item.mId}')" class="text-purple-400 hover:text-purple-300 font-medium mr-1 focus:outline-none">▶</button>
                                                                 <span>${item.mName}</span>
                                                             </td>
-                                                            <td class="p-3 text-center font-mono">${item.totalExecuted}</td>
+                                                            <td class="p-3 text-center font-mono text-gray-300" title="Assuntos estudados dos editais em foco">${assuntosEstudadosCons} de ${item.mAssuntos.length}</td>
+                                                        <td class="p-3 text-center font-mono">${item.totalExecuted}</td>
                                                             <td class="p-3 text-center font-mono font-medium text-blue-400">${avgRepPct.toFixed(1)}%</td>
                                                             <td class="p-3 text-center font-mono text-purple-400 font-medium">${weightedScoreMat.toFixed(1)}%</td>
                                                             <td class="p-3 text-center ${consColor}">${consPctText}</td>
                                                             <td class="p-3 text-center">${statusBadge2}</td>
                                                         </tr>
                                                         <tr id="diag-cons-sub-${item.mId}" class="hidden bg-gray-900">
-                                                            <td colspan="6" class="p-3 space-y-1 pl-8 bg-gray-900 text-gray-200">
+                                                            <td colspan="7" class="p-3 space-y-1 pl-8 bg-gray-900 text-gray-200">
                                                                 ${subRowsConsHtml}
                                                             </td>
                                                         </tr>
@@ -26871,13 +26883,13 @@ window.carregarSessaoTeoria = carregarSessaoTeoria;
                     hb.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-500">Nenhuma revisão por matéria concluída ainda.</td></tr>`;
                 } else {
                     hb.innerHTML = hist.map(h => `
-                        <tr class="hover:bg-gray-800/60 transition">
-                            <td class="p-3 font-mono text-xs text-gray-300">${rmFmt(String(h.data_conclusao || '').split('T')[0])}</td>
-                            <td class="p-3 text-xs font-medium text-white">${rmEsc(h.materia_nome)}</td>
-                            <td class="p-3 text-center font-mono text-xs text-gray-300">${h.total_questoes || 0}</td>
-                            <td class="p-3 text-center font-mono text-xs text-gray-200">${h.total_acertos || 0}/${h.total_questoes || 0} · ${Math.round(h.pct_bruta || 0)}%</td>
-                            <td class="p-3 text-center font-mono text-xs text-gray-200">${Math.round(h.pct_liquida || 0)}%</td>
-                            <td class="p-3 text-right"><button onclick="rmExcluirRevisao(${h.id})" class="text-xxs bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 py-1 px-2.5 rounded transition">Excluir</button></td>
+                        <tr class="linha-cartao cartao-fixo hover:bg-gray-800/60 transition">
+                            <td class="p-3 font-mono text-xs text-gray-300" data-rot="Data">${rmFmt(String(h.data_conclusao || '').split('T')[0])}</td>
+                            <td class="p-3 text-xs font-medium text-white" style="order:-1;grid-column:1/-1">${rmEsc(h.materia_nome)}</td>
+                            <td class="p-3 text-center font-mono text-xs text-gray-300" data-rot="Questões">${h.total_questoes || 0}</td>
+                            <td class="p-3 text-center font-mono text-xs text-gray-200" data-rot="Nota bruta">${h.total_acertos || 0}/${h.total_questoes || 0} · ${Math.round(h.pct_bruta || 0)}%</td>
+                            <td class="p-3 text-center font-mono text-xs text-gray-200" data-rot="Nota líquida">${Math.round(h.pct_liquida || 0)}%</td>
+                            <td class="p-3 text-right acao-cartao" style="grid-column:1/-1"><button onclick="rmExcluirRevisao(${h.id})" class="text-xxs bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 py-1 px-2.5 rounded transition">Excluir</button></td>
                         </tr>`).join('');
                 }
             }
@@ -29793,7 +29805,7 @@ function initVesperaImagePasteListeners() {
 (function () {
     const TABELAS = {
         'tbody-diag-materias': [null, ['Assuntos estudados'], ['Pontuação máx.', 1], ['Nota estimada', 1], ['Desempenho'], ['Status']],
-        'tbody-diag-matriz-consolidada': [null, ['Resoluções'], ['Peso consolidado', 1], ['Nota estimada', 1], ['Desempenho'], ['Status']],
+        'tbody-diag-matriz-consolidada': [null, ['Assuntos estudados'], ['Resoluções', 1], ['Peso consolidado', 1], ['Nota estimada', 1], ['Desempenho'], ['Status']],
         'tbody-diag-matriz-comparativa': [null, ['Prova'], ['Edital estudado'], ['Nota estimada'], ['Situação']]
     };
     function rotular(tbody, cols) {
