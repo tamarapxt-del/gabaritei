@@ -7,7 +7,7 @@ export const COLECOES = ['concursos', 'materias', 'concurso_materia', 'assuntos'
     'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config', 'config_usuario', 'anotacoes_gerais', 'prompts_salvos'];
 
 // Coleções que só existem no sistema novo. Ficam na área própria, nunca junto dos dados do sistema em uso.
-export const PROPRIAS = ['sessoes'];
+export const PROPRIAS = ['sessoes', 'ajustes'];
 export const D = {};
 [...COLECOES, ...PROPRIAS].forEach(n => { D[n] = []; });
 export const estado = { uid: null, versao: 0, avisos: [], origem: '' };
@@ -76,7 +76,7 @@ function montar(nome) {
 }
 function publicar(nomes, quieto) {
     nomes.forEach(montar);
-    armazem.usar(D.config_usuario.find(r => r.id === 1));
+    armazem.usar(D.config_usuario.find(r => r.id === 1), D.ajustes, (id, valor) => lote([['ajustes', { id, valor }]], true));
     usarDados(D);
     estado.versao++;
     if (!quieto) ouvintes.forEach(fn => fn(nomes));

@@ -52,8 +52,8 @@ function grafico(p) {
 }
 const todos = () => `<section class="sec"><h2>Todos os editais</h2><div class="tb-ed"><div class="l-ed topo"><span>Concurso</span><span>Prova</span><span>Estudado</span><span>Nota</span><span>Situação</span></div>${C.todosOsEditais(v.modo).map(x => `<button type="button" class="l-ed" data-ac="onde" data-v="${x.c.id}"><span>${esc(x.c.nome)}${C.concursosEmFoco().some(f => f.id === x.c.id) ? ' <small>em foco</small>' : ''}</span><span data-r="Prova">${x.c.data_prova ? dia(x.c.data_prova) : 'Sem data'}</span><span data-r="Estudado">${x.estudado}%</span><span data-r="Nota">${nota(x.nota)}</span><span class="${x.cor}">${esc(x.situacao)}</span></button>`).join('')}</div></section>`;
 function parados() {
-    const p = C.parados();
-    return `<section class="sec"><h2>Assuntos que não evoluem</h2><p class="pq t3" style="margin:4px 0 8px">Nos concursos em foco, com ${p.min} respostas ou mais, acerto abaixo de ${p.limiar}% e menos de ${p.delta} pontos de melhora</p>${p.lista.map(x => { const t = R.textoAtrasoRevisao(x.vence); return linhaAssunto(x.a, `${esc(C.nomeMateria(x.a.materia_id))}. Teoria prevista para ${dia(x.vence)}${t.texto ? `. ${t.texto}` : ''}`, `<span>${x.inicio}% para ${x.atual}%</span><small>${num(x.n)} respostas</small>`); }).join('') || '<p class="vazio">Nenhum assunto parado</p>'}</section>`;
+    const o = onde(), cons = o === 'foco', p = C.parados(cons ? null : o), c = D.concursos.find(x => String(x.id) === o);
+    return `<section class="sec"><h2>Assuntos que não evoluem</h2><p class="pq t3" style="margin:4px 0 8px">${cons ? 'Em todos os concursos em foco' : `Assuntos do edital ${esc(c.nome)}`}, com ${p.min} respostas ou mais, acerto abaixo de ${p.limiar}% e menos de ${p.delta} pontos de melhora</p>${p.lista.map(x => { const t = R.textoAtrasoRevisao(x.vence); return linhaAssunto(x.a, `${esc(C.nomeMateria(x.a.materia_id))}. Teoria prevista para ${dia(x.vence)}${t.texto ? `. ${t.texto}` : ''}`, `<span>${x.inicio}% para ${x.atual}%</span><small>${num(x.n)} respostas</small>`); }).join('') || '<p class="vazio">Nenhum assunto parado</p>'}</section>`;
 }
 export const titulo = 'Diagnóstico';
 export function desenhar(el) {
@@ -62,7 +62,7 @@ export function desenhar(el) {
     const o = onde(), p = painel(), f = C.concursosEmFoco(), ids = new Set(f.map(c => c.id)), outros = D.concursos.filter(c => !ids.has(c.id));
     el.innerHTML = `<header class="cab"><h1>Diagnóstico</h1><select data-mu="modo" aria-label="Visão">${opcoes([['padrao', 'Visão padrão'], ['liquida', 'Visão líquida']], v.modo)}</select></header>
         <div class="fila escopo"><div class="abas" role="group" aria-label="Concurso">${f.map(c => [String(c.id), c.nome]).concat(f.length > 1 ? [['foco', 'Todos em foco']] : []).map(([k, t]) => `<button type="button" data-ac="onde" data-v="${k}" aria-pressed="${k === o}">${esc(t)}</button>`).join('')}</div>${outros.length ? `<select data-mu="onde" aria-label="Outros concursos">${opcoes([['', `Outros concursos (${outros.length})`], ...outros.map(c => [c.id, c.nome])], o)}</select>` : ''}</div>
-        <div class="diag">${numeros(p)}${rende(p)}${materias(p)}${todos()}${parados()}</div>`;
+        <div class="diag">${numeros(p)}${rende(p)}${materias(p)}${parados()}${todos()}</div>`;
 }
 const re = () => { const y = window.scrollY; desenhar(tela); window.scrollTo(0, y); };
 const ir = (id) => document.dispatchEvent(new CustomEvent('ir', { detail: id }));

@@ -2,11 +2,12 @@ import { preferencia } from './config.js';
 import * as dados from './dados.js';
 import { esc, ic, recado, fecharTudo, janela } from './ui.js';
 import * as inicio from './telas/inicio.js';
+import * as estudar from './telas/estudar.js';
 import * as revisar from './telas/revisar.js';
 import * as diagnostico from './telas/diagnostico.js';
 
 const ATUAL = '../';
-const TELAS = { inicio, revisar, diagnostico };
+const TELAS = { inicio, estudar, revisar, diagnostico };
 const MENU = [['inicio', 'Início', 'inicio'], ['estudar', 'Estudar', 'estudar'], ['revisar', 'Revisar', 'revisar'], ['praticar', 'Praticar', 'praticar'], ['diagnostico', 'Diagnóstico', 'diagnostico'], ['biblioteca', 'Biblioteca', 'biblioteca'], ['tarefas', 'Tarefas e anotações', 'tarefas'], ['config', 'Configurações', 'config']];
 const BAIXO = [['inicio', 'Início', 'inicio'], ['praticar', 'Aleatórias', 'aleatorias'], ['tarefas', 'Tarefas', 'tarefas'], ['diagnostico', 'Diagnóstico', 'diagnostico']];
 const raiz = document.getElementById('raiz');
@@ -69,7 +70,7 @@ const avisar = (p) => { if (p && p.catch) p.catch(e => { console.error(e); recad
 const daTela = (fn, no) => { const t = TELAS[atual]; if (t && t[fn] && document.getElementById('tela').contains(no)) avisar(t[fn](no)); };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (b) daTela('clique', b); });
 document.addEventListener('submit', (e) => { const f = e.target.closest('[data-q-erro]'); if (f) { e.preventDefault(); daTela('enviar', f); } });
-document.addEventListener('input', (e) => { if (e.target.matches('[data-q-ras],[data-obs],[data-t]')) daTela('digitar', e.target); });
+document.addEventListener('input', (e) => { if (e.target.matches('[data-q-ras],[data-obs],[data-t],[data-dig]')) daTela('digitar', e.target); });
 document.addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('details[data-va]')) daTela('dobrar', e.target); }, true);
 document.addEventListener('change', (e) => {
     const m = e.target.dataset && e.target.dataset.mu, t = TELAS[atual];

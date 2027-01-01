@@ -1,11 +1,12 @@
 import { D, gravar } from '../dados.js';
 import * as C from '../calculos.js';
 import * as E from '../estudo.js';
+import * as Ciclo from '../ciclo.js';
 import * as Q from '../questao.js';
 import * as S from '../resumo.js';
 import * as R from '../regras-base.js';
 import { armazem } from '../config.js';
-import { esc, pl, num, dia, ic, barra, opcoes, recado, janela } from '../ui.js';
+import { esc, pl, num, dia, ic, barra, opcoes, recado, janela, centrar } from '../ui.js';
 
 const ABAS = [['questoes', 'Questões'], ['erros', 'Erros'], ['teoria', 'Teoria'], ['materia', 'Por matéria'], ['vespera', 'Véspera']];
 const v = { aba: 'questoes', teoria: null, filaT: 'hoje', filtroT: '', mostraT: 10, rm: null, vc: null, vb: null, leitura: false, vAbertos: new Map(), soSemana: false, fim: null };
@@ -70,6 +71,7 @@ const fimQuestoes = (r) => `<div class="fim"><h2>${r.primeira ? 'Primeira sessã
 async function concluirQ(teoria) {
     const s = viva('questoes'); if (!s || s.itens.some(i => !i.res)) return;
     const a = ass(s.assunto), id = s.assunto, r = await E.concluirQuestoes(s.rev, id, s.itens, Object.assign({ materia: Number(E.raizDe(a)) }, s.tempo));
+    if (r.primeira) { await Ciclo.passarSeForDaMateria(ass(id)); await Ciclo.concluirAulasDoAssunto(ass(id)); }
     await apagar('questoes');
     if (teoria) { recado(r.nivel > r.antes ? `Assunto no nível ${r.nivel}` : 'Revisão concluída'); teoriaDe(id); } else v.fim = Object.assign(r, { nome: C.nomeAssunto(a) });
     redesenhar(); subir();
@@ -211,9 +213,9 @@ export const titulo = 'Revisar';
 export function desenhar(el) {
     tela = el;
     el.innerHTML = `<header class="cab"><h1>Revisar</h1></header><div class="abas rola" id="abas" role="group" aria-label="O que revisar">${abasHtml()}</div><div id="corpo"></div>`;
-    return DESENHO[v.aba]();
+    centrar(el); return DESENHO[v.aba]();
 }
-const redesenhar = () => { tela.querySelector('#abas').innerHTML = abasHtml(); return DESENHO[v.aba](); };
+const redesenhar = () => { tela.querySelector('#abas').innerHTML = abasHtml(); centrar(tela); return DESENHO[v.aba](); };
 export function abrir(aba) { if (DESENHO[aba]) { v.aba = aba; v.fim = null; } }
 const atual = async () => { const s = v.aba === 'materia' ? rm() : viva(v.aba); return s && v.aba === 'materia' ? { s, x: subRM(s), itens: subRM(s).questoes } : s ? { s, x: s, itens: s.itens } : null; };
 const salvarAtual = (o) => v.aba === 'materia' ? gravar('simulados', o.s, true) : guardar(o.s);

@@ -284,9 +284,9 @@ export const todosOsEditais = (modo) => lembrar(`todos:${modo}`, () => {
         return { c, estudado: d.estudado.pct, nota: d.grandTotalScoreEstimated, situacao: sit[0], cor: sit[1] };
     });
 });
-export const parados = () => lembrar('parados', () => {
+export const parados = (soDo) => lembrar(`parados:${soDo || ''}`, () => {
     const min = R.getEstagMinTentativas(), delta = R.getEstagDeltaPP(), limiar = R.getEvolucaoPctConfig(), ids = new Set(), por = new Map(), hoje = R.getTodayStr(), cfg = R.getTeoricaIntervals();
-    concursosEmFoco().forEach(c => {
+    (soDo ? D.concursos.filter(c => String(c.id) === String(soDo)) : concursosEmFoco()).forEach(c => {
         const f = R.getConcursoLinkedSubjects(Number(c.id), D.concurso_pesos, D.concurso_materia, D.assuntos, D.materias); if (!f || f.isEmpty) return;
         const ms = new Set([...f.fullMateriaIds].map(Number)), as = new Set([...f.specificAssuntoIds].map(Number));
         D.assuntos.forEach(a => { if (as.has(Number(a.id)) || [a.materia_id, a.materia_l1_id, a.materia_l2_id, a.materia_l3_id, a.materia_l4_id].some(x => x !== null && x !== undefined && x !== '' && ms.has(Number(x)))) ids.add(Number(a.id)); });
