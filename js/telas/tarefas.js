@@ -39,19 +39,27 @@ const formAnot = (a) => jan(a ? 'Editar anotação' : 'Nova anotação', `<label
 
 // O prompt de correção pode estar só na configuração das discursivas
 const textoDe = (p) => String(p.texto || (p.chave === 'discursivas_correcao' ? (D.discursivas_config.find(x => x.id === 'prompt_correcao') || {}).texto : '') || '');
+const doSistema = (id) => P.PROMPTS.find(p => p[0] === id);
 function prompts() {
-    const l = D.prompts_salvos.slice().sort((a, b) => !!b.protegido - !!a.protegido || String(a.titulo).localeCompare(String(b.titulo), 'pt-BR', { numeric: true })), on = (p) => p.ativo !== false;
-    const linha = (id, t, d, vazio, mais) => `<div class="linha"><div><h3>${esc(t)}</h3>${d ? `<p class="pq t3">${esc(d)}</p>` : ''}${vazio ? '<p class="pq neg">Ainda sem texto</p>' : ''}</div><div class="fila">${bt('pCopiar', id, 'Copiar', '', vazio ? 'disabled' : '')}${bt('pEditar', id, ic('editar'), 'so liso', 'aria-label="Editar prompt"')}${mais}</div></div>`;
+    const l = D.prompts_salvos.slice().sort((a, b) => String(a.titulo).localeCompare(String(b.titulo), 'pt-BR', { numeric: true })), on = (p) => p.ativo !== false;
+    const linha = (id, t, d, vazio, mais) => `<div class="linha"><div><h3>${esc(t)}</h3>${d ? `<p class="pq t3">${esc(d)}</p>` : ''}${vazio ? '<p class="pq neg">Ainda sem texto</p>' : ''}</div><div class="fila">${bt('pCopiar', id, 'Copiar', '', `aria-label="Copiar: ${esc(t)}"${vazio ? ' disabled' : ''}`)}${bt('pEditar', id, ic('editar'), 'so liso', `aria-label="Editar: ${esc(t)}"`)}${mais}</div></div>`;
     const um = (p) => linha(p.id, p.titulo || 'Sem título', p.descricao, !textoDe(p).trim(), p.protegido ? '' : bt('pLigar', p.id, on(p) ? 'Arquivar' : 'Reativar', 'liso') + bt('pExcluir', p.id, ic('lixo'), 'so liso perigo', 'aria-label="Excluir prompt"'));
-    const arq = l.filter(p => !on(p));
-    return `<div class="lista-m">${linha('questoes', 'Gerar o JSON de questões', 'Use com o PDF da aula. O resultado entra em Biblioteca, Importar questões', false, '')}${l.filter(on).map(um).join('')}</div>${arq.length ? `<section class="sec"><h3>Arquivados</h3><div class="lista-m">${arq.map(um).join('')}</div></section>` : ''}`;
+    const meus = l.filter(p => on(p) && !p.protegido), arq = l.filter(p => !on(p));
+    return `<h3>Do sistema</h3><div class="lista-m">${P.PROMPTS.map(([k, t, d]) => linha(k, t, d, false, '')).join('')}${l.filter(p => on(p) && p.protegido).map(um).join('')}</div>
+        <section class="sec"><h3>Seus prompts</h3><div class="lista-m">${meus.map(um).join('') || '<p class="vazio">Nenhum prompt seu</p>'}</div></section>${arq.length ? `<section class="sec"><h3>Arquivados</h3><div class="lista-m">${arq.map(um).join('')}</div></section>` : ''}`;
+}
+export function editarDoSistema(k) {
+    const [, t, , orig] = doSistema(k);
+    jan(t, `${orig.includes('[[ASSUNTOS]]') ? '<p class="pq t3" style="margin-bottom:12px">Ao copiar, [[ASSUNTOS]] vira a lista das suas matérias e assuntos</p>' : ''}<label class="lb">Texto<textarea name="x" rows="16" required>${esc(P.texto(k))}</textarea></label><div class="fila" style="margin-top:8px"><button type="button" class="bt liso" id="orig">Voltar ao original</button></div>`, async (f) => {
+        const x = f.x.value.trim(); if (!x) return false; await P.guardar(k, x); recado('Prompt salvo');
+    }, (c) => { c.querySelector('#orig').onclick = () => { c.querySelector('textarea').value = orig; }; });
 }
 function formPrompt(id) {
-    const json = id === 'questoes', p = json ? { titulo: 'Gerar o JSON de questões', texto: P.promptQuestoes() } : id ? prom(id) : {}, orig = json ? P.PROMPT_QUESTOES : '';
-    jan(id ? 'Editar prompt' : 'Novo prompt', `${json ? '' : `<label class="lb">Título<input name="t" required maxlength="160" value="${esc(p.titulo || '')}"></label><label class="lb" style="margin:16px 0">Para que serve<input name="d" maxlength="240" value="${esc(p.descricao || '')}"></label>`}<label class="lb">Texto<textarea name="x" rows="14" required>${esc(json ? p.texto : textoDe(p))}</textarea></label>${orig ? '<div class="fila" style="margin-top:8px"><button type="button" class="bt liso" id="orig">Voltar ao original</button></div>' : ''}`, async (f) => {
-        const x = f.x.value.trim(); if (!x) return false; if (json) { await P.guardarPrompt(x); recado('Prompt salvo'); return; }
-        const t = f.t.value.trim(); if (!t) return false; await K.aplicar([['prompts_salvos', Object.assign({ ativo: true, protegido: false }, p, { titulo: t, descricao: f.d.value.trim(), texto: x })]], 'Prompt salvo');
-    }, (c) => { if (orig) c.querySelector('#orig').onclick = () => { c.querySelector('textarea').value = orig; }; });
+    if (doSistema(id)) return editarDoSistema(id);
+    const p = id ? prom(id) : {};
+    jan(id ? 'Editar prompt' : 'Novo prompt', `<label class="lb">Título<input name="t" required maxlength="160" value="${esc(p.titulo || '')}"></label><label class="lb" style="margin:16px 0">Para que serve<input name="d" maxlength="240" value="${esc(p.descricao || '')}"></label><label class="lb">Texto<textarea name="x" rows="14" required>${esc(textoDe(p))}</textarea></label>`, async (f) => {
+        const x = f.x.value.trim(), t = f.t.value.trim(); if (!x || !t) return false; await K.aplicar([['prompts_salvos', Object.assign({ ativo: true, protegido: false }, p, { titulo: t, descricao: f.d.value.trim(), texto: x })]], 'Prompt salvo');
+    });
 }
 const lerAtalhos = () => { try { const l = JSON.parse(armazem.getItem('gabaritei_atalhos') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
 async function gravarAtalhos(l, texto) { const antes = JSON.stringify(lerAtalhos()); await armazem.setItem('gabaritei_atalhos', JSON.stringify(l)); re(); recado(texto, { texto: 'Desfazer', fazer: async () => { await armazem.setItem('gabaritei_atalhos', antes); re(); } }); }
@@ -72,7 +80,7 @@ export const acoes = {
     aba(el, b) { v.aba = b.dataset.v; re(); }, novo() { ({ tarefas: formTarefa, anotacoes: formAnot, prompts: formPrompt, atalhos: formAtalho })[v.aba](); },
     tFeitas() { v.feitas = !v.feitas; re(); }, tEditar(el, b) { formTarefa(tar(b.dataset.v)); }, tExcluir(el, b) { const t = tar(b.dataset.v); return K.apagar(`Tarefa: ${t.titulo}`, [['tarefas', t]], 'Tarefa excluída'); },
     nEdit(el, b) { formAnot(anot(b.dataset.v)); }, nApaga(el, b) { const a = anot(b.dataset.v); return K.apagar(`Anotação: ${a.titulo || 'sem título'}`, [['anotacoes_gerais', a]], 'Anotação excluída'); },
-    async pCopiar(el, b) { const t = b.dataset.v === 'questoes' ? P.promptQuestoes() : textoDe(prom(b.dataset.v)); try { await navigator.clipboard.writeText(t); recado('Prompt copiado'); } catch (e) { recado('O navegador não deixou copiar'); } },
+    async pCopiar(el, b) { const t = doSistema(b.dataset.v) ? P.paraCopiar(b.dataset.v) : textoDe(prom(b.dataset.v)); try { await navigator.clipboard.writeText(t); recado('Prompt copiado'); } catch (e) { recado('O navegador não deixou copiar'); } },
     pEditar(el, b) { formPrompt(b.dataset.v); }, pLigar(el, b) { const p = prom(b.dataset.v); return K.editar('prompts_salvos', p, { ativo: p.ativo === false }, p.ativo === false ? 'Prompt reativado' : 'Prompt arquivado'); }, pExcluir(el, b) { const p = prom(b.dataset.v); return K.apagar(`Prompt: ${p.titulo}`, [['prompts_salvos', p]], 'Prompt excluído'); },
     lEditar(el, b) { formAtalho(lerAtalhos().find(a => String(a.id) === b.dataset.v)); }, lExcluir(el, b) { return gravarAtalhos(lerAtalhos().filter(a => String(a.id) !== b.dataset.v), 'Atalho excluído'); }
 };

@@ -4,6 +4,7 @@ import * as C from '../calculos.js';
 import * as Q from '../questao.js';
 import * as K from '../cadastro.js';
 import * as P from '../prompts.js';
+import { editarDoSistema } from './tarefas.js';
 import * as R from '../regras-base.js';
 import { escolherAssuntos, rotuloAssunto } from '../assuntos.js';
 import { ass, bt, jan, voltar, raizes, nomeRaiz } from './bib-assuntos.js';
@@ -63,7 +64,7 @@ export function formImportar(el) {
         <label class="todo">Ou cole o texto aqui<textarea rows="8" data-dig="iCampo" data-k="texto" spellcheck="false" placeholder='[{ "enunciado": "...", "alternativas": ["...", "..."], "gabarito": "Letra B." }]'>${esc(m.texto)}</textarea></label></div>
         ${prova ? '' : `<div class="escolhas" style="margin-top:12px"><label><input type="checkbox" data-mu="iTrocar"${m.trocar ? ' checked' : ''}><span>Trocar as questões atuais deste assunto pelas novas</span></label></div>`}
         <div class="fila" style="margin-top:20px">${bt('iVer', '', 'Ver prévia', 'pri')}</div></section>
-        <aside class="lateral"><h3>Prompt para gerar o JSON</h3><p class="pq t2">Cole no Claude, no Gemini ou no ChatGPT, junto com o PDF da aula</p><div class="fila">${bt('iCopiar', prova ? 'prova' : '', 'Copiar prompt', 'pri')}${bt('iPrompt', '', 'Ver e editar')}</div><hr><p class="pq t3">O formato antigo, com as alternativas dentro do enunciado, também é aceito</p></aside></div>`;
+        <aside class="lateral"><h3>Prompt para gerar o JSON</h3><p class="pq t2">Cole no Claude, no Gemini ou no ChatGPT, junto com ${prova ? 'a prova e o gabarito definitivo' : 'o PDF da aula'}</p><div class="fila">${bt('iCopiar', prova ? 'prova' : '', 'Copiar prompt', 'pri')}${bt('iPrompt', prova ? 'prova' : '', 'Ver e editar')}</div><hr><p class="pq t3">O formato antigo, com as alternativas dentro do enunciado, também é aceito</p></aside></div>`;
     if (!prova) m.ler = escolherAssuntos(el.querySelector('#iAss'), m.ass);
 }
 const guardarAss = () => { const m = v.imp; if (m && m.ler && m.modo === 'assunto') m.ass = m.ler(); };
@@ -126,8 +127,7 @@ export function acoes(nav) {
             await K.aplicar([['questoes', registro(i.q, ass(n.ass[0]))]], 'Questão cadastrada'); v.nova = { ass: n.ass, enunciado: '', gabarito: '', banca: '', cargo: '', ano: '', comentarios: '' }; re(); window.scrollTo(0, 0);
         },
         iModo(el, b) { guardarAss(); v.imp.modo = b.dataset.v; v.imp.trocar = false; re(); }, iTirar() { guardarAss(); v.imp.arquivos = []; re(); }, iOutra() { v.imp = null; comecarImp(); re(); }, iVoltar() { v.imp.itens = null; re(); },
-        iCopiar(el, b) { return copiar(P.promptQuestoes() + (b.dataset.v ? P.PROMPT_PROVA : '')); },
-        iPrompt() { jan('Prompt para gerar o JSON', `<textarea name="t" class="codigo" rows="16" aria-label="Texto do prompt">${esc(P.promptQuestoes())}</textarea><div class="fila" style="margin-top:12px"><button type="button" class="bt liso" id="orig">Voltar ao original</button></div>`, async (f) => { await P.guardarPrompt(f.t.value.trim()); recado('Prompt salvo'); }, (c) => { c.querySelector('#orig').onclick = () => { c.querySelector('textarea').value = P.PROMPT_QUESTOES; }; }); },
+        iCopiar(el, b) { return copiar(P.paraCopiar(b.dataset.v || 'questoes')); }, iPrompt(el, b) { editarDoSistema(b.dataset.v || 'questoes'); },
         iVer() {
             guardarAss(); const m = v.imp; if (m.modo === 'assunto' && m.ass.length !== 1) return recado(m.ass.length ? 'Escolha um assunto só' : 'Escolha o assunto das questões');
             const brutos = [], erros = []; [...m.arquivos, ...(m.texto.trim() ? [{ nome: 'texto colado', texto: m.texto }] : [])].forEach(a => { try { brutos.push(...K.textoJson(a.texto)); } catch (e) { erros.push(a.nome); } });

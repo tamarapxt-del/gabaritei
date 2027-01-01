@@ -143,3 +143,5 @@ a.bt.mini{white-space:normal;text-align:left;max-width:100%;padding-top:6px;padd
 @media(max-width:760px){#rapida{flex-wrap:wrap}#rapida input:first-child{flex:1 1 100%}#rapida input[type=date]{flex:1;width:auto}}
 .abre-a span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;max-height:none}@media(max-width:760px){.cab>.bt:only-of-type{margin-left:auto}}
 .oculto{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}label.bt{cursor:pointer}label.bt:focus-within{outline:2px solid var(--mar);outline-offset:2px}#aviso:empty{display:none}
+.nums .da-nota{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}.nums .da-nota select{min-height:0;height:20px;padding:0 20px 0 0;border:0;border-radius:4px;background-color:transparent;background-position:right 2px center;background-size:13px;font-size:14px;line-height:20px;color:var(--tx);max-width:150px;text-overflow:ellipsis;cursor:pointer}
+@media(max-width:760px){.nums .da-nota select{height:32px;max-width:100%;font-size:16px}}

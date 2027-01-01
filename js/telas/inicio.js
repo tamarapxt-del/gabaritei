@@ -11,15 +11,17 @@ const hojeIdx = () => (new Date().getDay() + 6) % 7;
 const visao = () => v.visao || (armazem.getItem('gabaritei_visao_dashboard_mode') === 'liquida' ? 'liquida' : 'padrao');
 const faltam = (data) => { const [a, m, d] = data.split('-').map(Number), h = new Date(); return Math.round((Date.UTC(a, m - 1, d) - Date.UTC(h.getFullYear(), h.getMonth(), h.getDate())) / 86400000); };
 
+// Concurso do cartão da nota: o que ela escolheu ou, sem escolha, o primeiro em foco com data de prova
+const daNota = () => { const f = C.concursosEmFoco(); return f.find(x => String(x.id) === String(armazem.getItem('gabnovo_concurso_nota'))) || f.find(x => x.data_prova) || f[0]; };
 function numeros() {
-    const t = C.tempo(v.p), d = C.desempenho(v.p, visao()), k = C.constancia(), c = C.concursosEmFoco().find(x => x.data_prova) || C.concursosEmFoco()[0];
+    const t = C.tempo(v.p), d = C.desempenho(v.p, visao()), k = C.constancia(), c = daNota();
     const diag = c && C.diagnostico(c.id), falta = c && c.data_prova ? faltam(c.data_prova) : null;
     const pts = visao() === 'liquida' ? `${num(d.pontos)} ${pl(d.pontos, 'ponto líquido', 'pontos líquidos')} em ${num(d.distintas)}` : `${num(d.certas)} de ${num(d.distintas)} ${pl(d.distintas, 'questão', 'questões')}`;
     return `<dl class="nums">
         <div><dt>Tempo ${ONDE[v.p.tipo]}</dt><dd>${min(t.total)}</dd><p>${v.p.tipo === 'hoje' ? '' : `${min(t.hojeMin)} hoje`}</p></div>
         <div><dt>Acerto ${ONDE[v.p.tipo]}</dt><dd>${d.tentativas ? d.pct + '%' : 'Sem questões'}</dd><p>${d.tentativas ? pts : 'Nenhuma respondida'}</p></div>
         <div><dt>Dias seguidos</dt><dd>${num(k.seguidos)}</dd><p>${k.seguidos && k.seguidos >= k.recorde ? 'É o seu recorde' : `Recorde: ${num(k.recorde)}`}</p></div>
-        ${c ? `<div><dt>Nota estimada, ${esc(c.nome)}</dt><dd>${nota(diag.grandTotalScoreEstimated)}</dd><p>${falta === null ? 'Sem data de prova' : falta === 0 ? 'A prova é hoje' : `Prova em ${num(falta)} ${pl(falta, 'dia', 'dias')}`}</p></div>` : '<div><dt>Nota estimada</dt><dd>Sem foco</dd><p>Marque um concurso em foco</p></div>'}
+        ${c ? `<div><dt class="da-nota">Nota estimada${C.concursosEmFoco().length > 1 ? `<select data-mu="concNota" aria-label="Concurso da nota estimada">${opcoes(C.concursosEmFoco().map(x => [x.id, x.nome]), c.id)}</select>` : `, ${esc(c.nome)}`}</dt><dd>${nota(diag.grandTotalScoreEstimated)}</dd><p>${falta === null ? 'Sem data de prova' : falta === 0 ? 'A prova é hoje' : `Prova em ${num(falta)} ${pl(falta, 'dia', 'dias')}`}</p></div>` : '<div><dt>Nota estimada</dt><dd>Sem foco</dd><p>Marque um concurso em foco</p></div>'}
     </dl>`;
 }
 function hoje() {
@@ -115,6 +117,7 @@ export const mudancas = {
     de(el, s) { v.p = { ...v.p, de: s.value }; ['numeros', 'sessoes', 'desempenho'].forEach(n => parte(el, n)); },
     ate(el, s) { v.p = { ...v.p, ate: s.value }; ['numeros', 'sessoes', 'desempenho'].forEach(n => parte(el, n)); },
     visao(el, s) { v.visao = s.value; parte(el, 'numeros'); parte(el, 'desempenho'); },
+    async concNota(el, s) { await armazem.setItem('gabnovo_concurso_nota', s.value); parte(el, 'numeros'); const n = el.querySelector('[data-mu=concNota]'); if (n) n.focus(); },
     grupo(el, s) { v.grupo = s.value; parte(el, 'evolucao'); },
     materia(el, s) { v.materia = s.value; parte(el, 'evolucao'); }
 };
