@@ -26,7 +26,7 @@ function hoje() {
     const nomeDe = (x) => x.tipo === 'atividade' ? x.l.nome : x.g ? x.g.nome : '';
     const aulas = i ? C.aulasDoItem(i) : [];
     const ass = (id) => C.porId('assuntos').get(Number(id));
-    const linha = (tipo, n, un, titulo, det, acao, tela) => `<article class="linha"><div><p class="pq t2">${tipo} <span class="t3">· ${n ? `${num(n)} ${un}` : 'em dia'}</span></p><h3>${esc(titulo)}</h3><p class="pq t3">${esc(det)}</p></div>${n ? `<button type="button" class="bt" data-ir="${tela}">${acao}</button>` : ''}</article>`;
+    const linha = (tipo, n, un, titulo, det, acao, sub) => `<article class="linha"><div><p class="pq t2">${tipo} <span class="t3">· ${n ? `${num(n)} ${un}` : 'em dia'}</span></p><h3>${esc(titulo)}</h3><p class="pq t3">${esc(det)}</p></div>${n ? `<button type="button" class="bt" data-ir="revisar" data-sub="${sub}">${acao}</button>` : ''}</article>`;
     const q0 = q.lista[0], e0 = e[0], t0 = t[0], a0 = q0 && ass(q0.assunto_id);
     return `<section class="sec"><h2 style="font-size:22px;line-height:30px;margin-bottom:16px">Hoje</h2><div class="hoje">
         <article class="cartao"><p class="tarja"><span class="logo p"></span>${!i ? 'Ciclo' : i.tipo === 'atividade' ? 'Atividade da vez no Ciclo' : 'Aula da vez no Ciclo'}</p>
@@ -35,9 +35,9 @@ function hoje() {
             <div class="fila" style="margin-top:auto"><button type="button" class="bt pri" data-ir="estudar">Estudar</button></div>
             ${c.proximos.length ? `<p class="pq t3" style="padding-top:16px;border-top:1px solid var(--lin)">Depois: ${esc(c.proximos.map(nomeDe).join(', '))}</p>` : ''}` : '<p class="t2">Nada na fila do Ciclo</p>'}</article>
         <div class="cartao linhas">
-            ${linha('Questões', q.questoes, 'na fila', a0 ? `${C.nomeMateria(a0.materia_id)}: ${C.nomeAssunto(a0)}` : 'Nenhuma revisão para hoje', a0 ? `Nível ${a0.nivel_revisao || 1}, sessão de ${q.sessao} questões` : '', 'Responder', 'revisar')}
-            ${linha('Erros', e.length, 'na fila', e0 ? `${C.nomeMateria((e0.a || {}).materia_id)}: ${C.nomeAssunto(e0.a)}` : 'Nenhum erro para rever', e0 ? [`Etapa ${e0.e.nivel_revisao || 1}`, e0.e.tipo_erro].filter(Boolean).join(', ') : '', 'Rever', 'revisar')}
-            ${linha('Revisão teórica', t.length, 'na fila', t0 ? `${C.nomeMateria(t0.a.materia_id)}: ${C.nomeAssunto(t0.a)}` : 'Nenhuma teoria para hoje', t0 ? (t0.taxa === null ? 'Sem questões respondidas' : `${Math.round(t0.taxa)}% de acerto`) : '', 'Ler resumo', 'revisar')}
+            ${linha('Questões', q.questoes, 'na fila', a0 ? `${C.nomeMateria(a0.materia_id)}: ${C.nomeAssunto(a0)}` : 'Nenhuma revisão para hoje', a0 ? `Nível ${a0.nivel_revisao || 1}, sessão de ${q.sessao} questões` : '', 'Responder', 'questoes')}
+            ${linha('Erros', e.length, 'na fila', e0 ? `${C.nomeMateria((e0.a || {}).materia_id)}: ${C.nomeAssunto(e0.a)}` : 'Nenhum erro para rever', e0 ? [`Etapa ${e0.e.nivel_revisao || 1}`, e0.e.tipo_erro].filter(Boolean).join(', ') : '', 'Rever', 'erros')}
+            ${linha('Revisão teórica', t.length, 'na fila', t0 ? `${C.nomeMateria(t0.a.materia_id)}: ${C.nomeAssunto(t0.a)}` : 'Nenhuma teoria para hoje', t0 ? (t0.taxa === null ? 'Sem questões respondidas' : `${Math.round(t0.taxa)}% de acerto`) : '', 'Ler resumo', 'teoria')}
         </div></div></section>`;
 }
 function metas() {

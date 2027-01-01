@@ -2,9 +2,10 @@ import { preferencia } from './config.js';
 import * as dados from './dados.js';
 import { esc, ic, recado, fecharTudo, janela } from './ui.js';
 import * as inicio from './telas/inicio.js';
+import * as revisar from './telas/revisar.js';
 
 const ATUAL = '../';
-const TELAS = { inicio };
+const TELAS = { inicio, revisar };
 const MENU = [['inicio', 'Início', 'inicio'], ['estudar', 'Estudar', 'estudar'], ['revisar', 'Revisar', 'revisar'], ['praticar', 'Praticar', 'praticar'], ['diagnostico', 'Diagnóstico', 'diagnostico'], ['biblioteca', 'Biblioteca', 'biblioteca'], ['tarefas', 'Tarefas e anotações', 'tarefas'], ['config', 'Configurações', 'config']];
 const BAIXO = [['inicio', 'Início', 'inicio'], ['praticar', 'Aleatórias', 'aleatorias'], ['tarefas', 'Tarefas', 'tarefas'], ['diagnostico', 'Diagnóstico', 'diagnostico']];
 const raiz = document.getElementById('raiz');
@@ -36,11 +37,13 @@ function tela() {
     const t = TELAS[atual];
     if (!t) { el.innerHTML = `<header class="cab"><h1>${nomeDa(atual)}</h1></header><p class="t2" style="margin-bottom:16px">Esta tela ainda está sendo construída. Por enquanto, use a do sistema atual</p><a class="bt pri" href="${ATUAL}">Abrir o sistema atual</a>`; return; }
     const ini = performance.now();
-    try { t.desenhar(el); } catch (e) { console.error(e); el.innerHTML = `<p class="vazio">Não consegui montar esta tela. O sistema atual continua funcionando</p><p class="pq t3">${esc(e.message)}</p>`; }
+    const falhou = (e) => { console.error(e); el.innerHTML = `<p class="vazio">Não consegui montar esta tela. O sistema atual continua funcionando</p><p class="pq t3">${esc(e.message)}</p>`; };
+    try { const r = t.desenhar(el); if (r && r.catch) r.catch(falhou); } catch (e) { falhou(e); }
     window.__tempoDaTela = Math.round(performance.now() - ini);
 }
-function ir(id) {
+function ir(id, sub) {
     fecharTudo();
+    if (sub && TELAS[id] && TELAS[id].abrir) TELAS[id].abrir(sub);
     atual = MENU.some(m => m[0] === id) ? id : 'inicio';
     if (location.hash.slice(1) !== atual) history.pushState(null, '', '#' + atual);
     casca(); window.scrollTo(0, 0);
@@ -55,13 +58,20 @@ const GERAIS = {
 };
 document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-ir],[data-ac]'); if (!b) return;
-    if (b.dataset.ir) return ir(b.dataset.ir);
+    if (b.dataset.ir) return ir(b.dataset.ir, b.dataset.sub);
     const a = b.dataset.ac, t = TELAS[atual];
-    if (GERAIS[a]) GERAIS[a](); else if (t && t.acoes[a]) t.acoes[a](document.getElementById('tela'), b);
+    if (GERAIS[a]) GERAIS[a](); else if (t && t.acoes[a]) avisar(t.acoes[a](document.getElementById('tela'), b));
 });
+// Dentro da questão
+const avisar = (p) => { if (p && p.catch) p.catch(e => { console.error(e); recado('Não consegui fazer isso. Tente de novo'); }); };
+const daTela = (fn, no) => { const t = TELAS[atual]; if (t && t[fn] && document.getElementById('tela').contains(no)) avisar(t[fn](no)); };
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (b) daTela('clique', b); });
+document.addEventListener('submit', (e) => { const f = e.target.closest('[data-q-erro]'); if (f) { e.preventDefault(); daTela('enviar', f); } });
+document.addEventListener('input', (e) => { if (e.target.matches('[data-q-ras],[data-obs],[data-t]')) daTela('digitar', e.target); });
+document.addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('details[data-va]')) daTela('dobrar', e.target); }, true);
 document.addEventListener('change', (e) => {
     const m = e.target.dataset && e.target.dataset.mu, t = TELAS[atual];
-    if (m && t && t.mudancas[m]) t.mudancas[m](document.getElementById('tela'), e.target);
+    if (m && t && t.mudancas[m]) avisar(t.mudancas[m](document.getElementById('tela'), e.target));
 });
 dados.aoMudarDados((nomes) => {
     if (!pronto) return;

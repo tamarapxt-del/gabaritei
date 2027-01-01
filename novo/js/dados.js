@@ -6,8 +6,10 @@ export const COLECOES = ['concursos', 'materias', 'concurso_materia', 'assuntos'
     'historico_tentativas', 'tarefas', 'insights', 'concurso_pesos', 'simulados', 'planejamento_materias', 'planejamento_aulas',
     'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config', 'config_usuario', 'anotacoes_gerais', 'prompts_salvos'];
 
+// Coleções que só existem no sistema novo. Ficam na área própria, nunca junto dos dados do sistema em uso.
+export const PROPRIAS = ['sessoes'];
 export const D = {};
-COLECOES.forEach(n => { D[n] = []; });
+[...COLECOES, ...PROPRIAS].forEach(n => { D[n] = []; });
 export const estado = { uid: null, versao: 0, avisos: [], origem: '' };
 const ouvintes = new Set();
 export const aoMudarDados = (fn) => { ouvintes.add(fn); return () => ouvintes.delete(fn); };
@@ -68,16 +70,16 @@ let mapas = {}, ate = {};
 // O que ela fizer aqui durante a construção fica guardado só neste aparelho, por cima dos dados lidos.
 const locais = new Map();
 function montar(nome) {
-    const m = new Map(mapas[nome]);
+    const m = new Map(mapas[nome] || []);
     locais.forEach((v, k) => { const i = k.indexOf('|'); if (k.slice(0, i) !== nome) return; const id = v.id; if (v.valor === null) m.delete(id); else m.set(id, v.valor); });
     D[nome] = [...m.values()];
 }
-function publicar(nomes) {
+function publicar(nomes, quieto) {
     nomes.forEach(montar);
     armazem.usar(D.config_usuario.find(r => r.id === 1));
     usarDados(D);
     estado.versao++;
-    ouvintes.forEach(fn => fn(nomes));
+    if (!quieto) ouvintes.forEach(fn => fn(nomes));
 }
 
 export async function abrir(uid, nuvem, aviso) {
@@ -90,7 +92,7 @@ export async function abrir(uid, nuvem, aviso) {
     if (c) {
         estado.origem = minha ? 'propria' : 'aparelho';
         mapas = c.mapas; ate = c.ate;
-        publicar(COLECOES);
+        publicar([...COLECOES, ...PROPRIAS]);
         atualizar(uid, nuvem, minha).catch(e => { console.warn('[atualizar]', e); estado.avisos = ['semconexao']; ouvintes.forEach(fn => fn([])); });
         return true;
     }
@@ -101,7 +103,7 @@ export async function abrir(uid, nuvem, aviso) {
         mapas[n] = new Map(r.regs.map(x => [x.id, x])); ate[n] = r.ate;
         aviso(++feitas, COLECOES.length);
     }));
-    publicar(COLECOES);
+    publicar([...COLECOES, ...PROPRIAS]);
     (async () => { for (const n of COLECOES) await guardarPropria(n, mapas[n], ate[n]); })().catch(e => console.warn('[guardar]', e));
     return true;
 }
@@ -132,19 +134,31 @@ async function atualizar(uid, nuvem, guardar) {
     if (mudaram.length) publicar(mudaram); else ouvintes.forEach(fn => fn([]));
 }
 
-const guardarLocal = async (chave, r) => {
-    locais.set(chave, r);
-    const tx = proprio.transaction('local', 'readwrite'); tx.objectStore('local').put(r, chave); await fim(tx);
-};
-export async function gravar(nome, registro) {
-    const r = Object.assign({}, registro);
-    if (r.id === undefined) r.id = D[nome].reduce((m, x) => Math.max(m, Number(x.id) || 0), 0) + 1;
-    await guardarLocal(nome + '|' + r.id, { chave: nome + '|' + r.id, id: r.id, valor: r });
-    publicar([nome]);
-    return r;
+// Grava várias mudanças de uma vez. Cada item: [coleção, registro] ou [coleção, id, null] para excluir.
+// quieto: não redesenha a tela, para não atrapalhar quem está respondendo.
+export async function lote(itens, quieto) {
+    const maior = {}, feitos = [], nomes = new Set();
+    itens.forEach(it => {
+        const nome = it[0]; nomes.add(nome);
+        let id, valor = null;
+        if (it.length === 3 && it[2] === null) id = it[1];
+        else {
+            valor = Object.assign({}, it[1]);
+            if (valor.id === undefined) { if (maior[nome] === undefined) maior[nome] = D[nome].reduce((m, x) => Math.max(m, Number(x.id) || 0), 0); valor.id = ++maior[nome]; }
+            id = valor.id;
+        }
+        const r = { chave: nome + '|' + id, id, valor };
+        locais.set(r.chave, r); feitos.push(r);
+    });
+    publicar([...nomes], quieto);
+    const tx = proprio.transaction('local', 'readwrite'), loja = tx.objectStore('local');
+    feitos.forEach(r => loja.put(r, r.chave));
+    await fim(tx);
+    return feitos.map(r => r.valor);
 }
-export async function excluir(nome, id) { await guardarLocal(nome + '|' + id, { chave: nome + '|' + id, id, valor: null }); publicar([nome]); }
-export const quantosLocais = () => locais.size;
+export const gravar = async (nome, registro, quieto) => (await lote([[nome, registro]], quieto))[0];
+export const excluir = (nome, id, quieto) => lote([[nome, id, null]], quieto);
+export const quantosLocais = () => [...locais.keys()].filter(k => !k.startsWith('sessoes|')).length;
 export async function descartarLocais() {
     const nomes = [...new Set([...locais.keys()].map(k => k.split('|')[0]))];
     locais.clear();

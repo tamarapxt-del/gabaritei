@@ -1,4 +1,4 @@
-// Regras de cálculo copiadas do sistema em uso (versão 52abcbf), sem alteração, para dar o mesmo resultado.
+// Regras de cálculo copiadas do sistema em uso (versão 1daac7f), sem alteração, para dar o mesmo resultado.
 // Gerado por ferramenta. Não editar à mão.
 import { armazem } from './config.js';
 const window = {};
@@ -1070,7 +1070,224 @@ const getEvolucaoPctConfig = () => {
     let p = parseInt(armazem.getItem('config_pct_acerto_evoluir'), 10);
     return (isNaN(p) || p <= 0) ? 60 : p;
 };
-Object.assign(window, { lerVezDoCiclo, getRootMateriaGeralId, criarFiltroMateriaTeste, chaveNoCiclo, getTodayStr, concursoEncerrado, getConcursosFocoIdsAtivos, compararConcursosPorOrdem, criarLeitorDeConcursos, criarLeitorDeMateriaNoEdital, CICLO_FASE_SEM_EDITAL, CICLO_FASE_AULAS, linksDoAssunto, cicloLerNomeLink, chaveAssunto, cicloMapaDeLinks, cicloInfoAula, cicloAssuntosDaAula, criarLeitorDeEspera, assuntoAEstudar, nomeNoCiclo, cicloFaixa, cicloTipo, MATERIA_DISCURSIVA, cicloOrdemNatural, idsEstudarAntes, cadeiaEstudarAntes, assuntoEmFechamento, nomeCompletoAssunto, getTamanhoCicloAtivo, cicloAulaAvulsa, montarCiclo, cicloItemDaVez, cicloEscolherMateria, cicloAcertarVez, getCicloIntervaloDiscursiva, cicloProximaVez, getCicloIntervaloAtividade, nomeNaMateria, cicloDois, cicloTituloItem, getL1MateriaId, getUnifiedL1MapForConcurso, lerIncidencia, incidenciaDeQuemFalta, partesPorIncidencia, MIN_QUESTOES_ACERTO_ASSUNTO, aproveitamentoDaMateria, getConcursoDiagnostics, calcularEditalEstudado, getConcursoLinkedSubjects, assuntosPermitidosPeloFoco, leitorDeConcursosDaTela, isMateriaHibernated, tentativaCerta, tentativaErrada, diaLocal, addDaysToLocalStr, getFullSubassuntoName, getIntervaloComPeso, getTeoricaIntervals, criarLeitorDeIncidencia, revisaoMuitoVencida, criarPesoDaMateria, getSessaoQtdConfig, getWeekRangeWithOffset, isDateInWeekWithOffset, _evolucaoChaveSemana, _evolucaoFormatarChave, getCustomStudyCategories, getErrorTypes, getEvolucaoPctConfig });
+const ERR_ETAPAS_PADRAO = { 1: 1, 2: 7, 3: 15, 4: 30, 5: 60 };
+const getErrorIntervals = () => {
+    const n = (x, d) => { const v = parseInt(x, 10); return v > 0 ? v : d; };
+    try {
+        const v2 = armazem.getItem('config_intervals_errors_v2');
+        if (v2) {
+            const o = JSON.parse(v2);
+            return { 1: n(o[1], 1), 2: n(o[2], 7), 3: n(o[3], 15), 4: n(o[4], 30), 5: n(o[5], 60) };
+        }
+        const antigo = armazem.getItem('config_intervals_errors');
+        if (antigo) {
+            const o = JSON.parse(antigo);
+            if (Array.isArray(o)) return { 1: n(o[0], 1), 2: n(o[1], 7), 3: n(o[2], 15), 4: n(o[3], 30), 5: n(o[4], 60) };
+            return { 1: 1, 2: n(o[1], 7), 3: n(o[2], 15), 4: n(o[3], 30), 5: n(o[4], 60) };
+        }
+    } catch (e) { /* configuração corrompida: usa o padrão */ }
+    return { ...ERR_ETAPAS_PADRAO };
+};
+const diasEtapa1Erro = () => getErrorIntervals()[1] || 1;
+const getRevisionIntervals = () => {
+    const saved = armazem.getItem('config_intervals_revision');
+    if (saved) return JSON.parse(saved);
+    return { 1: 1, 2: 7, 3: 15, 4: 30, 5: 60 };
+};
+const RM_TIPO = 'revisao_materia';
+const rmEhL1 = (m) => m.nivel === 1 || m.nivel === "1" || !m.parent_id || m.parent_id === null || m.parent_id === "null" || m.parent_id === 0 || m.parent_id === "0" || m.parent_id === "undefined" || m.nivel === undefined;
+const rmCalcular = (d) => {
+    const activeFocusIds = getConcursosFocoIdsAtivos();
+    const baseInterval = parseInt(armazem.getItem('gabaritei_cfg_manutencao_intervalo') || "60", 10);
+    const useAlgoFoco = armazem.getItem('gabaritei_cfg_manutencao_algoritmo_foco') !== "0";
+    const todayStr = getTodayStr();
+    const { materias, cmList, cpList, assuntos, simulados } = d;
+
+    let totalFocusWeights = 0;
+    const focusWeightsMap = {};
+    cpList.forEach(p => {
+        const cId = parseInt(p.concurso_id, 10);
+        const mId = parseInt(p.materia_id, 10);
+        const pVal = parseFloat(p.peso || 0);
+        if (activeFocusIds.includes(cId) && !isNaN(mId) && !isNaN(pVal) && pVal > 0) {
+            focusWeightsMap[mId] = (focusWeightsMap[mId] || 0) + pVal;
+            totalFocusWeights += pVal;
+        }
+    });
+
+    const concluidas = simulados.filter(s => s.tipo === RM_TIPO && s.status === 'concluido');
+    const emAndamento = simulados.filter(s => s.tipo === RM_TIPO && s.status === 'em_andamento');
+    const rows = [];
+
+    materias.filter(rmEhL1).forEach(m => {
+        const mId = Number(m.id);
+        const eligible = assuntos.filter(a => {
+            const aMatIds = [a.materia_id, a.materia_l1_id, a.materia_l2_id, a.materia_l3_id, a.materia_l4_id]
+                .filter(id => id !== null && id !== undefined && id !== "").map(id => Number(id));
+            const pertence = aMatIds.includes(mId) || (typeof getRootMateriaGeralId === 'function' ? getRootMateriaGeralId(a.materia_id || a.materia_l1_id, materias) === mId : false);
+            if (!pertence) return false;
+            if (activeFocusIds.length === 0) return true;
+            return activeFocusIds.some(cId => {
+                const cmMatched = cmList.filter(cm => Number(cm.concurso_id) === cId);
+                if (cmMatched.length === 0) return !!(focusWeightsMap[mId] && focusWeightsMap[mId] > 0);
+                if (cmMatched.some(cm => Number(cm.assunto_id) === Number(a.id))) return true;
+                const temVinculoAssunto = cmMatched.some(cm => cm.assunto_id && (Number(cm.materia_id) === mId || aMatIds.includes(Number(cm.materia_id))));
+                if (temVinculoAssunto) {
+                    return cmMatched.some(cm => {
+                        if (cm.assunto_id && Number(cm.assunto_id) === Number(a.id)) return true;
+                        if (!cm.assunto_id && cm.materia_id && Number(cm.materia_id) !== mId && aMatIds.includes(Number(cm.materia_id))) return true;
+                        return false;
+                    });
+                }
+                return cmMatched.some(cm => Number(cm.materia_id) === mId || aMatIds.includes(Number(cm.materia_id)));
+            });
+        });
+        if (eligible.length === 0) return;
+
+        let interval = baseInterval;
+        if (useAlgoFoco && totalFocusWeights > 0 && focusWeightsMap[mId] !== undefined) {
+            const ratio = (focusWeightsMap[mId] || 0) / totalFocusWeights;
+            const avgRatio = 1 / Math.max(1, Object.keys(focusWeightsMap).length);
+            if (ratio >= 2 * avgRatio) interval = Math.round(baseInterval * 0.5);
+            else if (ratio >= 1.2 * avgRatio) interval = Math.round(baseInterval * 0.75);
+            else if (ratio <= 0.5 * avgRatio) interval = Math.round(baseInterval * 1.35);
+        }
+        interval = Math.max(15, Math.min(120, interval));
+
+        // J39: a data digitada vale mais. Sem ela, a matéria conclui sozinha quando não sobra assunto a estudar
+        // nos concursos foco, no dia em que o último foi concluído. É calculada, não gravada.
+        const faltam = eligible.filter(assuntoAEstudar).length;
+        const digitada = (m.data_conclusao_teoria || "").trim();
+        const automatica = digitada || faltam ? "" : eligible.map(a => String(a.data_primeiro_estudo || a.data_cadastro || "").slice(0, 10)).sort().pop() || "";
+        const concl = digitada || automatica;
+        const temConcl = concl !== "";
+        let ultimaRev = "";
+        concluidas.filter(s => Number(s.materia_id) === mId).forEach(s => {
+            const dt = String(s.data_conclusao || s.data_inicio || "").split('T')[0];
+            if (dt > ultimaRev) ultimaRev = dt;
+        });
+        let ref = concl;
+        if (ultimaRev && (!ref || ultimaRev > ref)) ref = ultimaRev;
+        let manual = (m.data_proxima_varredura_manual || "").trim();
+        if (automatica && manual <= automatica) manual = ""; // prazo de antes da conclusão não vale mais
+        const proxima = temConcl ? (manual || addDaysToLocalStr(ref, interval)) : null;
+        const vencida = temConcl && todayStr >= proxima;
+        const pausada = emAndamento.find(s => Number(s.materia_id) === mId) || null;
+        const subs = pausada ? (pausada.subassuntos || []) : [];
+
+        rows.push({
+            materia_id: mId,
+            materia_nome: m.nome,
+            subassuntos_foco: eligible,
+            n_sub: eligible.length,
+            interval, temConcl, concl, automatica: automatica !== "", faltam, ref, proxima, vencida,
+            pausada,
+            pausadaFeitos: subs.filter(s => s.estado !== 'pendente').length,
+            pausadaTotal: subs.length
+        });
+    });
+
+    rows.sort((a, b) => {
+        const rank = (r) => r.pausada ? -1 : r.vencida ? 0 : (r.temConcl ? 1 : 2);
+        const ra = rank(a), rb = rank(b);
+        if (ra !== rb) return ra - rb;
+        if (ra < 2 && a.proxima !== b.proxima) return (a.proxima || '9') < (b.proxima || '9') ? -1 : 1;
+        return String(a.materia_nome).localeCompare(String(b.materia_nome), 'pt-BR', { sensitivity: 'base' });
+    });
+    return { rows, historico: concluidas };
+};
+const rmNumeroInicial = (nome) => {
+    const mm = String(nome || '').trim().match(/^(\d+(?:\.\d+)*)/);
+    return mm ? mm[1].split('.').map(Number) : null;
+};
+const rmCompararSub = (a, b) => {
+    const na = rmNumeroInicial(a.nome), nb = rmNumeroInicial(b.nome);
+    if (na && nb) {
+        for (let i = 0; i < Math.max(na.length, nb.length); i++) {
+            const d = (na[i] ?? -1) - (nb[i] ?? -1);
+            if (d) return d;
+        }
+        return String(a.nome).localeCompare(String(b.nome), 'pt-BR', { numeric: true, sensitivity: 'base' });
+    }
+    if (na) return -1;
+    if (nb) return 1;
+    return String(a.nome).localeCompare(String(b.nome), 'pt-BR', { numeric: true, sensitivity: 'base' });
+};
+const parseHtmlSummaries = (htmlText) => {
+    if (!htmlText) return [];
+    const regex = /<!--\s*RESUMO:\s*([^-]+?)\s*-->/gi;
+    let match;
+    const markers = [];
+    while ((match = regex.exec(htmlText)) !== null) {
+        markers.push({
+            title: match[1].trim(),
+            index: match.index,
+            length: match[0].length
+        });
+    }
+    if (markers.length === 0) {
+        const regexAlt = /\[\s*RESUMO:\s*([^\]]+?)\s*\]/gi;
+        while ((match = regexAlt.exec(htmlText)) !== null) {
+            markers.push({
+                title: match[1].trim(),
+                index: match.index,
+                length: match[0].length
+            });
+        }
+    }
+    if (markers.length === 0) {
+        return [{ title: "Resumo Geral", html: htmlText }];
+    }
+    const summaries = [];
+    for (let i = 0; i < markers.length; i++) {
+        const start = markers[i].index + markers[i].length;
+        const end = (i + 1 < markers.length) ? markers[i + 1].index : htmlText.length;
+        summaries.push({
+            title: markers[i].title,
+            html: htmlText.substring(start, end).trim()
+        });
+    }
+    return summaries;
+};
+const CSS_ADAPTACAO_RESUMO = `
+    .page-container, .main-container, .infografia-container { width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; }
+    table { display: block !important; overflow-x: auto !important; max-width: 100% !important; -webkit-overflow-scrolling: touch; }
+    @media (max-width: 767px) {
+        [class*="grid"], [class*="split-screen"], [class*="bento"] { display: block !important; }
+        [class*="grid"] > *, [class*="split-screen"] > *, [class*="bento"] > * { width: 100% !important; max-width: 100% !important; margin-bottom: 0.75rem; }
+    }
+    @media (max-width: 639px) {
+        body, body * { text-align: left !important; }
+        table::before { content: "↔ Deslize a tabela para o lado para ver mais colunas"; display: block; font-size: 0.65rem; color: #6b7280; margin-bottom: 0.35rem; }
+    }`;
+const montarDocumentoResumo = (html) => {
+    const meta = '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">';
+    const adapt = '<style id="gab-adaptacao">' + CSS_ADAPTACAO_RESUMO + '</style>';
+    const ehDocumentoCompleto = /<html[\s>]|<head[\s>]|<body[\s>]/i.test(html);
+    if (!ehDocumentoCompleto) {
+        return '<!DOCTYPE html><html><head>' + meta + adapt + '</head><body style="margin:0;padding:16px;">' + html + '</body></html>';
+    }
+    let doc = html;
+    if (/<head[^>]*>/i.test(doc)) {
+        doc = doc.replace(/<head[^>]*>/i, (m) => m + meta);
+    } else {
+        doc = doc.replace(/<html[^>]*>/i, (m) => m + '<head>' + meta + '</head>');
+    }
+    if (/<\/head>/i.test(doc)) return doc.replace(/<\/head>/i, adapt + '</head>');
+    return adapt + doc;
+};
+const getMetaErrosDia = () => { const n = parseInt(armazem.getItem('config_meta_erros_dia'), 10); return n > 0 ? n : 10; };
+const textoAtrasoRevisao = (dateStr) => {
+    if (!dateStr) return { texto: '', atrasada: false };
+    const [ya, ma, da] = String(dateStr).split('-').map(Number);
+    const [yh, mh, dh] = getTodayStr().split('-').map(Number);
+    if (!ya || !yh) return { texto: '', atrasada: false };
+    const dias = Math.round((Date.UTC(yh, mh - 1, dh) - Date.UTC(ya, ma - 1, da)) / 86400000);
+    if (dias > 0) return { texto: `Atrasada há ${dias} dia${dias === 1 ? '' : 's'}`, atrasada: true };
+    if (dias === 0) return { texto: 'Vence hoje', atrasada: false };
+    return { texto: '', atrasada: false };
+};
+Object.assign(window, { lerVezDoCiclo, getRootMateriaGeralId, criarFiltroMateriaTeste, chaveNoCiclo, getTodayStr, concursoEncerrado, getConcursosFocoIdsAtivos, compararConcursosPorOrdem, criarLeitorDeConcursos, criarLeitorDeMateriaNoEdital, CICLO_FASE_SEM_EDITAL, CICLO_FASE_AULAS, linksDoAssunto, cicloLerNomeLink, chaveAssunto, cicloMapaDeLinks, cicloInfoAula, cicloAssuntosDaAula, criarLeitorDeEspera, assuntoAEstudar, nomeNoCiclo, cicloFaixa, cicloTipo, MATERIA_DISCURSIVA, cicloOrdemNatural, idsEstudarAntes, cadeiaEstudarAntes, assuntoEmFechamento, nomeCompletoAssunto, getTamanhoCicloAtivo, cicloAulaAvulsa, montarCiclo, cicloItemDaVez, cicloEscolherMateria, cicloAcertarVez, getCicloIntervaloDiscursiva, cicloProximaVez, getCicloIntervaloAtividade, nomeNaMateria, cicloDois, cicloTituloItem, getL1MateriaId, getUnifiedL1MapForConcurso, lerIncidencia, incidenciaDeQuemFalta, partesPorIncidencia, MIN_QUESTOES_ACERTO_ASSUNTO, aproveitamentoDaMateria, getConcursoDiagnostics, calcularEditalEstudado, getConcursoLinkedSubjects, assuntosPermitidosPeloFoco, leitorDeConcursosDaTela, isMateriaHibernated, tentativaCerta, tentativaErrada, diaLocal, addDaysToLocalStr, getFullSubassuntoName, getIntervaloComPeso, getTeoricaIntervals, criarLeitorDeIncidencia, revisaoMuitoVencida, criarPesoDaMateria, getSessaoQtdConfig, getWeekRangeWithOffset, isDateInWeekWithOffset, _evolucaoChaveSemana, _evolucaoFormatarChave, getCustomStudyCategories, getErrorTypes, getEvolucaoPctConfig, ERR_ETAPAS_PADRAO, getErrorIntervals, diasEtapa1Erro, getRevisionIntervals, RM_TIPO, rmEhL1, rmCalcular, rmNumeroInicial, rmCompararSub, parseHtmlSummaries, CSS_ADAPTACAO_RESUMO, montarDocumentoResumo, getMetaErrosDia, textoAtrasoRevisao });
 export function usarDados(D) { globalConcursosCache = D.concursos; globalPesosCache = D.concurso_pesos; globalConcursoMateriaCache = D.concurso_materia; }
 export function usarCiclo(c) { cicloDados = c; }
-export { lerVezDoCiclo, getRootMateriaGeralId, criarFiltroMateriaTeste, chaveNoCiclo, getTodayStr, concursoEncerrado, getConcursosFocoIdsAtivos, compararConcursosPorOrdem, criarLeitorDeConcursos, criarLeitorDeMateriaNoEdital, CICLO_FASE_SEM_EDITAL, CICLO_FASE_AULAS, linksDoAssunto, cicloLerNomeLink, chaveAssunto, cicloMapaDeLinks, cicloInfoAula, cicloAssuntosDaAula, criarLeitorDeEspera, assuntoAEstudar, nomeNoCiclo, cicloFaixa, cicloTipo, MATERIA_DISCURSIVA, cicloOrdemNatural, idsEstudarAntes, cadeiaEstudarAntes, assuntoEmFechamento, nomeCompletoAssunto, getTamanhoCicloAtivo, cicloAulaAvulsa, montarCiclo, cicloItemDaVez, cicloEscolherMateria, cicloAcertarVez, getCicloIntervaloDiscursiva, cicloProximaVez, getCicloIntervaloAtividade, nomeNaMateria, cicloDois, cicloTituloItem, getL1MateriaId, getUnifiedL1MapForConcurso, lerIncidencia, incidenciaDeQuemFalta, partesPorIncidencia, MIN_QUESTOES_ACERTO_ASSUNTO, aproveitamentoDaMateria, getConcursoDiagnostics, calcularEditalEstudado, getConcursoLinkedSubjects, assuntosPermitidosPeloFoco, leitorDeConcursosDaTela, isMateriaHibernated, tentativaCerta, tentativaErrada, diaLocal, addDaysToLocalStr, getFullSubassuntoName, getIntervaloComPeso, getTeoricaIntervals, criarLeitorDeIncidencia, revisaoMuitoVencida, criarPesoDaMateria, getSessaoQtdConfig, getWeekRangeWithOffset, isDateInWeekWithOffset, _evolucaoChaveSemana, _evolucaoFormatarChave, getCustomStudyCategories, getErrorTypes, getEvolucaoPctConfig };
+export { lerVezDoCiclo, getRootMateriaGeralId, criarFiltroMateriaTeste, chaveNoCiclo, getTodayStr, concursoEncerrado, getConcursosFocoIdsAtivos, compararConcursosPorOrdem, criarLeitorDeConcursos, criarLeitorDeMateriaNoEdital, CICLO_FASE_SEM_EDITAL, CICLO_FASE_AULAS, linksDoAssunto, cicloLerNomeLink, chaveAssunto, cicloMapaDeLinks, cicloInfoAula, cicloAssuntosDaAula, criarLeitorDeEspera, assuntoAEstudar, nomeNoCiclo, cicloFaixa, cicloTipo, MATERIA_DISCURSIVA, cicloOrdemNatural, idsEstudarAntes, cadeiaEstudarAntes, assuntoEmFechamento, nomeCompletoAssunto, getTamanhoCicloAtivo, cicloAulaAvulsa, montarCiclo, cicloItemDaVez, cicloEscolherMateria, cicloAcertarVez, getCicloIntervaloDiscursiva, cicloProximaVez, getCicloIntervaloAtividade, nomeNaMateria, cicloDois, cicloTituloItem, getL1MateriaId, getUnifiedL1MapForConcurso, lerIncidencia, incidenciaDeQuemFalta, partesPorIncidencia, MIN_QUESTOES_ACERTO_ASSUNTO, aproveitamentoDaMateria, getConcursoDiagnostics, calcularEditalEstudado, getConcursoLinkedSubjects, assuntosPermitidosPeloFoco, leitorDeConcursosDaTela, isMateriaHibernated, tentativaCerta, tentativaErrada, diaLocal, addDaysToLocalStr, getFullSubassuntoName, getIntervaloComPeso, getTeoricaIntervals, criarLeitorDeIncidencia, revisaoMuitoVencida, criarPesoDaMateria, getSessaoQtdConfig, getWeekRangeWithOffset, isDateInWeekWithOffset, _evolucaoChaveSemana, _evolucaoFormatarChave, getCustomStudyCategories, getErrorTypes, getEvolucaoPctConfig, ERR_ETAPAS_PADRAO, getErrorIntervals, diasEtapa1Erro, getRevisionIntervals, RM_TIPO, rmEhL1, rmCalcular, rmNumeroInicial, rmCompararSub, parseHtmlSummaries, CSS_ADAPTACAO_RESUMO, montarDocumentoResumo, getMetaErrosDia, textoAtrasoRevisao };
