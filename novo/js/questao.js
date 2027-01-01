@@ -83,11 +83,11 @@ export function desenhar(item, q, o = {}) {
         return `<div class="alt-l"><button type="button" class="alt${marc ? ' marc' : ''}${ok ? ' ok' : ''}${er ? ' er' : ''}" data-q="op" data-v="${l}" aria-pressed="${marc}"${item.ver ? ' disabled' : ''}><span class="bol">${l}</span><span class="cont${r ? ' ris' : ''}" data-bl="${i + 1}">${html}</span></button>${s.tipo === 'me' ? `<button type="button" class="bt so liso" data-q="riscar" data-v="${l}" aria-label="${r ? 'Voltar' : 'Riscar'} a alternativa ${l}" title="${r ? 'Voltar' : 'Riscar'} a alternativa">${ic('tachar')}</button>` : ''}</div>`;
     };
     return `<article class="questao" data-questao="${item.id}">
-        <p class="pq t3">${[selo(q), rotuloStatus(q) + (q.vezes_feita ? `, ${q.vezes_feita} ${q.vezes_feita === 1 ? 'vez' : 'vezes'}` : '')].filter(Boolean).join(' · ')}${q.marcada_corrigir ? ' · <span class="neg">Marcada para corrigir</span>' : ''}</p>
+        <p class="pq t3">${[selo(q), o.prova ? '' : rotuloStatus(q) + (!o.prova && q.vezes_feita ? `, ${q.vezes_feita} ${q.vezes_feita === 1 ? 'vez' : 'vezes'}` : '')].filter(Boolean).join(' · ')}${q.marcada_corrigir ? ' · <span class="neg">Marcada para corrigir</span>' : ''}</p>
         <div class="cont enun" data-bl="0">${limpo(orig ? q.enunciado : s.texto.replace(/^\s*\d+\s*\.\s+(?=\()/, ''))}</div>
         <div class="fila marcar" role="toolbar" aria-label="Marcar o texto selecionado">${MARCAS.map(([v, t]) => `<button type="button" class="bt mini" data-q="marcar" data-v="${v}">${t}</button>`).join('')}${s.tipo ? `<button type="button" class="bt mini liso" data-q="original">${orig ? 'Separar alternativas' : 'Mostrar texto original'}</button>` : ''}</div>
         ${s.tipo === 'me' && !orig ? `<div class="alts">${s.alts.map((a, i) => alt('ABCDE'[i], limpo(a), i)).join('')}</div>` : s.tipo === 'me' ? `<div class="alts curtas">${s.alts.map((a, i) => alt('ABCDE'[i], '', i)).join('')}</div>` : s.tipo === 'ce' ? `<div class="alts duas-op">${alt('C', 'Certo', 0)}${alt('E', 'Errado', 1)}</div>` : ''}
-        ${item.ver ? '' : `<div class="fila"><button type="button" class="bt pri" data-q="ver">Ver gabarito</button></div>`}
+        ${item.ver || o.prova ? '' : `<div class="fila"><button type="button" class="bt pri" data-q="ver">Ver gabarito</button></div>`}
         <details class="ras"${item.ras ? ' open' : ''}><summary class="bt mini liso">Rascunho</summary><textarea rows="3" data-q-ras placeholder="Seu raciocínio, só para você">${esc(item.ras)}</textarea></details>
         ${item.ver ? `<div class="gab"><p><strong>Gabarito: ${esc(semTags(q.gabarito) || 'não informado').replace(/^gabarito\s*:\s*/i, '')}</strong></p>
             ${o.antes || ''}
@@ -95,7 +95,7 @@ export function desenhar(item, q, o = {}) {
             : `<div class="fila"><strong class="${acertou ? 'pos' : 'neg'}">${acertou ? 'Você acertou' : 'Você errou'}</strong>${acertou && !o.erro ? `<button type="button" class="bt mini" data-q="chute"${item.cad ? ' disabled' : ''}>${item.cad ? 'No Caderno de Erros' : 'Acertei no chute'}</button>` : ''}<button type="button" class="bt mini liso" data-q="julgar" data-v="${acertou ? 'Errado' : 'Correto'}">${acertou ? 'Na verdade, errei' : 'Na verdade, acertei'}</button></div>`}
             ${item.res === 'Errado' && !o.erro ? formErro(item) : ''}${o.rodape || ''}
             <div class="cont coment">${q.comentarios ? limpo(q.comentarios) : '<p class="t3">Sem comentário cadastrado</p>'}</div></div>` : ''}
-        <div class="fila">${item.res || item.ver ? '<button type="button" class="bt mini" data-q="editar">Editar questão</button>' : ''}<button type="button" class="bt mini" data-q="insight">Anotar insight</button>${q.marcada_corrigir ? '<button type="button" class="bt mini" data-q="corrigida">Já corrigi</button>' : ''}</div>
+        <div class="fila">${item.res || item.ver ? '<button type="button" class="bt mini" data-q="editar">Editar questão</button>' : ''}<button type="button" class="bt mini" data-q="insight">Anotar insight</button>${q.marcada_corrigir ? '<button type="button" class="bt mini" data-q="corrigida">Já corrigi</button>' : '<button type="button" class="bt mini" data-q="avaliar">Marcar para avaliar</button>'}</div>
     </article>`;
 }
 function formErro(item) {
@@ -146,13 +146,20 @@ export async function acao(nome, b, ctx) {
     else if (nome === 'chute') { await E.chute(item.id); item.cad = 'chute'; recado('Enviada ao Caderno de Erros. Continua valendo como acerto'); }
     else if (nome === 'insight') return anotarInsight(item.id, ctx.origem || 'questoes', q.assunto_id);
     else if (nome === 'editar') return editar(q, ctx.redesenhar);
-    else if (nome === 'corrigida') await E.mudar('questoes', item.id, x => { x.marcada_corrigir = false; x.nota_corrigir = ''; });
+    else if (nome === 'corrigida') await E.mudar('questoes', item.id, x => { x.marcada_corrigir = false; x.nota_corrigir = ''; x.data_resolvida_corrigir = new Date().toISOString(); });
+    else if (nome === 'avaliar') return avaliar(item.id, ctx);
     ctx.guardar(); ctx.redesenhar();
 }
 export async function enviarErro(form, ctx) {
     const f = form.elements;
     await E.caderno(ctx.item.id, { tipo: f.tipo.value, oque: f.oque.value.trim(), regra: f.regra.value.trim(), obs: f.obs.value.trim(), mesma: ctx.item.cad === 'chute' });
     ctx.item.cad = true; ctx.guardar(); ctx.redesenhar(); recado('Salva no Caderno de Erros');
+}
+// Questão que parece errada: sai do sorteio e dos simulados até ser corrigida. Não conta como acerto nem erro.
+function avaliar(id, ctx) {
+    janela('Marcar para avaliar', '<form><label class="lb">O que parece errado<input name="n" maxlength="300" placeholder="Opcional"></label><p class="pq t3" style="margin-top:8px">Ela sai do sorteio e dos simulados até você corrigir</p><div class="fila" style="justify-content:flex-end;margin-top:16px"><button class="bt pri">Marcar</button></div></form>', (c, fechar) => {
+        c.querySelector('form').onsubmit = async (e) => { e.preventDefault(); const nota = e.target.n.value.trim(); fechar(); await E.mudar('questoes', id, x => { x.marcada_corrigir = true; x.nota_corrigir = nota; x.data_marcada_corrigir = new Date().toISOString(); }); if (ctx.aoMarcar) ctx.aoMarcar(); ctx.redesenhar(); recado('Questão marcada para avaliar'); };
+    });
 }
 export function anotarInsight(questaoId, origem, assuntoId, depois) {
     janela('Anotar insight', `<form><label class="lb">O que não esquecer<textarea name="t" rows="4" required></textarea></label><p class="pq t3" style="margin-top:8px">Aparece na próxima revisão de teoria deste assunto</p><div class="fila" style="justify-content:flex-end;margin-top:16px"><button class="bt pri">Salvar</button></div></form>`, (c, fechar) => {

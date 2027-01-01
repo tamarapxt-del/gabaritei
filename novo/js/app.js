@@ -4,12 +4,14 @@ import { esc, ic, recado, fecharTudo, janela } from './ui.js';
 import * as inicio from './telas/inicio.js';
 import * as estudar from './telas/estudar.js';
 import * as revisar from './telas/revisar.js';
+import * as praticar from './telas/praticar.js';
+import * as crono from './crono.js';
 import * as diagnostico from './telas/diagnostico.js';
 
 const ATUAL = '../';
-const TELAS = { inicio, estudar, revisar, diagnostico };
+const TELAS = { inicio, estudar, revisar, praticar, diagnostico };
 const MENU = [['inicio', 'Início', 'inicio'], ['estudar', 'Estudar', 'estudar'], ['revisar', 'Revisar', 'revisar'], ['praticar', 'Praticar', 'praticar'], ['diagnostico', 'Diagnóstico', 'diagnostico'], ['biblioteca', 'Biblioteca', 'biblioteca'], ['tarefas', 'Tarefas e anotações', 'tarefas'], ['config', 'Configurações', 'config']];
-const BAIXO = [['inicio', 'Início', 'inicio'], ['praticar', 'Aleatórias', 'aleatorias'], ['tarefas', 'Tarefas', 'tarefas'], ['diagnostico', 'Diagnóstico', 'diagnostico']];
+const BAIXO = [['inicio', 'Início', 'inicio'], ['praticar', 'Aleatórias', 'aleatorias', 'aleatorias'], ['tarefas', 'Tarefas', 'tarefas'], ['diagnostico', 'Diagnóstico', 'diagnostico']];
 const raiz = document.getElementById('raiz');
 let atual = 'inicio', nuvem = null, pronto = false;
 
@@ -28,11 +30,11 @@ function aviso() {
 function casca() {
     raiz.innerHTML = `<div class="casca"><nav class="lado" aria-label="Menu"><div class="marca"><span class="logo"></span>Gabaritei</div>
         ${MENU.map(([id, t, i]) => `<button type="button" class="item" data-ir="${id}"${id === atual ? ' aria-current="page"' : ''}>${ic(i)}<span>${t}</span></button>`).join('')}
-        <div class="pe"><button type="button" class="item" data-ac="tema">${ic('tema')}<span>${tema() === 'escuro' ? 'Modo claro' : 'Modo escuro'}</span></button><button type="button" class="item" data-ac="sair">${ic('sair')}<span>Sair</span></button></div></nav>
-        <div style="flex:1;min-width:0"><header class="topo"><span class="logo"></span><h1>${nomeDa(atual)}</h1><button type="button" class="bt so" data-ac="tema" aria-label="Trocar entre modo claro e escuro">${ic('tema')}</button></header>
+        <div class="pe"><div data-crono="lado"></div><button type="button" class="item" data-ac="tema">${ic('tema')}<span>${tema() === 'escuro' ? 'Modo claro' : 'Modo escuro'}</span></button><button type="button" class="item" data-ac="sair">${ic('sair')}<span>Sair</span></button></div></nav>
+        <div style="flex:1;min-width:0"><header class="topo"><span class="logo"></span><h1>${nomeDa(atual)}</h1><button type="button" class="bt so" data-ac="crono" aria-label="Cronômetro">${ic('relogio')}</button><button type="button" class="bt so" data-ac="tema" aria-label="Trocar entre modo claro e escuro">${ic('tema')}</button></header>
         <main class="palco"><div id="aviso">${aviso()}</div><div id="tela"></div></main></div>
-        <nav class="baixo" aria-label="Menu principal">${BAIXO.map(([id, t, i]) => `<button type="button" data-ir="${id}"${id === atual ? ' aria-current="page"' : ''}>${ic(i)}${t}</button>`).join('')}<button type="button" data-ac="menu">${ic('menu')}Menu</button></nav></div>`;
-    tela();
+        <div data-crono="baixo"></div><nav class="baixo" aria-label="Menu principal">${BAIXO.map(([id, t, i, s]) => `<button type="button" data-ir="${id}"${s ? ` data-sub="${s}"` : ''}${id === atual ? ' aria-current="page"' : ''}>${ic(i)}${t}</button>`).join('')}<button type="button" data-ac="menu">${ic('menu')}Menu</button></nav></div>`;
+    crono.desenhar(); tela();
 }
 function tela() {
     const el = document.getElementById('tela'); if (!el) return;
@@ -53,6 +55,7 @@ function ir(id, sub) {
 window.addEventListener('popstate', () => { if (pronto) { atual = MENU.some(m => m[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'inicio'; fecharTudo(); casca(); } });
 
 const GERAIS = {
+    crono: crono.alternar, cronoParar: crono.encerrar,
     tema: trocarTema,
     async sair() { await nuvem.sair(); location.reload(); },
     menu() { janela('Menu', MENU.map(([id, t, i]) => `<button type="button" class="item" style="width:100%" data-ir="${id}"${id === atual ? ' aria-current="page"' : ''}>${ic(i)}<span>${t}</span></button>`).join('') + `<button type="button" class="item" style="width:100%;margin-top:8px" data-ac="sair">${ic('sair')}<span>Sair</span></button>`); },

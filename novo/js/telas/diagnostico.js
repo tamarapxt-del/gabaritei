@@ -16,7 +16,7 @@ const pct1 = (x) => x > 0 && x < .01 ? 'menos de 1%' : `${Math.round(x * 100)}%`
 
 // As quatro ações de cada assunto
 const acoesDe = (a) => { const e = R.assuntoAEstudar(a), b = (t, i, at, vazio) => `<button type="button" class="bt ico${vazio ? ' vz' : ''}" ${at} aria-label="${t}: ${esc(C.nomeAssunto(a))}" data-dica="${t}${vazio ? ' (vazio)' : ''}">${ic(i)}<span>${t}</span></button>`; return `<div class="quatro">${b('Resumo', 'resumo', `data-ac="resumo" data-v="${a.id}"`, !String(a.html_conteudo || '').trim())}${b('Questões', 'praticar', `data-ac="questoes" data-v="${a.id}"`)}${b('Véspera', 'vespera', `data-ac="vesp" data-v="${a.id}"`, !S.temVespera(a))}${e ? b('Estudar', 'estudar', `data-ir="estudar" data-sub="${a.id}"`) : b('Teoria', 'teoria', `data-ac="teoria" data-v="${a.id}"`)}</div>`; };
-const linhaAssunto = (a, det, lado) => `<div class="l-ass"><div class="l-nome"><p>${esc(C.nomeAssunto(a))}</p><p class="pq t3">${det}</p></div><div class="l-lado">${lado}</div>${acoesDe(a)}</div>`;
+export const linhaAssunto = (a, det, lado) => `<div class="l-ass"><div class="l-nome"><p>${esc(C.nomeAssunto(a))}</p><p class="pq t3">${det}</p></div><div class="l-lado">${lado}</div>${acoesDe(a)}</div>`;
 const situacao = (x) => x.acerto !== null ? `<span class="${cor(x.acerto)}">${Math.round(x.acerto * 100)}%</span><small>${num(x.feitas)} ${pl(x.feitas, 'questão', 'questões')}</small>` : `<span class="pq t3">${x.aEstudar ? (R.criarLeitorDeEspera && esperando(x.a) ? 'Não estudado' : 'A estudar') : 'Sem questões respondidas'}</span>`;
 const esperando = (a) => C.lembrar('espera', () => R.criarLeitorDeEspera(D))(a);
 
@@ -65,6 +65,8 @@ export function desenhar(el) {
         <div class="diag">${numeros(p)}${rende(p)}${materias(p)}${parados()}${todos()}</div>`;
 }
 const re = () => { const y = window.scrollY; desenhar(tela); window.scrollTo(0, y); };
+// As quatro ações, para usar em outras telas
+export const acoesAssunto = (re) => ({ resumo(b) { S.telaCheia(b.dataset.v); }, vesp(b) { S.editarVespera(b.dataset.v, re); }, async questoes(b) { await revisar.questoesDe(b.dataset.v); ir('revisar'); }, teoria(b) { revisar.teoriaDe(b.dataset.v); ir('revisar'); } });
 const ir = (id) => document.dispatchEvent(new CustomEvent('ir', { detail: id }));
 export const acoes = {
     onde(el, b) { v.onde = b.dataset.v; v.abertas.clear(); v.inteiras.clear(); v.ponto = null; desenhar(tela); window.scrollTo(0, 0); },
