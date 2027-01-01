@@ -105,7 +105,7 @@ function entrada(erro) {
     raiz.innerHTML = `<div class="espera"><span class="logo g"></span><h1>Gabaritei</h1><p>Entre com a sua conta</p><div class="entrar"><button type="button" class="bt pri" id="google">Entrar com Google</button>
         <details><summary class="bt liso" style="width:100%">Entrar com e-mail e senha</summary><form id="email" class="entrar" style="margin-top:12px"><label class="lb">E-mail<input type="email" name="email" autocomplete="username" required></label><label class="lb">Senha<input type="password" name="senha" autocomplete="current-password" required></label><button class="bt">Entrar</button></form></details>
         <p class="neg pq" role="alert">${esc(erro || '')}</p></div></div>`;
-    const tentar = (fn) => fn().catch(e => { if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') entrada(e.code === 'auth/invalid-credential' ? 'E-mail ou senha incorretos' : 'Não consegui entrar. Confira a internet e tente de novo'); });
+    const tentar = (fn) => fn().catch(e => { if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') entrada(e.code === 'auth/invalid-credential' ? 'E-mail ou senha incorretos' : `Não consegui entrar. Confira a internet e tente de novo (${e.code || e.message || 'sem código'})`); });
     document.getElementById('google').onclick = () => tentar(nuvem.entrarComGoogle);
     document.getElementById('email').onsubmit = (e) => { e.preventDefault(); tentar(() => nuvem.entrarComEmail(e.target.email.value.trim(), e.target.senha.value)); };
 }
@@ -119,7 +119,7 @@ async function comecar() {
         if (uid === u.uid) return;
         uid = u.uid; espera('Abrindo seus dados');
         try { await dados.abrir(u.uid, nuvem, (f, t) => espera(`Baixando seus dados pela primeira vez neste aparelho: ${f} de ${t}`)); }
-        catch (e) { console.error(e); espera('Não consegui abrir seus dados. Recarregue a página para tentar de novo'); return; }
+        catch (e) { console.error(e); espera(`Não consegui abrir seus dados. Recarregue a página para tentar de novo (${e.code || e.name || ''} ${e.message || ''})`); return; }
         pronto = true;
         atual = MENU.some(m => m[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'inicio';
         casca();
