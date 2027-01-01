@@ -43,7 +43,7 @@ function hoje() {
 function metas() {
     const m = C.metas(), bloco = (nome, x, escrever, metaTxt) => `<div><div class="entre"><span>${nome}</span><span>${escrever(x.total)}${x.meta ? ` <span class="t3">de ${metaTxt}</span>` : ''}</span></div>${x.meta ? `${barra(x.total / x.meta * 100)}<p class="pq ${x.noRitmo ? 'pos' : 'neg'}" style="margin-top:8px">${x.noRitmo ? 'No ritmo' : 'Abaixo do ritmo'}</p>` : ''}</div>`;
     const k = C.constancia();
-    return `<div style="display:flex;flex-direction:column;gap:20px"><h2>Metas da semana</h2>
+    return `<div style="display:flex;flex-direction:column;gap:16px"><h2 style="min-height:44px;display:flex;align-items:center">Metas da semana</h2>
         ${m.tempo ? bloco('Tempo', m.tempo, min, `${m.tempo.meta / 60}h`) : ''}
         ${m.questoes ? bloco('Questões', m.questoes, num, num(m.questoes.meta)) + `<div><p class="pq t3" style="margin-bottom:4px">Questões por dia</p>${colunas(m.questoes.porDia, String, hojeIdx(), true)}</div>` : ''}
         ${m.tempo || m.questoes ? '' : '<p class="t2">Nenhuma meta ativa. As metas ficam em Configurações</p>'}

@@ -1,5 +1,5 @@
 // Deixa o sistema novo abrir sem internet. Cuida só da pasta novo/ e das cópias com nome gabnovo-.
-const NOME = 'gabnovo-4';
+const NOME = 'gabnovo-5';
 const ARQUIVOS = ['./', 'css/app.css', 'fontes/hanken.woff2', 'js/app.js', 'js/config.js', 'js/dados.js', 'js/nuvem.js', 'js/regras-base.js', 'js/calculos.js', 'js/ui.js', 'js/questao.js', 'js/estudo.js', 'js/resumo.js', 'js/telas/inicio.js', 'js/telas/revisar.js', 'js/telas/diagnostico.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(NOME).then(c => c.addAll(ARQUIVOS.map(u => new Request(u, { cache: 'no-store' }))))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then(ns => Promise.all(ns.filter(n => n.startsWith('gabnovo-') && n !== NOME).map(n => caches.delete(n))))); self.clients.claim(); });
