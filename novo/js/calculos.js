@@ -231,3 +231,75 @@ export const tituloDoCiclo = (i) => semNumero(R.cicloTituloItem(i));
 export const aulasDoItem = (i) => i.tipo === 'assunto' ? R.linksDoAssunto(i.a) : i.url ? [{ nome: 'Abrir aula', url: i.url }] : [];
 export const nomeAssunto = (a) => a ? semNumero(R.nomeCompletoAssunto(a)) : 'Assunto excluído';
 export { getTodayStr, getWeekRangeWithOffset } from './regras-base.js';
+
+// ----- Diagnóstico -----
+function materiaDoPainel(b, m, max, modo) {
+    const nomes = new Map();
+    m.mAssuntos.forEach(a => {
+        let n = 0, feitas = 0, certas = 0, erradas = 0;
+        (b.qa[a.id] || []).forEach(q => { n++; const r = b.ultima[q.id]; if (!r) return; feitas++; if (r === 'Correto' || r === 'Correta') certas++; else if (r === 'Errado' || r === 'Incorreto') erradas++; });
+        const parte = m.partes.get(Number(a.id)) || 0, acerto = feitas ? (modo === 'liquida' ? Math.max(0, certas - erradas) : certas) / feitas : null, aEstudar = R.assuntoAEstudar(a);
+        nomes.set(a.id, { a, n, feitas, certas, parte, acerto, aEstudar, perde: max * parte * (1 - (aEstudar ? 0 : acerto === null ? m.yieldRate : acerto)), ganho: acerto === null ? 0 : max * parte * Math.round((1 - acerto) * 100) / 100 });
+    });
+    return { id: m.mId, nome: m.mName, max, nota: m.nota, feitas: m.totalExecuted, acerto: m.yieldRate, estudados: m.assuntosEstudados, total: m.mAssuntos.length, assuntos: [...nomes.values()].sort((x, y) => y.perde - x.perde || nomeAssunto(x.a).localeCompare(nomeAssunto(y.a))) };
+}
+const ondeRende = (mats) => {
+    const l = mats.flatMap(m => m.assuntos.filter(x => x.ganho > 0).map(x => Object.assign({ m }, x))).sort((x, y) => Math.abs(y.ganho - x.ganho) > .0001 ? y.ganho - x.ganho : x.acerto - y.acerto || y.m.max - x.m.max);
+    const firmes = l.filter(x => x.feitas >= 5 && x.acerto < .8);
+    return (firmes.length ? firmes : l).slice(0, 3);
+};
+const modoDoMinimo = (c) => c.minimos && c.minimos.desconta_erro ? 'liquida' : 'padrao';
+export const painelDoEdital = (c, modo) => lembrar(`painel:${c.id}:${modo}`, () => {
+    const d = diagnostico(c.id, modo), b = baseNota(), dm = c.minimos ? diagnostico(c.id, modoDoMinimo(c)).matDiagnostics : [], por = new Map();
+    const mats = d.matDiagnostics.map(m => { const x = materiaDoPainel(b, Object.assign({ nota: m.estimatedScoreMat }, m), m.maxScoreMat, modo); por.set(m.mId, x); return x; }).sort((x, y) => y.max - x.max);
+    const g = R.agruparPorBloco(c.minimos, d.matDiagnostics, dm);
+    return { c, max: d.grandTotalMaxScore, nota: d.grandTotalScoreEstimated, estudado: d.estudado, minimos: c.minimos ? R.calcularMinimosDoEdital(c.minimos, dm) : null, modoMinimo: modoDoMinimo(c), mats, grupos: g ? g.map(x => ({ nome: x.nome, linha: x.linha, dica: x.dica, mats: x.itens.map(i => por.get(i.mId)) })) : [{ nome: '', linha: null, mats }], rende: ondeRende(mats) };
+});
+export const consolidado = (modo) => lembrar(`cons:${modo}`, () => {
+    const foco = concursosEmFoco(), b = baseNota(), m = new Map();
+    foco.forEach(c => {
+        const d = diagnostico(c.id, modo), total = d.grandTotalMaxScore;
+        d.matDiagnostics.forEach(x => {
+            const peso = total > 0 ? x.qtdConfig / total * 100 : 0, y = m.get(x.mId) || { mId: x.mId, mName: x.mName, peso: 0, nota: 0, ass: new Map() };
+            y.peso += peso; y.nota += peso * (x.maxScoreMat > 0 ? x.estimatedScoreMat / x.maxScoreMat : 0);
+            x.mAssuntos.forEach(a => y.ass.set(a.id, a)); m.set(x.mId, y);
+        });
+    });
+    let feitas = 0, certas = 0;
+    const n = foco.length || 1, mats = [...m.values()].map(y => {
+        const l = [...y.ass.values()]; let f = 0, c = 0, e = 0;
+        l.forEach(a => (b.qa[a.id] || []).forEach(q => { const r = b.ultima[q.id]; if (!r) return; f++; if (r === 'Correto' || r === 'Correta') c++; else if (r === 'Errado' || r === 'Incorreto') e++; }));
+        feitas += f; certas += c;
+        return materiaDoPainel(b, { mId: y.mId, mName: y.mName, mAssuntos: l, partes: R.partesPorIncidencia(l), totalExecuted: f, yieldRate: f ? (modo === 'liquida' ? Math.max(0, c - e) : c) / f : 0, assuntosEstudados: l.filter(a => !R.assuntoAEstudar(a)).length, nota: y.nota / n }, y.peso / n, modo);
+    }).sort((x, y) => y.max - x.max);
+    const soma = (k) => mats.reduce((t, x) => t + x[k], 0);
+    return { foco, max: soma('max'), nota: soma('nota'), feitas, certas, mats, grupos: [{ nome: '', linha: null, mats }], rende: ondeRende(mats) };
+});
+export const todosOsEditais = (modo) => lembrar(`todos:${modo}`, () => {
+    const vez = (c) => !c.data_prova ? 1 : R.concursoEncerrado(c) ? 2 : 0;
+    return D.concursos.slice().sort((a, b) => vez(a) - vez(b) || String(a.data_prova || '').localeCompare(String(b.data_prova || '')) || (Number(a.ordem) || 0) - (Number(b.ordem) || 0)).map(c => {
+        const d = diagnostico(c.id, modo), r = c.minimos ? R.calcularMinimosDoEdital(c.minimos, diagnostico(c.id, modoDoMinimo(c)).matDiagnostics) : null;
+        const falta = (l) => l.min === null ? 0 : Math.max(0, l.min - R.hojeDoMinimo(l)), pior = r && r.linhas.reduce((p, l) => falta(l) > (p ? falta(p) : 0) ? l : p, null);
+        const sit = d.grandTotalMaxScore === 0 ? ['Sem pesos cadastrados', ''] : !r || (!r.linhas.length && !r.vigiadas) ? ['Sem mínimos cadastrados', ''] : pior ? [`${pior.nome}: ${falta(pior) === 1 ? 'falta' : 'faltam'} ${falta(pior)} ${falta(pior) === 1 ? 'ponto percentual' : 'pontos percentuais'}`, 'neg'] : r.zeradas.length ? [`Risco de zerar: ${r.zeradas.join(', ')}`, 'neg'] : ['No mínimo ou acima', 'pos'];
+        return { c, estudado: d.estudado.pct, nota: d.grandTotalScoreEstimated, situacao: sit[0], cor: sit[1] };
+    });
+});
+export const parados = () => lembrar('parados', () => {
+    const min = R.getEstagMinTentativas(), delta = R.getEstagDeltaPP(), limiar = R.getEvolucaoPctConfig(), ids = new Set(), por = new Map(), hoje = R.getTodayStr(), cfg = R.getTeoricaIntervals();
+    concursosEmFoco().forEach(c => {
+        const f = R.getConcursoLinkedSubjects(Number(c.id), D.concurso_pesos, D.concurso_materia, D.assuntos, D.materias); if (!f || f.isEmpty) return;
+        const ms = new Set([...f.fullMateriaIds].map(Number)), as = new Set([...f.specificAssuntoIds].map(Number));
+        D.assuntos.forEach(a => { if (as.has(Number(a.id)) || [a.materia_id, a.materia_l1_id, a.materia_l2_id, a.materia_l3_id, a.materia_l4_id].some(x => x !== null && x !== undefined && x !== '' && ms.has(Number(x)))) ids.add(Number(a.id)); });
+    });
+    D.historico_tentativas.forEach(t => { const k = Number(t.assunto_id); if (ids.has(k)) { if (!por.has(k)) por.set(k, []); por.get(k).push(t); } });
+    const certas = (l) => l.filter(R.tentativaCerta).length, out = [];
+    por.forEach((l, k) => {
+        const n = l.length, a = porId('assuntos').get(k); if (n < min || !a) return;
+        l.sort((x, y) => String(x.data || '').localeCompare(String(y.data || '')) || (x.id || 0) - (y.id || 0));
+        const total = certas(l) / n * 100; if (total >= limiar) return;
+        const m = Math.min(10, Math.floor(n / 2)), ini = certas(l.slice(0, m)) / m * 100, fim = certas(l.slice(n - m)) / m * 100; if (fim - ini >= delta) return;
+        const dias = total >= 80 ? cfg.excelencia || 60 : total >= 60 ? cfg.alerta || 30 : cfg.perigo || 15;
+        out.push({ a, n, inicio: Math.round(ini), atual: Math.round(fim), vence: a.proxima_revisao_teorica_manual || (a.ultima_revisao_teorica ? R.addDaysToLocalStr(a.ultima_revisao_teorica, dias) : R.addDaysToLocalStr(a.data_cadastro || hoje, 15)) });
+    });
+    return { min, delta, limiar, lista: out.sort((x, y) => String(x.vence || '9999').localeCompare(String(y.vence || '9999')) || y.n - x.n) };
+});

@@ -14,7 +14,8 @@ const ass = (id) => C.porId('assuntos').get(Number(id));
 const q = (id) => C.porId('questoes').get(Number(id));
 const sessao = (nome) => D.sessoes.find(s => s.id === nome) || null;
 const guardar = (s) => gravar('sessoes', s, true);
-const apagar = (nome) => gravar('sessoes', { id: nome, vazia: true }, true);
+// Sessão pausada por outra volta quando a segunda termina
+const apagar = (nome) => { const s = sessao(nome); return gravar('sessoes', s && s.antes ? s.antes : { id: nome, vazia: true }, true); };
 const viva = (nome) => { const s = sessao(nome); return s && !s.vazia ? s : null; };
 const subir = () => window.scrollTo(0, 0);
 const nivel = (a) => `Nível ${a.nivel_revisao || 1}`;
@@ -22,7 +23,7 @@ const corpo = () => tela.querySelector('#corpo');
 
 // ----- Peças da sessão -----
 const passos = (itens, i, pronto) => `<div class="passos" role="group" aria-label="Questões da sessão">${itens.map((it, k) => `<button type="button" data-ac="passo" data-v="${k}" class="${it.adiado ? 'ad' : it.res === 'Correto' ? 'ok' : it.res === 'Errado' ? 'er' : ''}${k === i ? ' agora' : ''}" aria-label="Questão ${k + 1}${it.res ? `, ${it.res === 'Correto' ? 'certa' : 'errada'}` : ''}"${k === i ? ' aria-current="true"' : ''}><i></i></button>`).join('')}<span class="pq t2">${i + 1} de ${itens.length}</span></div>`;
-const campoTempo = (t, opc) => `<div class="campos tempo"><label>Tempo em minutos<input type="number" min="1" max="1440" inputmode="numeric" data-t="min" value="${t.min || ''}" placeholder="Opcional"></label><label>Data<input type="date" data-t="data" value="${t.data || C.getTodayStr()}"></label>${opc ? `<label class="todo">Gravar em<select data-t="onde">${opc}</select></label>` : ''}</div>`;
+const campoTempo = (t, opc) => `<div class="campos tempo"><label>Minutos<input type="number" min="1" max="1440" inputmode="numeric" data-t="min" value="${t.min || ''}" placeholder="0"></label><label>Data<input type="date" data-t="data" value="${t.data || C.getTodayStr()}"></label>${opc ? `<label class="todo">Gravar em<select data-t="onde">${opc}</select></label>` : ''}</div>`;
 const placar = (itens) => { const c = itens.filter(i => i.res === 'Correto').length, e = itens.filter(i => i.res === 'Errado').length, a = itens.filter(i => i.adiado).length, f = itens.length - c - e - a; return `<p class="pq"><span class="pos">${c} ${pl(c, 'acerto', 'acertos')}</span>, <span class="neg">${e} ${pl(e, 'erro', 'erros')}</span>${a ? `, ${a} ${pl(a, 'adiada', 'adiadas')}` : ''}${f ? `, ${f} ${pl(f, 'falta', 'faltam')}` : ''}</p>`; };
 const cabecalho = (a, lado) => `<div class="entre assunto"><div><p class="t2">${esc(C.nomeMateria(a.materia_id))}</p><h2>${esc(C.nomeAssunto(a))}</h2></div><div>${lado}</div></div>`;
 const seta = (s) => `<div class="fila" style="justify-content:space-between;margin-top:20px"><button type="button" class="bt" data-ac="passo" data-v="${s.i - 1}"${s.i ? '' : ' disabled'}>${ic('ant')}Anterior</button><button type="button" class="bt${s.itens[s.i].res || s.itens[s.i].adiado ? ' pri' : ''}" data-ac="passo" data-v="${s.i + 1}"${s.i < s.itens.length - 1 ? '' : ' disabled'}>Próxima${ic('prox')}</button></div>`;
@@ -41,12 +42,12 @@ async function abrirQuestoes() {
     const f = C.filaQuestoes().lista[0]; if (!f) return null;
     return novaSessao(f.id, f.assunto_id);
 }
-async function novaSessao(rev, assuntoId) {
-    const s = { id: 'questoes', rev, assunto: Number(assuntoId), i: 0, tempo: {}, itens: E.escolherQuestoes(assuntoId, R.getSessaoQtdConfig()).map(Q.novoItem) };
+async function novaSessao(rev, assuntoId, antes) {
+    const s = { antes: antes || undefined, id: 'questoes', rev, assunto: Number(assuntoId), i: 0, tempo: {}, itens: E.escolherQuestoes(assuntoId, R.getSessaoQtdConfig()).map(Q.novoItem) };
     await guardar(s); return s;
 }
-export async function questoesDe(assuntoId) { const r = await E.revisaoDoAssunto(assuntoId), s = viva('questoes'); if (!s || s.rev !== r.id) await novaSessao(r.id, assuntoId); v.aba = 'questoes'; v.fim = null; }
-export function teoriaDe(assuntoId) { v.aba = 'teoria'; v.teoria = Number(assuntoId); }
+export async function questoesDe(assuntoId) { const r = await E.revisaoDoAssunto(assuntoId), s = viva('questoes'); if (!s || s.rev !== r.id) await novaSessao(r.id, assuntoId, s && s.itens.some(i => i.res || i.ras || i.marcas.length) ? s : s && s.antes); v.aba = 'questoes'; v.fim = null; }
+export function teoriaDe(assuntoId) { v.aba = 'teoria'; v.filaT = 'hoje'; v.teoria = Number(assuntoId); }
 async function questoes() {
     const c = corpo();
     if (v.fim) { c.innerHTML = fimQuestoes(v.fim); return; }
@@ -225,7 +226,7 @@ export const acoes = {
     concluirQ() { return concluirQ(false); }, concluirQT() { return concluirQ(true); }, seguirQ() { v.fim = null; redesenhar(); subir(); },
     async maisQ() { const s = viva('questoes'), n = s && E.maisUma(s.assunto, new Set(s.itens.map(i => i.id))); if (!n) return recado('Não há mais questões neste assunto'); s.itens.push(Q.novoItem(n)); s.i = s.itens.length - 1; await guardar(s); redesenhar(); },
     async adiarQ() { const s = viva('questoes'), r = Object.assign({}, D.revisoes.find(x => x.id === s.rev)); await E.adiarQuestoes(s.rev); await apagar('questoes'); redesenhar(); desfazer([['revisoes', r], ['sessoes', s]], 'Assunto adiado para amanhã'); },
-    async reiniciarQ() { const s = viva('questoes'); if (s.itens.some(i => i.res)) return recado('Você já respondeu questões desta sessão. Conclua antes de sortear outras'); await novaSessao(s.rev, s.assunto); redesenhar(); recado('Outras questões foram sorteadas'); },
+    async reiniciarQ() { const s = viva('questoes'); if (s.itens.some(i => i.res)) return recado('Você já respondeu questões desta sessão. Conclua antes de sortear outras'); await novaSessao(s.rev, s.assunto, s.antes); redesenhar(); recado('Outras questões foram sorteadas'); },
     async semanaE() { const s = viva('erros'); if (s && s.itens.some(i => i.res || i.adiado)) return recado('Conclua a sessão antes de trocar de fila'); v.soSemana = !v.soSemana; await apagar('erros'); redesenhar(); },
     async maisE() { const s = viva('erros'), tem = new Set(s.itens.map(i => i.erro)), n = filaE().find(x => !tem.has(x.e.id)); if (!n) return recado('Não há mais erros na fila de hoje'); s.itens.push(itemErro(n)); s.i = s.itens.length - 1; await guardar(s); redesenhar(); },
     async adiarE() { const s = viva('erros'), it = s.itens[s.i]; it.adiado = !it.adiado; if (it.adiado) { it.res = null; if (s.i < s.itens.length - 1) s.i++; } await guardar(s); redesenhar(); },

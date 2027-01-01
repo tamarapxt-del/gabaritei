@@ -3,9 +3,10 @@ import * as dados from './dados.js';
 import { esc, ic, recado, fecharTudo, janela } from './ui.js';
 import * as inicio from './telas/inicio.js';
 import * as revisar from './telas/revisar.js';
+import * as diagnostico from './telas/diagnostico.js';
 
 const ATUAL = '../';
-const TELAS = { inicio, revisar };
+const TELAS = { inicio, revisar, diagnostico };
 const MENU = [['inicio', 'Início', 'inicio'], ['estudar', 'Estudar', 'estudar'], ['revisar', 'Revisar', 'revisar'], ['praticar', 'Praticar', 'praticar'], ['diagnostico', 'Diagnóstico', 'diagnostico'], ['biblioteca', 'Biblioteca', 'biblioteca'], ['tarefas', 'Tarefas e anotações', 'tarefas'], ['config', 'Configurações', 'config']];
 const BAIXO = [['inicio', 'Início', 'inicio'], ['praticar', 'Aleatórias', 'aleatorias'], ['tarefas', 'Tarefas', 'tarefas'], ['diagnostico', 'Diagnóstico', 'diagnostico']];
 const raiz = document.getElementById('raiz');
@@ -15,7 +16,7 @@ const tema = () => document.documentElement.dataset.tema;
 function trocarTema() {
     const t = tema() === 'escuro' ? 'claro' : 'escuro';
     document.documentElement.dataset.tema = t; preferencia.gravar('tema', t);
-    document.querySelector('meta[name=theme-color]').content = t === 'escuro' ? '#0c121d' : '#f4f6f9';
+    document.querySelector('meta[name=theme-color]').content = t === 'escuro' ? '#0c121d' : '#eaecf0';
     casca();
 }
 const nomeDa = (id) => MENU.find(m => m[0] === id)[1];
@@ -62,6 +63,7 @@ document.addEventListener('click', (e) => {
     const a = b.dataset.ac, t = TELAS[atual];
     if (GERAIS[a]) GERAIS[a](); else if (t && t.acoes[a]) avisar(t.acoes[a](document.getElementById('tela'), b));
 });
+document.addEventListener('ir', (e) => ir(e.detail));
 // Dentro da questão
 const avisar = (p) => { if (p && p.catch) p.catch(e => { console.error(e); recado('Não consegui fazer isso. Tente de novo'); }); };
 const daTela = (fn, no) => { const t = TELAS[atual]; if (t && t[fn] && document.getElementById('tela').contains(no)) avisar(t[fn](no)); };
