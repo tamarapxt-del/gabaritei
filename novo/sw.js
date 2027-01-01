@@ -1,6 +1,6 @@
 // Deixa o sistema novo abrir sem internet. Cuida só da pasta novo/ e das cópias com nome gabnovo-.
-const NOME = 'gabnovo-9';
-const ARQUIVOS = ['./', 'css/app.css', 'fontes/hanken.woff2', 'js/app.js', 'js/config.js', 'js/dados.js', 'js/nuvem.js', 'js/regras-base.js', 'js/calculos.js', 'js/ui.js', 'js/questao.js', 'js/estudo.js', 'js/resumo.js', 'js/telas/inicio.js', 'js/telas/revisar.js', 'js/telas/diagnostico.js', 'js/ciclo.js', 'js/assuntos.js', 'js/discursivas.js', 'js/telas/estudar.js', 'js/crono.js', 'js/simulado.js', 'js/telas/praticar.js'];
+const NOME = 'gabnovo-10';
+const ARQUIVOS = ['./', 'css/app.css', 'fontes/hanken.woff2', 'js/app.js', 'js/config.js', 'js/dados.js', 'js/nuvem.js', 'js/regras-base.js', 'js/calculos.js', 'js/ui.js', 'js/questao.js', 'js/estudo.js', 'js/resumo.js', 'js/telas/inicio.js', 'js/telas/revisar.js', 'js/telas/diagnostico.js', 'js/ciclo.js', 'js/assuntos.js', 'js/discursivas.js', 'js/telas/estudar.js', 'js/crono.js', 'js/simulado.js', 'js/telas/praticar.js', 'js/cadastro.js', 'js/prompts.js', 'js/telas/biblioteca.js', 'js/telas/bib-assuntos.js', 'js/telas/bib-questoes.js', 'js/telas/bib-editais.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(NOME).then(c => c.addAll(ARQUIVOS.map(u => new Request(u, { cache: 'no-store' }))))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then(ns => Promise.all(ns.filter(n => n.startsWith('gabnovo-') && n !== NOME).map(n => caches.delete(n))))); self.clients.claim(); });
 self.addEventListener('fetch', (e) => {

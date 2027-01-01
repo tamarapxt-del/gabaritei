@@ -1,4 +1,4 @@
-// Regras de cálculo copiadas do sistema em uso (versão fb24816), sem alteração, para dar o mesmo resultado.
+// Regras de cálculo copiadas do sistema em uso (versão 3062026), sem alteração, para dar o mesmo resultado.
 // Gerado por ferramenta. Não editar à mão.
 import { armazem } from './config.js';
 const window = {};
@@ -1368,7 +1368,462 @@ const anteriorNaNumeracao = (assuntos, p) => {
     const irmaos = assuntos.filter(a => Number(a.materia_id) === Number(p.materia_id)).map(a => ({ a, l: partes(a) })).filter(x => x.l.length === meu.length && pai(x.l) === pai(meu)).map(x => ({ a: x.a, n: numero(x.l[x.l.length - 1]) })).filter(x => x.n !== null && x.n < n).sort((x, y) => y.n - x.n);
     return irmaos.length > 1 && idsEstudarAntes(irmaos[0].a).includes(Number(irmaos[1].a.id)) ? [Number(irmaos[0].a.id)] : [];
 };
-Object.assign(window, { lerVezDoCiclo, getRootMateriaGeralId, criarFiltroMateriaTeste, chaveNoCiclo, getTodayStr, concursoEncerrado, getConcursosFocoIdsAtivos, compararConcursosPorOrdem, criarLeitorDeConcursos, criarLeitorDeMateriaNoEdital, CICLO_FASE_SEM_EDITAL, CICLO_FASE_AULAS, linksDoAssunto, cicloLerNomeLink, chaveAssunto, cicloMapaDeLinks, cicloInfoAula, cicloAssuntosDaAula, criarLeitorDeEspera, assuntoAEstudar, nomeNoCiclo, cicloFaixa, cicloTipo, MATERIA_DISCURSIVA, cicloOrdemNatural, idsEstudarAntes, cadeiaEstudarAntes, assuntoEmFechamento, nomeCompletoAssunto, getTamanhoCicloAtivo, cicloAulaAvulsa, montarCiclo, cicloItemDaVez, cicloEscolherMateria, cicloAcertarVez, getCicloIntervaloDiscursiva, cicloProximaVez, getCicloIntervaloAtividade, nomeNaMateria, cicloDois, cicloTituloItem, getL1MateriaId, getUnifiedL1MapForConcurso, lerIncidencia, incidenciaDeQuemFalta, partesPorIncidencia, MIN_QUESTOES_ACERTO_ASSUNTO, aproveitamentoDaMateria, getConcursoDiagnostics, calcularEditalEstudado, getConcursoLinkedSubjects, assuntosPermitidosPeloFoco, leitorDeConcursosDaTela, isMateriaHibernated, tentativaCerta, tentativaErrada, diaLocal, addDaysToLocalStr, getFullSubassuntoName, getIntervaloComPeso, getTeoricaIntervals, criarLeitorDeIncidencia, revisaoMuitoVencida, criarPesoDaMateria, getSessaoQtdConfig, getWeekRangeWithOffset, isDateInWeekWithOffset, _evolucaoChaveSemana, _evolucaoFormatarChave, getCustomStudyCategories, getErrorTypes, getEvolucaoPctConfig, ERR_ETAPAS_PADRAO, getErrorIntervals, diasEtapa1Erro, getRevisionIntervals, RM_TIPO, rmEhL1, rmCalcular, rmNumeroInicial, rmCompararSub, parseHtmlSummaries, CSS_ADAPTACAO_RESUMO, montarDocumentoResumo, getMetaErrosDia, textoAtrasoRevisao, calcularMinimosDoEdital, hojeDoMinimo, faltaDoMinimo, plw, textoDoMinimo, agruparPorBloco, getDiagMinQuestoes, getEstagMinTentativas, getEstagDeltaPP, cicloNomeAula, nomeFolhaAssunto, cicloFaseNome, cicloOrigemItem, cicloAvisoVisto, parseTempoGastoMinutos, cicloAssuntosDaFase, anteriorNaNumeracao });
+const normalizeForComparison = (text) => {
+    if (!text) return "";
+    return text.trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "") // remove all accents
+        .replace(/[^a-z0-9]/g, "")         // remove punctuation and spaces completely
+        .trim();
+};
+const BANCAS_CONHECIDAS = ['CEBRASPE', 'CESPE', 'FGV', 'FCC', 'VUNESP', 'ESAF', 'CESGRANRIO', 'QUADRIX', 'INSTITUTO AOCP', 'AOCP', 'IBFC', 'FEPESE',
+    'INSTITUTO CONSULPLAN', 'CONSULPLAN', 'IDECAN', 'IADES', 'FADESP', 'IBADE', 'OBJETIVA', 'AVANÇASP', 'AVANÇA SP', 'IDIB', 'IESES', 'FUNCAB', 'SELECON', 'NC-UFPR',
+    'FUNDATEC', 'FUNDEP', 'FAURGS', 'FUNRIO', 'FUNIVERSA', 'CEPERJ', 'CETRO', 'LEGALLE', 'FUMARC', 'FAPEC', 'CS-UFG', 'COMPERVE', 'COPEVE-UFAL', 'COPEVE', 'IGEDUC',
+    'INSTITUTO VERBENA', 'NUCEPE', 'CETREDE', 'CONSULPAM', 'FAFIPA', 'UNIFIL', 'UNESC', 'AMEOSC', 'FURB', 'GUALIMP', 'ACCESS', 'COTEC', 'FUNDEPES', 'RBO', 'DIRENS', 'FBC', 'UNIVALE', 'METRO CAPITAL', 'METROCAPITAL',
+    'COSEAC', 'IDCAP', 'MOVENS', 'FDC', 'SUGEP', 'ESPP', 'ISAE', 'INAZ', 'FPM CONCURSOS', 'UNIVERSA', 'PACTCPB', 'PAQTCPB', 'AGIRH',
+    'FAUEL', 'FCM', 'CETAP', 'PUC-PR', 'IBGP', 'OMNI', 'CONSCAM', 'FUNPAR', 'NCE-UFRJ', 'NOSSO RUMO', 'IAUPE', 'COPESE', 'COVEST', 'CEV-UECE', 'UPENET',
+    'SOUSÂNDRADE', 'SOUSANDRADE', 'FMP', 'CCV-UFC', 'IBEG', 'CONTEMAX', 'FACET', 'FADENOR', 'ZAMBINI', 'EXATUS', 'DÉDALUS', 'ÁPICE', 'CIEE', 'IBEST', 'CONPASS',
+    'ADM&TEC', 'INST. EXCELÊNCIA', 'FUNDATECH', 'CS UFG', 'AVANÇA-SP', 'INST. CONSULPLAN', 'INSTITUTO ACCESS', 'INSTITUTO CONSULPAM', 'INAZ DO PARÁ', 'FESP', 'FJPF', 'CONED', 'MS-CONCURSOS', 'GESTÃO DE CONCURSOS', 'FAFERP', 'FUVEST', 'SS CENTEC', 'CENTEC', 'UNEMAT', 'CPCON UEPB', 'INSTITUTO MAIS', 'INST. AOCP', 'CONSULPLAM', 'ESTRATÉGIA'];
+const BANCA_OFICIAL = { CESPE: 'CEBRASPE', 'INSTITUTO AOCP': 'AOCP', METROCAPITAL: 'METRO CAPITAL', FUNDATECH: 'FUNDATEC', 'CS UFG': 'CS-UFG', 'AVANÇA-SP': 'AVANÇASP',
+    'INST. CONSULPLAN': 'CONSULPLAN', CONSULPLAM: 'CONSULPLAN', 'INST. AOCP': 'AOCP', 'INSTITUTO ACCESS': 'ACCESS', 'INSTITUTO CONSULPAM': 'CONSULPAM', 'INAZ DO PARÁ': 'INAZ', SOUSANDRADE: 'SOUSÂNDRADE', PACTCPB: 'PAQTCPB' };
+const E_UNIVERSIDADE = /^(UF[A-Z]{1,5}|UNI[A-Z]{2,}|UE[A-Z]{1,3}|UDESC|IF[- ]?[A-Z]{1,3})(?:-[A-Z]{2})?$/i;
+const PARECE_ORGAO = /^(CONSULTOR LEG|EXAME |SEFAZ|SEFIN|SEF\b|SEFA\b|SEGEP|SEPLAN|PGE|PGM|PGFN|TJ|TRF|TRT|TRE|TCE|TCM|TCU|MPE|MP-|MPU|DPE|DPU|PREF|C[ÂA]MARA|CM-|ISS|ICMS|RFB|RECEITA|STJ|STF|STM|CGE|CGM|CGU|AGU|PC\b|PC-|PF\b|PRF|AL-|ALE|CLDF|APO\b|PROC\b|PROCURADOR|AUDITOR|ANALISTA|FISCAL|T[ÉE]CNICO|AGENTE|JUIZ|MINIST|METR|CAGE|TEM-|MTE|INSS|BACEN|CVM|IPSMI|AFTN|TTN|ATRFB|AFRFB|CAU-|CRC-|MPOG|TSE|TST|DNIT|CADE|FUB\b|SUFRAMA|SUDENE|FUNPRESP|CNJ|CNMP|IPHAN|IBAMA|TELEBR|PETROBR|EBSERH|CORREIOS|LIQUIG|COPERG|CODEBA|TRANSPETRO|BNDES|MP TCE|SEAP|TC-DF|POL[ÍI]CIA|CM\b|SP-URBANISMO|SABESP|CEFET|AFRE|CUIAB[ÁA]$|ISS-)/i;
+const lerCabecalhoProva = (enunciado) => {
+    const t = String(enunciado || '').replace(/<[^>]+>/g, '').replace(/\u00a0/g, ' ').trim()
+        .replace(/^\d{1,3}-Te[óo]rica\.\s*/i, '').replace(/^(?:Questão|Questao|Q)?\s*\d{1,3}\s*[.)\-:]+\s*/i, '');
+    if (/^Quest[ãa]o In[ée]dita\s*(?:\n|$)/i.test(t)) return { banca: 'ESTRATÉGIA', cargo: 'INÉDITA', ano: '', inedita: true };
+    let meta = null;
+    const parenteses = /^[(\[]/.test(t);
+    if (parenteses) {
+        let nivel = 0;
+        for (let i = 0; i < Math.min(t.length, 300); i++) {
+            if (/[(\[]/.test(t[i])) nivel++;
+            else if (/[)\]]/.test(t[i]) && --nivel === 0) { meta = t.substring(1, i); break; }
+        }
+    } else {
+        const linha = t.split('\n')[0];
+        const m = linha.match(/^(.{3,140}?\/\s*(?:19|20)\d{2})(?=\s|$|[).:])/)
+            || linha.match(/^((?:CEBRASPE|CESPE|FCC|FGV|VUNESP|ESAF)\s*[-–—]\s*.{3,80}?\s(?:19|20)\d{2})(?=\s|$)/i);
+        meta = m && m[1];
+    }
+    if (!meta) return null;
+    meta = meta.replace(/\s+/g, ' ').trim();
+    // ano no fim, no começo ou no meio do cabeçalho
+    let ano = '', resto = meta, edicao = '';
+    const fim = meta.match(/^(.*?)[\s\/\-–—,]*\b((?:19|20)\d{2})\s*$/), comeco = meta.match(/^((?:19|20)\d{2})\s*[\/\-–—]\s*(.+)$/);
+    const anos = meta.match(/\b(?:19|20)\d{2}\b/g) || [];
+    if (fim) { resto = fim[1].trim(); ano = fim[2]; }
+    else if (parenteses && meta.length <= 140 && !/\b(lei|art|arts|decreto|emenda|s[úu]mula|resolu[çc][ãa]o)\b/i.test(meta)) {
+        if (comeco && anos.length === 1) { ano = comeco[1]; resto = comeco[2].trim(); }
+        else if (anos.length === 1) {
+            const e = meta.match(/\b((?:19|20)\d{2})[.\-](\d)\b/);
+            if (e) edicao = ` ${e[1]}.${e[2]}`;
+            ano = anos[0];
+            resto = meta.replace(/[\s\/\-–—]*\b(?:19|20)\d{2}\b(?:[.\-]\d\b)?[\s\/\-–—]*/, ' / ').replace(/^ \/ | \/ $/g, '').trim();
+        }
+    }
+    const igualBanca = (x) => BANCAS_CONHECIDAS.find(b => b !== 'ESTRATÉGIA' && b === x.toUpperCase().replace(/\s*\((?:CESPE|CEBRASPE)\)$/, ''));
+    const oficial = (b) => (BANCA_OFICIAL[b] || b);
+    const alto = resto.toUpperCase();
+    const conhecida = [...BANCAS_CONHECIDAS].sort((x, y) => y.length - x.length).find(b => alto === b || (alto.startsWith(b) && /^(?:\s*[\/\-–—|]|\s+[\(A-ZÀ-Ú])/.test(alto.substring(b.length))));
+    if (/in[ée]dit/i.test(meta) && (!conhecida || conhecida === 'ESTRATÉGIA')) return { banca: 'ESTRATÉGIA', cargo: 'INÉDITA', ano, inedita: true };
+    if (!ano && !(parenteses && meta.length <= 90)) return null;
+    // a barra separa os campos, menos nas siglas com UF, como DPE/SP
+    const protege = (x) => x.replace(/([A-Z]{2,}|[a-zà-ú]{3,})\/(A[CLPM]|BA|CE|DF|ES|GO|M[ATSG]|P[ABREI]|R[JNSOR]|S[CPE]|TO)(?![\wÀ-ú-])/g, '$1\u0001$2');
+    const limpa = (x) => x.replace(/\u0001/g, '/').replace(/^[\s\-–—|]+|[\s\-–—|]+$/g, '');
+    if (conhecida) {
+        const cargo = resto.substring(conhecida.length).replace(/^\s*\((?:CESPE|CEBRASPE)\)/i, '');
+        return { banca: oficial(conhecida), cargo: protege(cargo).split('/').map(limpa).filter(Boolean).join(' - ') + edicao, ano, partes: resto.split('/').length };
+    }
+    let campos = protege(resto).split(/\s*\/\s*|\s+[-–—]\s*|[-–—]\s+|[–—]/).map(limpa).filter(x => x && !/^concurso$/i.test(x));
+    campos = campos.filter((x, i) => campos.findIndex(y => normalizeForComparison(y) === normalizeForComparison(x)) === i);
+    const colada = (campos[0] || '').match(/^(UF[A-Z]{1,4})-(?![A-Z]{2}(?:$|\s))(.+)$/);
+    if (colada) campos.splice(0, 1, colada[1], colada[2]);
+    let banca = '', i = campos.findIndex(igualBanca);
+    if (i >= 0) { banca = igualBanca(campos[i]); campos = campos.filter(x => !igualBanca(x)); }
+    else {
+        // banca solta no fim: "Petrobrás 2018 CESGRANRIO", "Prefeitura de Roseira/SP 2020 AGIRH"
+        const n = campos.length - 1, solta = n >= 0 && campos[n].match(/^(.+)\s(\S+)$/);
+        if (solta && igualBanca(solta[2])) { banca = igualBanca(solta[2]); campos[n] = solta[1]; }
+        else if (campos.length && E_UNIVERSIDADE.test(campos[0])) banca = campos.shift();
+        else if (campos.length > 1 && /^SEFA/i.test(campos[0]) && E_UNIVERSIDADE.test(campos[1])) banca = campos.splice(1, 1)[0];
+    }
+    // sem banca e sem separadores a mais, o texto fica como está no cabeçalho
+    const inteiro = !banca && resto.split('/').length === 1 && !/^(.+?)\s*[-–—]\s*\1(?:$|\s*[-–—])/.test(resto);
+    const cargo = inteiro ? resto : campos.reduce((x, y) => x + (/^[A-Z]{2}$/.test(y) && x ? '-' : x ? ' - ' : '') + y, '');
+    // "CSEP / IF-PI": sigla desconhecida antes do órgão pode ser uma banca fora da lista. Não mexer
+    const talvezBanca = !banca && campos.length > 1 && !PARECE_ORGAO.test(campos[0])
+        && ((PARECE_ORGAO.test(campos[1]) && !/^(PROC|AUDITOR|ANALISTA|FISCAL|T[ÉE]CNICO|AGENTE|JUIZ|MINIST)/i.test(campos[1])) || E_UNIVERSIDADE.test(campos[1]) || /^(SAAE|PM[- ]|CR[A-Z]{1,5}\b|CORE|CAERN|BB$|ESA$|EFOMM|CEETEPS|PRODESP|PARANACIDADE)/i.test(campos[1]));
+    return { banca: oficial(banca), cargo: cargo + edicao, ano, partes: resto.split('/').length, talvezBanca, edicao };
+};
+const tentarExtrairInfoEnunciado = (enunciado) => {
+    let banca = "";
+    let cargo = "";
+    let ano = "";
+
+    if (!enunciado) return { banca, cargo, ano };
+
+    // J2: cabeçalho no começo do enunciado. Só o que ele não resolver segue para a leitura abaixo.
+    const prova = lerCabecalhoProva(enunciado);
+    if (prova && !prova.talvezBanca && (prova.banca ? (prova.ano || prova.inedita || prova.cargo) : (prova.cargo && (prova.ano || PARECE_ORGAO.test(prova.cargo))))) {
+        return { banca: prova.banca || 'SEM BANCA', cargo: prova.cargo, ano: prova.ano || (prova.inedita ? '2026' : '') };
+    }
+
+    // 1. Limpar numerações iniciais comuns de cadernos ou apostilas (ex: "1.", "052.", "Questão 03 -", "01) ", "Q02 - ")
+    let textoLimpo = enunciado.trim();
+    textoLimpo = textoLimpo.replace(/^(Questão|Questao|Q)?\s*\d+[\.\)\s\-\/:]+/i, "").trim();
+    
+    // 2. Procurar por blocos entre () ou [] nas primeiras 300 posições do texto limpo
+    const firstPart = textoLimpo.substring(0, 300);
+    // Pega o primeiro bloco entre () ou [] respeitando parênteses aninhados,
+    // ex.: "(Cebraspe - TRT 7ª Região (CE)/2017)" (antes cortava no primeiro ")").
+    const match = (() => {
+        const ini = firstPart.search(/[\(\[]/);
+        if (ini === -1) return null;
+        const abre = firstPart[ini];
+        const fecha = abre === '(' ? ')' : ']';
+        let nivel = 0;
+        for (let i = ini; i < firstPart.length; i++) {
+            if (firstPart[i] === abre) nivel++;
+            else if (firstPart[i] === fecha) {
+                nivel--;
+                if (nivel === 0) return [null, firstPart.substring(ini + 1, i)];
+            }
+        }
+        return null;
+    })();
+    
+    let metadadoOriginal = "";
+    if (match) {
+        metadadoOriginal = match[1].trim();
+    } else {
+        // Se não há parênteses ou colchetes, tenta extrair das primeiras linhas com hifens, barras ou anos
+        const lines = firstPart.split('\n').map(l => l.trim()).filter(Boolean);
+        if (lines.length > 0) {
+            const firstLine = lines[0];
+            if (firstLine.includes(' - ') || firstLine.includes(' / ') || firstLine.includes(' | ') || firstLine.includes('/20') || firstLine.includes('/19')) {
+                metadadoOriginal = firstLine;
+            }
+        }
+    }
+
+    if (metadadoOriginal) {
+        const lowerText = metadadoOriginal.toLowerCase();
+        
+        // Primeiro, tente ver se existem marcações explícitas de chave-valor
+        if (lowerText.includes("banca:") || lowerText.includes("cargo:") || lowerText.includes("ano:") || lowerText.includes("orgao:") || lowerText.includes("órgão:")) {
+            const itemParts = metadadoOriginal.split(/[,;\n\-\|]/);
+            itemParts.forEach(p => {
+                const kv = p.split(':');
+                if (kv.length === 2) {
+                    const key = kv[0].trim().toLowerCase();
+                    const val = kv[1].trim();
+                    if (key.includes("banca")) banca = val;
+                    else if (key.includes("cargo") || key.includes("orgao") || key.includes("órgão")) cargo = val;
+                    else if (key.includes("ano")) ano = val;
+                }
+            });
+        }
+        
+        // Se não preencheu, use o split inteligente por separadores comuns
+        if (!banca && !ano) {
+            let separator = null;
+            if (metadadoOriginal.includes(' - ')) separator = /\s*-\s*/;
+            else if (metadadoOriginal.includes(' / ')) separator = /\s*\/\s*/;
+            else if (metadadoOriginal.includes(' | ')) separator = /\s*\|\s*/;
+            else if (metadadoOriginal.includes(',')) separator = /\s*,\s*/;
+            else if (metadadoOriginal.includes('/')) separator = /\s*\/\s*/;
+            
+            if (separator) {
+                const partes = metadadoOriginal.split(separator).map(p => p.trim()).filter(Boolean);
+                
+                // Encontrar se tem ano (sequência de 4 dígitos)
+                let anoIdx = partes.findIndex(p => /^\d{4}$/.test(p));
+                if (anoIdx !== -1) {
+                    ano = partes[anoIdx];
+                    partes.splice(anoIdx, 1);
+                } else {
+                    for (let i = 0; i < partes.length; i++) {
+                        const anoMatch = partes[i].match(/\b(19|20)\d{2}\b/);
+                        if (anoMatch) {
+                            ano = anoMatch[0];
+                            partes[i] = partes[i].replace(anoMatch[0], "").replace(/\s+/g, " ").replace(/^[\s\-\/,]+|[\s\-\/,]+$/g, "").trim();
+                            if (!partes[i]) {
+                                partes.splice(i, 1);
+                                i--;
+                            }
+                            break;
+                        }
+                    }
+                }
+                
+                if (partes.length >= 1) {
+                    banca = partes[0];
+                    if (partes.length >= 2) {
+                        cargo = partes.slice(1).join(" - ").trim();
+                    }
+                }
+            } else {
+                const anoMatch = metadadoOriginal.match(/\b(19|20)\d{2}\b/);
+                if (anoMatch) {
+                    ano = anoMatch[0];
+                    banca = metadadoOriginal.replace(ano, "").replace(/[\(\ ]\[\]\s\-\/,\/]/g, " ").replace(/\s+/g, " ").trim();
+                } else {
+                    banca = metadadoOriginal;
+                }
+            }
+        }
+    }
+
+    if (!ano) {
+        const anoMatch = firstPart.match(/\b(19|20)\d{2}\b/);
+        if (anoMatch) ano = anoMatch[0];
+    }
+
+    // Regras de identificação de Inéditas/Simulados
+    const txtLower = textoLimpo.toLowerCase();
+    if (txtLower.includes("inédita") || txtLower.includes("inedita") || txtLower.includes("simulado") || txtLower.includes("autorla") || txtLower.includes("autoral")) {
+        if (!banca || banca.toLowerCase().includes("n/a") || banca.length < 2) {
+            banca = "Inédita";
+        }
+    }
+
+    banca = banca.trim();
+    cargo = cargo.trim();
+    ano = ano.trim();
+
+    const bancaLower = banca.toLowerCase();
+    if (bancaLower.includes("cespe") || bancaLower.includes("cebraspe")) banca = "CEBRASPE";
+    else if (bancaLower.includes("fgv")) banca = "FGV";
+    else if (bancaLower.includes("fcc") || bancaLower.includes("chagas")) banca = "FCC";
+    else if (bancaLower.includes("vunesp")) banca = "VUNESP";
+    else if (bancaLower.includes("esaf")) banca = "ESAF";
+    else if (bancaLower.includes("quadrix")) banca = "QUADRIX";
+    else if (bancaLower.includes("aocp")) banca = "AOCP";
+    else if (bancaLower.includes("ibfc")) banca = "IBFC";
+    
+    if (!banca) banca = "";
+    if (!cargo) cargo = "";
+    if (!ano) ano = "";
+
+    return { banca, cargo, ano };
+};
+const CORRECAO_CASOS_REVISADOS = {
+    '6830': { banca: 'SEM BANCA' },
+    '6832': { banca: 'SEM BANCA' },
+    '3892': { banca: 'SEM BANCA' },
+    '522': { banca: 'ESTRATÉGIA', cargo: 'INÉDITA', ano: '2026' },
+    '524': { banca: 'ESTRATÉGIA', cargo: 'INÉDITA', ano: '2026' },
+    '734': { banca: 'TRE-PE', ano: '2017' }
+};
+const corrigirPeloCabecalhoProva = (q) => {
+    const h = lerCabecalhoProva(q.enunciado);
+    if (!h) return null;
+    const b = String(q.banca ?? '').trim(), c = String(q.cargo ?? '').trim(), a = String(q.ano ?? '').trim();
+    const r = { banca: b, cargo: c, ano: a }, motivos = [], bu = b.toUpperCase();
+    const conhecida = BANCAS_CONHECIDAS.includes(bu) || bu === 'ESTRATÉGIA' || bu === 'SEM BANCA';
+    if (h.ano && +h.ano >= 1990 && +h.ano <= 2026 && h.ano !== a) { r.ano = h.ano; motivos.push('ano lido do cabeçalho'); }
+    if (h.inedita) {
+        if (bu !== 'ESTRATÉGIA') { Object.assign(r, { banca: 'ESTRATÉGIA', cargo: 'INÉDITA', ano: h.ano || '2026' }); motivos.push('questão inédita'); }
+        return motivos.length ? { campos: r, motivos } : null;
+    }
+    const texto = /julgue|assinale|acerca|considere|\n/i.test(c) || c.length > 110;
+    const alvo = normalizeForComparison(h.cargo);
+    // o que está gravado como banca é o começo do cabeçalho, e não uma banca
+    const semEdicao = (x) => normalizeForComparison(h.edicao ? x.replace(h.edicao, '').replace(/-?[.\-]\d\b/, '') : x);
+    const veioDoCabecalho = b && (semEdicao(h.cargo).startsWith(semEdicao(b)) || semEdicao(b).startsWith(semEdicao(h.cargo)));
+    const cargoRepeteBanca = c && normalizeForComparison(c) === normalizeForComparison(b);
+    if (!conhecida && h.banca && !E_UNIVERSIDADE.test(h.banca)) {
+        Object.assign(r, { banca: h.banca, cargo: h.cargo || c }); motivos.push('banca lida do cabeçalho');
+    } else if (!conhecida && h.banca && normalizeForComparison(b) !== normalizeForComparison(h.banca)) {
+        Object.assign(r, { banca: h.banca, cargo: h.cargo || c }); motivos.push('banca lida do cabeçalho');
+    } else if (!conhecida && b && !h.banca && h.cargo && veioDoCabecalho && !h.talvezBanca && !E_UNIVERSIDADE.test(b.split(' / ')[0]) && (h.ano || PARECE_ORGAO.test(b))) {
+        Object.assign(r, { banca: 'SEM BANCA', cargo: h.cargo }); motivos.push('órgão ou cargo estava no lugar da banca');
+    } else if (h.cargo && (!c || texto || cargoRepeteBanca) && (conhecida ? bu !== 'ESTRATÉGIA' : !!h.banca)) {
+        r.cargo = h.cargo; motivos.push(texto ? 'texto do enunciado no cargo' : 'cargo lido do cabeçalho');
+    }
+    return motivos.length ? { campos: r, motivos } : null;
+};
+const lerCargoDoCabecalho = (enunciado) => {
+    let t = String(enunciado || '').trim().replace(/^(Questão|Questao|Q)?\s*\d+[\.\)\s\-\/:]+/i, '').trim();
+    const semAcento = (x) => x.normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const ini = t.substring(0, 60).search(/[\(\[]/);
+    if (ini !== -1) {
+        const abre = t[ini], fecha = abre === '(' ? ')' : ']';
+        let nivel = 0, fim = -1;
+        for (let i = ini; i < Math.min(t.length, 500); i++) {
+            if (t[i] === abre) nivel++;
+            else if (t[i] === fecha) { nivel--; if (nivel === 0) { fim = i; break; } }
+        }
+        if (fim === -1) return null;
+        const meta = t.substring(ini + 1, fim).replace(/\s+/g, ' ').trim();
+        const partes = [];
+        let atual = '', prof = 0;
+        for (let i = 0; i < meta.length; i++) {
+            const ch = meta[i];
+            if (ch === '(' || ch === '[') prof++;
+            else if (ch === ')' || ch === ']') prof = Math.max(0, prof - 1);
+            if (prof === 0 && ch === '/') { partes.push(atual); atual = ''; continue; }
+            if (prof === 0 && /^ [-–—] /.test(meta.substring(i, i + 3))) { partes.push(atual); atual = ''; i += 2; continue; }
+            atual += ch;
+        }
+        partes.push(atual);
+        const limpas = partes.map(p => p.replace(/^[\s\-–—]+|[\s\-–—]+$/g, ''))
+            .filter(p => p && !/^(19|20)\d{2}$/.test(p))
+            .map(p => p.replace(/\s*[-–\/]?\s*\b(19|20)\d{2}$/, '').trim())
+            .filter(Boolean);
+        if (limpas.length < 2) return null;
+        return { tipo: 'parenteses', cargo: limpas.slice(1).join(' - ') };
+    }
+    const m = t.substring(0, 300).split('\n')[0].match(/^\s*([A-Za-zÀ-ÿ]+)\s*\/\s*(.{2,120}?)\s*\/\s*(?:19|20)\d{2}\b/);
+    if (m) {
+        const meio = m[2].split('/').map(x => x.trim()).filter(Boolean);
+        if (meio.length) return { tipo: 'sem-parenteses', cargo: meio.join(' - ') };
+    }
+    return null;
+};
+const corrigirCargoPeloCabecalho = (q) => {
+    const cargo = String(q.cargo ?? '');
+    if (!cargo || !q.enunciado) return null;
+    const h = lerCargoDoCabecalho(q.enunciado);
+    if (!h || !h.cargo || /^institui[cç][aã]o$/i.test(h.cargo)) return null;
+    const norm = (x) => String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const cn = norm(h.cargo), gn = norm(cargo);
+    if (!cn) return null;
+    const faltam = (cargo.match(/[\(\[]/g) || []).length - (cargo.match(/[\)\]]/g) || []).length;
+    const fecha = (h.tipo === 'parenteses' && /\)$/.test(h.cargo)) ? ')'.repeat(Math.max(faltam, 0)) : '';
+    // mesmo texto, mas com parêntese aberto ou sem os espaços (cabeçalho lido pelo leitor antigo)
+    if (gn === cn) {
+        if (faltam > 0 && fecha) return cargo.replace(/[\s\-–—\/,]+$/, '') + fecha;
+        return null;
+    }
+    // 1) parêntese sem fechar: o cargo gravado é o começo do cargo do cabeçalho
+    if (faltam > 0 && cn.startsWith(gn) && h.tipo === 'parenteses') {
+        // acha, no cargo do cabeçalho, onde termina o trecho que já estava gravado
+        let acum = '', fim = -1;
+        for (let i = 0; i < h.cargo.length; i++) {
+            acum += norm(h.cargo[i]);
+            if (acum === gn) { fim = i; break; }
+        }
+        if (fim === -1) return null;
+        let resto = h.cargo.substring(fim + 1);
+        const fechados = (resto.match(/^[\)\]]+/) || [''])[0];
+        if (fechados.length < faltam) return null;
+        resto = resto.substring(fechados.length).replace(/^[\s\-–—\/,]+|[\s\-–—\/,]+$/g, '');
+        const base = cargo.replace(/[\s\-–—\/,]+$/, '') + fechados;
+        return resto ? base + ' - ' + resto : base;
+    }
+    // 2) texto do enunciado colado depois do cargo: corta onde o cargo do cabeçalho termina
+    if (gn.startsWith(cn) && gn.length - cn.length >= 12) {
+        let acum = '';
+        for (let i = 0; i < cargo.length; i++) {
+            acum += norm(cargo[i]);
+            if (acum === cn) return cargo.substring(0, i + 1).replace(/[\s\-–—\/,]+$/, '');
+        }
+        return null;
+    }
+    // 3) cabeçalho sem parênteses (BANCA/ÓRGÃO/ANO): o cargo gravado é texto de enunciado
+    if (h.tipo === 'sem-parenteses') {
+        const palavras = cargo.trim().split(/\s+/).length;
+        if (palavras >= 6 || /\n/.test(cargo)) return h.cargo;
+    }
+    return null;
+};
+const calcularCorrecaoQuestao = (q) => {
+    const bancaOrig = String(q.banca ?? '');
+    const cargoOrig = String(q.cargo ?? '');
+    const anoOrig = String(q.ano ?? '');
+    const limpa = (s) => s.replace(/^[\s.\-–]+|[\s.\-–]+$/g, '').trim();
+    let b = limpa(bancaOrig);
+    let c = limpa(cargoOrig);
+    let a = anoOrig.trim();
+    const motivos = [];
+    const bu = b.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ');
+    const revisado = CORRECAO_CASOS_REVISADOS[String(q.id)];
+    const pelaProva = revisado ? null : corrigirPeloCabecalhoProva({ ...q, banca: b, cargo: c, ano: a });
+    if (pelaProva) {
+        b = pelaProva.campos.banca; c = pelaProva.campos.cargo; a = pelaProva.campos.ano;
+        motivos.push(...pelaProva.motivos);
+    } else if (revisado) {
+        if (revisado.banca) b = revisado.banca;
+        if (revisado.cargo) c = revisado.cargo;
+        if (revisado.ano) a = revisado.ano;
+        motivos.push('caso revisado');
+    } else if (bu.startsWith('ESTRATEGIA') || bu === 'ESTRATEGIS') {
+        b = 'ESTRATÉGIA'; motivos.push('banca Estratégia');
+    } else if (/^PROF\.? DIEGO/.test(bu) || bu === 'PROF. HERBERT ALMEIDA') {
+        b = 'ESTRATÉGIA'; motivos.push('professor como banca');
+    } else if (bu === 'SEM BANCA') {
+        b = 'SEM BANCA'; motivos.push('sem banca');
+    } else if (bu === 'IDECAN') {
+        b = 'IDECAN'; motivos.push('grafia IDECAN');
+    } else if (bu === 'INEDITA') {
+        b = 'ESTRATÉGIA'; c = 'INÉDITA'; a = '2026'; motivos.push('questão inédita');
+    } else if (/^EXERCICIO\s*\d+$/.test(bu)) {
+        b = 'ESTRATÉGIA'; c = 'INÉDITA'; a = '2026'; motivos.push('Exercício N');
+    } else if (/^(AJUDANTE|EXAME) (DE )?DESPACHANTE ADU[AN]NEIRO/.test(bu)) {
+        if (!c.trim()) { c = b; motivos.push('nome de prova movido para o cargo'); }
+        else motivos.push('cargo já preenchido, mantido');
+        b = 'SEM BANCA';
+    } else if (bu === 'FUNDACAO GETULIO VARGAS') {
+        b = 'FGV'; motivos.push('FGV por extenso');
+    }
+    if (/^\d+$/.test(a) && (+a < 1990 || +a > 2026)) { a = ''; motivos.push('ano fora da faixa 1990–2026'); }
+    if (!revisado) {
+        const novoCargo = corrigirCargoPeloCabecalho({ ...q, cargo: c });
+        if (novoCargo !== null && novoCargo !== c) { c = novoCargo; motivos.push('cargo lido do cabeçalho do enunciado'); }
+    }
+    if (!revisado) {
+        if (limpa(cargoOrig) !== cargoOrig) motivos.push('pontuação no cargo');
+        if (limpa(bancaOrig) !== bancaOrig) motivos.push('pontuação na banca');
+    }
+    const mudou = b !== bancaOrig || c !== cargoOrig || a !== anoOrig;
+    return mudou ? { campos: { banca: b, cargo: c, ano: a }, motivos } : null;
+};
+function corrigirMetadadosQuestao(q) {
+    try {
+        const r = calcularCorrecaoQuestao({ ...q, id: undefined });
+        if (r) Object.assign(q, r.campos);
+    } catch (err) { console.warn('Correção automática ignorada:', err); }
+    return q;
+}
+const planejarAssuntos = (d, itens) => {
+    const pertence = criarLeitorDeConcursos(d.concurso_materia);
+    const vistos = new Map();
+    return itens.map(item => {
+        const daMateria = d.assuntos.filter(a => Number(a.materia_id) === Number(item.materia_id));
+        const caminho = item.niveis.map(chaveAssunto).join('|');
+        const unico = item.niveis.length === 1;
+        const existente = daMateria.find(a => [a.subassunto_1 || a.nome_assunto, a.subassunto_2, a.subassunto_3].filter(x => String(x || '').trim()).map(chaveAssunto).join('|') === caminho)
+            || (unico ? daMateria.find(a => chaveAssunto(nomeFolhaAssunto(a)) === caminho) : null);
+        const repetido = !existente && vistos.has(`${item.materia_id}|${caminho}`);
+        vistos.set(`${item.materia_id}|${caminho}`, true);
+        const novosVinculos = (item.concursos || []).filter(c => !existente || !pertence(existente, Number(c))).map(Number);
+        return Object.assign({}, item, { existente: existente || null, repetido, novosVinculos });
+    });
+};
+const lerListaDeAssuntos = (texto) => String(texto || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const i = l.indexOf('http');
+    const links = i >= 0 ? l.slice(i).split(/\s+/).filter(x => x.startsWith('http')) : [];
+    const nome = (i >= 0 ? l.slice(0, i) : l).replace(/^[•*\-–]\s+/, '').replace(/[|:;\s]+$/, '');
+    const niveis = nome.split(/\s*(?:>|›|➔|→)\s*/).map(x => x.trim()).filter(Boolean).slice(0, 3);
+    return niveis.length ? { niveis, links } : null;
+}).filter(Boolean);
+const ajustarPara100 = (valores) => {
+    if (!valores.length || valores.length > 100) return valores;
+    const soma = valores.reduce((t, v) => t + Math.max(v, 0), 0), alvo = valores.map(v => soma > 0 ? Math.max(v, 0) / soma * 100 : 100 / valores.length);
+    const r = alvo.map(v => Math.max(1, Math.floor(v)));
+    let falta = 100 - r.reduce((t, v) => t + v, 0);
+    while (falta !== 0) {
+        const passo = falta > 0 ? 1 : -1;
+        let i = -1;
+        r.forEach((v, k) => { if (passo < 0 && v <= 1) return; if (i < 0 || (alvo[k] - v) * passo > (alvo[i] - r[i]) * passo) i = k; });
+        r[i] += passo; falta -= passo;
+    }
+    return r;
+};
+Object.assign(window, { lerVezDoCiclo, getRootMateriaGeralId, criarFiltroMateriaTeste, chaveNoCiclo, getTodayStr, concursoEncerrado, getConcursosFocoIdsAtivos, compararConcursosPorOrdem, criarLeitorDeConcursos, criarLeitorDeMateriaNoEdital, CICLO_FASE_SEM_EDITAL, CICLO_FASE_AULAS, linksDoAssunto, cicloLerNomeLink, chaveAssunto, cicloMapaDeLinks, cicloInfoAula, cicloAssuntosDaAula, criarLeitorDeEspera, assuntoAEstudar, nomeNoCiclo, cicloFaixa, cicloTipo, MATERIA_DISCURSIVA, cicloOrdemNatural, idsEstudarAntes, cadeiaEstudarAntes, assuntoEmFechamento, nomeCompletoAssunto, getTamanhoCicloAtivo, cicloAulaAvulsa, montarCiclo, cicloItemDaVez, cicloEscolherMateria, cicloAcertarVez, getCicloIntervaloDiscursiva, cicloProximaVez, getCicloIntervaloAtividade, nomeNaMateria, cicloDois, cicloTituloItem, getL1MateriaId, getUnifiedL1MapForConcurso, lerIncidencia, incidenciaDeQuemFalta, partesPorIncidencia, MIN_QUESTOES_ACERTO_ASSUNTO, aproveitamentoDaMateria, getConcursoDiagnostics, calcularEditalEstudado, getConcursoLinkedSubjects, assuntosPermitidosPeloFoco, leitorDeConcursosDaTela, isMateriaHibernated, tentativaCerta, tentativaErrada, diaLocal, addDaysToLocalStr, getFullSubassuntoName, getIntervaloComPeso, getTeoricaIntervals, criarLeitorDeIncidencia, revisaoMuitoVencida, criarPesoDaMateria, getSessaoQtdConfig, getWeekRangeWithOffset, isDateInWeekWithOffset, _evolucaoChaveSemana, _evolucaoFormatarChave, getCustomStudyCategories, getErrorTypes, getEvolucaoPctConfig, ERR_ETAPAS_PADRAO, getErrorIntervals, diasEtapa1Erro, getRevisionIntervals, RM_TIPO, rmEhL1, rmCalcular, rmNumeroInicial, rmCompararSub, parseHtmlSummaries, CSS_ADAPTACAO_RESUMO, montarDocumentoResumo, getMetaErrosDia, textoAtrasoRevisao, calcularMinimosDoEdital, hojeDoMinimo, faltaDoMinimo, plw, textoDoMinimo, agruparPorBloco, getDiagMinQuestoes, getEstagMinTentativas, getEstagDeltaPP, cicloNomeAula, nomeFolhaAssunto, cicloFaseNome, cicloOrigemItem, cicloAvisoVisto, parseTempoGastoMinutos, cicloAssuntosDaFase, anteriorNaNumeracao, normalizeForComparison, BANCAS_CONHECIDAS, BANCA_OFICIAL, E_UNIVERSIDADE, PARECE_ORGAO, lerCabecalhoProva, tentarExtrairInfoEnunciado, CORRECAO_CASOS_REVISADOS, corrigirPeloCabecalhoProva, lerCargoDoCabecalho, corrigirCargoPeloCabecalho, calcularCorrecaoQuestao, corrigirMetadadosQuestao, planejarAssuntos, lerListaDeAssuntos, ajustarPara100 });
 export function usarDados(D) { globalConcursosCache = D.concursos; globalPesosCache = D.concurso_pesos; globalConcursoMateriaCache = D.concurso_materia; }
 export function usarCiclo(c) { cicloDados = c; }
-export { lerVezDoCiclo, getRootMateriaGeralId, criarFiltroMateriaTeste, chaveNoCiclo, getTodayStr, concursoEncerrado, getConcursosFocoIdsAtivos, compararConcursosPorOrdem, criarLeitorDeConcursos, criarLeitorDeMateriaNoEdital, CICLO_FASE_SEM_EDITAL, CICLO_FASE_AULAS, linksDoAssunto, cicloLerNomeLink, chaveAssunto, cicloMapaDeLinks, cicloInfoAula, cicloAssuntosDaAula, criarLeitorDeEspera, assuntoAEstudar, nomeNoCiclo, cicloFaixa, cicloTipo, MATERIA_DISCURSIVA, cicloOrdemNatural, idsEstudarAntes, cadeiaEstudarAntes, assuntoEmFechamento, nomeCompletoAssunto, getTamanhoCicloAtivo, cicloAulaAvulsa, montarCiclo, cicloItemDaVez, cicloEscolherMateria, cicloAcertarVez, getCicloIntervaloDiscursiva, cicloProximaVez, getCicloIntervaloAtividade, nomeNaMateria, cicloDois, cicloTituloItem, getL1MateriaId, getUnifiedL1MapForConcurso, lerIncidencia, incidenciaDeQuemFalta, partesPorIncidencia, MIN_QUESTOES_ACERTO_ASSUNTO, aproveitamentoDaMateria, getConcursoDiagnostics, calcularEditalEstudado, getConcursoLinkedSubjects, assuntosPermitidosPeloFoco, leitorDeConcursosDaTela, isMateriaHibernated, tentativaCerta, tentativaErrada, diaLocal, addDaysToLocalStr, getFullSubassuntoName, getIntervaloComPeso, getTeoricaIntervals, criarLeitorDeIncidencia, revisaoMuitoVencida, criarPesoDaMateria, getSessaoQtdConfig, getWeekRangeWithOffset, isDateInWeekWithOffset, _evolucaoChaveSemana, _evolucaoFormatarChave, getCustomStudyCategories, getErrorTypes, getEvolucaoPctConfig, ERR_ETAPAS_PADRAO, getErrorIntervals, diasEtapa1Erro, getRevisionIntervals, RM_TIPO, rmEhL1, rmCalcular, rmNumeroInicial, rmCompararSub, parseHtmlSummaries, CSS_ADAPTACAO_RESUMO, montarDocumentoResumo, getMetaErrosDia, textoAtrasoRevisao, calcularMinimosDoEdital, hojeDoMinimo, faltaDoMinimo, plw, textoDoMinimo, agruparPorBloco, getDiagMinQuestoes, getEstagMinTentativas, getEstagDeltaPP, cicloNomeAula, nomeFolhaAssunto, cicloFaseNome, cicloOrigemItem, cicloAvisoVisto, parseTempoGastoMinutos, cicloAssuntosDaFase, anteriorNaNumeracao };
+export { lerVezDoCiclo, getRootMateriaGeralId, criarFiltroMateriaTeste, chaveNoCiclo, getTodayStr, concursoEncerrado, getConcursosFocoIdsAtivos, compararConcursosPorOrdem, criarLeitorDeConcursos, criarLeitorDeMateriaNoEdital, CICLO_FASE_SEM_EDITAL, CICLO_FASE_AULAS, linksDoAssunto, cicloLerNomeLink, chaveAssunto, cicloMapaDeLinks, cicloInfoAula, cicloAssuntosDaAula, criarLeitorDeEspera, assuntoAEstudar, nomeNoCiclo, cicloFaixa, cicloTipo, MATERIA_DISCURSIVA, cicloOrdemNatural, idsEstudarAntes, cadeiaEstudarAntes, assuntoEmFechamento, nomeCompletoAssunto, getTamanhoCicloAtivo, cicloAulaAvulsa, montarCiclo, cicloItemDaVez, cicloEscolherMateria, cicloAcertarVez, getCicloIntervaloDiscursiva, cicloProximaVez, getCicloIntervaloAtividade, nomeNaMateria, cicloDois, cicloTituloItem, getL1MateriaId, getUnifiedL1MapForConcurso, lerIncidencia, incidenciaDeQuemFalta, partesPorIncidencia, MIN_QUESTOES_ACERTO_ASSUNTO, aproveitamentoDaMateria, getConcursoDiagnostics, calcularEditalEstudado, getConcursoLinkedSubjects, assuntosPermitidosPeloFoco, leitorDeConcursosDaTela, isMateriaHibernated, tentativaCerta, tentativaErrada, diaLocal, addDaysToLocalStr, getFullSubassuntoName, getIntervaloComPeso, getTeoricaIntervals, criarLeitorDeIncidencia, revisaoMuitoVencida, criarPesoDaMateria, getSessaoQtdConfig, getWeekRangeWithOffset, isDateInWeekWithOffset, _evolucaoChaveSemana, _evolucaoFormatarChave, getCustomStudyCategories, getErrorTypes, getEvolucaoPctConfig, ERR_ETAPAS_PADRAO, getErrorIntervals, diasEtapa1Erro, getRevisionIntervals, RM_TIPO, rmEhL1, rmCalcular, rmNumeroInicial, rmCompararSub, parseHtmlSummaries, CSS_ADAPTACAO_RESUMO, montarDocumentoResumo, getMetaErrosDia, textoAtrasoRevisao, calcularMinimosDoEdital, hojeDoMinimo, faltaDoMinimo, plw, textoDoMinimo, agruparPorBloco, getDiagMinQuestoes, getEstagMinTentativas, getEstagDeltaPP, cicloNomeAula, nomeFolhaAssunto, cicloFaseNome, cicloOrigemItem, cicloAvisoVisto, parseTempoGastoMinutos, cicloAssuntosDaFase, anteriorNaNumeracao, normalizeForComparison, BANCAS_CONHECIDAS, BANCA_OFICIAL, E_UNIVERSIDADE, PARECE_ORGAO, lerCabecalhoProva, tentarExtrairInfoEnunciado, CORRECAO_CASOS_REVISADOS, corrigirPeloCabecalhoProva, lerCargoDoCabecalho, corrigirCargoPeloCabecalho, calcularCorrecaoQuestao, corrigirMetadadosQuestao, planejarAssuntos, lerListaDeAssuntos, ajustarPara100 };

@@ -7,7 +7,7 @@ export const COLECOES = ['concursos', 'materias', 'concurso_materia', 'assuntos'
     'planejamento_colunas_config', 'discursivas_temas', 'discursivas_tentativas', 'discursivas_config', 'config_usuario', 'anotacoes_gerais', 'prompts_salvos'];
 
 // Coleções que só existem no sistema novo. Ficam na área própria, nunca junto dos dados do sistema em uso.
-export const PROPRIAS = ['sessoes', 'ajustes'];
+export const PROPRIAS = ['sessoes', 'ajustes', 'lixeira'];
 export const D = {};
 [...COLECOES, ...PROPRIAS].forEach(n => { D[n] = []; });
 export const estado = { uid: null, versao: 0, avisos: [], origem: '' };
@@ -158,7 +158,7 @@ export async function lote(itens, quieto) {
 }
 export const gravar = async (nome, registro, quieto) => (await lote([[nome, registro]], quieto))[0];
 export const excluir = (nome, id, quieto) => lote([[nome, id, null]], quieto);
-export const quantosLocais = () => [...locais.keys()].filter(k => !k.startsWith('sessoes|')).length;
+export const quantosLocais = () => [...locais.keys()].filter(k => !/^(sessoes|lixeira)\|/.test(k)).length;
 export async function descartarLocais() {
     const nomes = [...new Set([...locais.keys()].map(k => k.split('|')[0]))];
     locais.clear();
